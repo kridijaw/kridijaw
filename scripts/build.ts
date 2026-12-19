@@ -1,4 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { ACTIONS } from "../worker/pet-state.ts";
+import { buttonPath, renderButton } from "./buttons.ts";
 import { parseContent } from "./content.ts";
 import { renderHero, THEMES } from "./hero.ts";
 import { HERO_DARK, HERO_LIGHT, renderReadme } from "./readme.ts";
@@ -10,6 +12,12 @@ const font = readFileSync(new URL("fonts/DepartureMono-Regular.woff2", root)).to
 const outputs: [string, string][] = [
   [HERO_DARK, renderHero(content, THEMES.dark, font)],
   [HERO_LIGHT, renderHero(content, THEMES.light, font)],
+  ...ACTIONS.flatMap((action, i) =>
+    (["light", "dark"] as const).map((theme): [string, string] => [
+      buttonPath(action, theme),
+      renderButton(action, i, THEMES[theme], font),
+    ]),
+  ),
   ["README.md", renderReadme(content)],
 ];
 

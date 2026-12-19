@@ -11,22 +11,26 @@ I build web products for clients and for myself, and release strange little brow
 
 ## Projects
 
-- **[duoprint.design](https://duoprint.design/)**: Print-on-demand shop with built-in design editor
-- **[The Slop Machine](https://slopmaster-kurnik.itch.io/slopmachine)**: A satirical incremental game about running an AI content farm
-- **[Rains or Gains](https://gym.kridi.dev/)**: Does the weather or a holiday change how full the gym is?
-- **[claude-tokens](https://github.com/kridijaw/claude-tokens)**: Claude Code token usage per repo, kept after the transcripts are gone
-- **[train-delay-metrics](https://bahn.kridi.dev/)**: Delay statistics for any Deutsche Bahn train and station, from open data
+- [duoprint.design](https://duoprint.design/): Print-on-demand shop with built-in design editor
+- [The Slop Machine](https://slopmaster-kurnik.itch.io/slopmachine): A satirical incremental game about running an AI content farm
+- [Rains or Gains](https://gym.kridi.dev/): Does the weather or a holiday change how full the gym is?
+- [claude-tokens](https://github.com/kridijaw/claude-tokens): Claude Code token usage per repo, kept after the transcripts are gone
+- [train-delay-metrics](https://bahn.kridi.dev/): Delay statistics for any Deutsche Bahn train and station, from open data
 
+<p>
 <a href="https://gh.kridi.dev/card/activity">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://gh.kridi.dev/card/activity.svg">
   <img alt="Activity card" src="https://gh.kridi.dev/card/activity.svg?theme=light">
 </picture>
 </a>
+</p>
 
+<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://gh.kridi.dev/pet.svg">
   <img alt="Pet" src="https://gh.kridi.dev/pet.svg?theme=light">
 </picture>
-
-[feed](https://gh.kridi.dev/pet/feed) · [clean](https://gh.kridi.dev/pet/clean) · [overclock](https://gh.kridi.dev/pet/overclock) · [sleep](https://gh.kridi.dev/pet/sleep)
+<br>
+<a href="https://gh.kridi.dev/pet/feed"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-feed-dark.svg"><img alt="feed" src="assets/pet-feed-light.svg" width="24.645%"></picture></a><a href="https://gh.kridi.dev/pet/clean"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-clean-dark.svg"><img alt="clean" src="assets/pet-clean-light.svg" width="25.355%"></picture></a><a href="https://gh.kridi.dev/pet/overclock"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-overclock-dark.svg"><img alt="overclock" src="assets/pet-overclock-light.svg" width="25.355%"></picture></a><a href="https://gh.kridi.dev/pet/sleep"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-sleep-dark.svg"><img alt="sleep" src="assets/pet-sleep-light.svg" width="24.645%"></picture></a>
+</p>
