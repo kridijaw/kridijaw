@@ -1,5 +1,5 @@
 export type Link = { label: string; url: string };
-export type Project = { title: string; blurb: string; url: string };
+export type Project = { title: string; blurb: string; pitch: string; url: string };
 export type Content = { name: string; intro: string; links: Link[]; projects: Project[] };
 
 function fail(path: string, expected: string): never {
@@ -38,6 +38,7 @@ export function parseContent(data: unknown): Content {
     projects: list(root.projects, "projects").map((project, i) => ({
       title: text(project.title, `projects[${i}].title`),
       blurb: text(project.blurb, `projects[${i}].blurb`),
+      pitch: text(project.pitch, `projects[${i}].pitch`),
       url: url(project.url, `projects[${i}].url`),
     })),
   };

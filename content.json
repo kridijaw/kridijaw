@@ -10,26 +10,31 @@
     {
       "title": "duoprint.design",
       "blurb": "Print-on-demand shop with built-in design editor",
+      "pitch": "Design it in the browser, then have it printed and shipped",
       "url": "https://duoprint.design/"
     },
     {
       "title": "The Slop Machine",
       "blurb": "A satirical incremental game about running an AI content farm",
+      "pitch": "Click, automate, and bury the internet in slop",
       "url": "https://slopmaster-kurnik.itch.io/slopmachine"
     },
     {
       "title": "Rains or Gains",
       "blurb": "Does the weather or a holiday change how full the gym is?",
+      "pitch": "Gym crowds, measured against the weather and the holiday calendar",
       "url": "https://gym.kridi.dev/"
     },
     {
       "title": "claude-tokens",
       "blurb": "Claude Code token usage per repo, kept after the transcripts are gone",
+      "pitch": "Every Claude Code token you spent, still counted after the logs are gone",
       "url": "https://github.com/kridijaw/claude-tokens"
     },
     {
       "title": "train-delay-metrics",
       "blurb": "Delay statistics for any Deutsche Bahn train and station, from open data",
+      "pitch": "How late your Deutsche Bahn train usually runs",
       "url": "https://bahn.kridi.dev/"
     }
   ]

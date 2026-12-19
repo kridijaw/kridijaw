@@ -6,7 +6,7 @@ const valid = {
   name: "kridi",
   intro: "Hello.",
   links: [{ label: "kridi.dev", url: "https://kridi.dev/" }],
-  projects: [{ title: "A", blurb: "B", url: "https://a.example/" }],
+  projects: [{ title: "A", blurb: "B", pitch: "C", url: "https://a.example/" }],
 };
 
 describe("parseContent", () => {
@@ -27,6 +27,9 @@ describe("parseContent", () => {
     expect(() => parseContent({ ...valid, projects: [{ title: "A", url: "https://a/" }] })).toThrow(
       "projects[0].blurb",
     );
+    expect(() =>
+      parseContent({ ...valid, projects: [{ title: "A", blurb: "B", url: "https://a/" }] }),
+    ).toThrow("projects[0].pitch");
   });
 
   it("rejects URLs that are not https or mailto", () => {

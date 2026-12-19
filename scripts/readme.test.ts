@@ -10,8 +10,8 @@ const content: Content = {
     { label: "hi@kridi.dev", url: "mailto:hi@kridi.dev" },
   ],
   projects: [
-    { title: "One", blurb: "First one", url: "https://one.example/" },
-    { title: "two_tool", blurb: "Second", url: "https://two.example/" },
+    { title: "One", blurb: "First one", pitch: "One pitch", url: "https://one.example/" },
+    { title: "two_tool", blurb: "Second", pitch: "Two pitch", url: "https://two.example/" },
   ],
 };
 

@@ -7,10 +7,20 @@ const content: Content = {
   intro: "Builds <things> & games.",
   links: [{ label: "kridi.dev", url: "https://kridi.dev/" }],
   projects: [
-    { title: "One", blurb: "First", url: "https://one.example/" },
-    { title: "Two & Co", blurb: "Second", url: "https://github.com/kridijaw/two" },
-    { title: "Three", blurb: "Third", url: "https://www.three.example/path/" },
-    { title: "Four", blurb: "Fourth", url: "https://four.example" },
+    { title: "One", blurb: "First", pitch: "First pitch", url: "https://one.example/" },
+    {
+      title: "Two & Co",
+      blurb: "Second",
+      pitch: "Second pitch",
+      url: "https://github.com/kridijaw/two",
+    },
+    {
+      title: "Three",
+      blurb: "Third",
+      pitch: "Third pitch",
+      url: "https://www.three.example/path/",
+    },
+    { title: "Four", blurb: "Fourth", pitch: "Fourth pitch", url: "https://four.example" },
   ],
 };
 
@@ -50,7 +60,7 @@ describe("reel timeline", () => {
 describe("renderHero", () => {
   it("renders one slide per project with escaped text", () => {
     expect(dark.match(/class="slide"/g)).toHaveLength(4);
-    expect(dark).toContain('<p class="title">Two &amp; Co</p>');
+    expect(dark).toContain('<p class="title">Two &amp; Co</p><p class="pitch">Second pitch</p>');
     expect(dark).toContain("Builds &lt;things&gt; &amp; games.");
     expect(dark).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)/);
   });
