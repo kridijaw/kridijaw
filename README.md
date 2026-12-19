@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img alt="kridi: a reel of featured projects" src="assets/hero-light.svg">
+  <img alt="kurnik: a reel of featured projects" src="assets/hero-light.svg">
 </picture>
 
 I build web products for clients and for myself, and release strange little browser games under the label slopmaster-kurnik.
