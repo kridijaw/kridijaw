@@ -49,6 +49,8 @@ type Motion = {
   ease: string;
   keys: Key[];
   delay?: number;
+  // Keys in ms that play once, halfway to the pat.
+  idle?: Key[];
 };
 type RiseKey = [at: number, y: number, scale: number, opacity: number, ease?: string];
 
@@ -75,6 +77,18 @@ const RISE: RiseKey[] = [
   [100, -24, 0.72, 0],
 ];
 
+// The game blinks every 6.4s, about one pat loop, so each loop blinks once.
+const BLINK: Key[] = [
+  [0, "transform:scaleY(1)"],
+  [192, "transform:scaleY(.1)"],
+  [512, "transform:scaleY(1)"],
+];
+
+const BREATH =
+  ".breath{animation:breath 3400ms ease-in-out infinite alternate}\n@keyframes breath{from{transform:scale(1,1)}to{transform:scale(1.015,.98)}}";
+
+const IDLE = `.eye{animation:blink 6400ms ease-in-out infinite}\n@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}\n${BREATH}`;
+
 const PAT: Motion[] = [
   {
     selector: ".hop",
@@ -96,6 +110,7 @@ const PAT: Motion[] = [
     name: "squint",
     ms: 900,
     ease: "ease-in-out",
+    idle: BLINK,
     keys: [
       [0, "transform:scaleY(1)"],
       [12, "transform:scaleY(.2)"],
@@ -170,12 +185,16 @@ function percent(ms: number, cycle: number): string {
 }
 
 // Holds the first key until the motion starts and the last one to the end of the loop.
-function keyframes({ name, ms, delay = 0, keys }: Motion, cycle: number): string {
+function keyframes({ name, ms, delay = 0, keys, idle = [] }: Motion, cycle: number): string {
   const start = cycle - PAT_LEAD + delay;
-  const frames = keys.map(([at, style, ease], i) => {
-    let selector = percent(start + (ms * at) / 100, cycle);
+  const timed = [
+    ...idle.map(([at, style, ease]): Key => [(cycle - PAT_LEAD) / 2 + at, style, ease]),
+    ...keys.map(([at, style, ease]): Key => [start + (ms * at) / 100, style, ease]),
+  ];
+  const frames = timed.map(([at, style, ease], i) => {
+    let selector = percent(at, cycle);
     if (i === 0) selector = `0%,${selector}`;
-    if (i === keys.length - 1 && selector !== "100%") selector = `${selector},100%`;
+    if (i === timed.length - 1 && selector !== "100%") selector = `${selector},100%`;
     return `${selector}{${style}${ease ? `;animation-timing-function:${ease}` : ""}}`;
   });
   return `@keyframes ${name}{${frames.join("")}}`;
@@ -208,19 +227,20 @@ const FLAT = "transform:scale(1.11,.88)";
 type Pose = { still: string; motion: string; hearts: boolean };
 
 const POSES: Record<Mood, Pose> = {
-  happy: { still: SQUINT + heartsAt(250), motion: pat(7200), hearts: true },
-  content: { still: "", motion: pat(6000), hearts: true },
+  happy: { still: SQUINT + heartsAt(250), motion: `${pat(7200)}\n${BREATH}`, hearts: true },
+  content: { still: "", motion: `${pat(6000)}\n${BREATH}`, hearts: true },
   asleep: {
     still: `${SQUINT}.hop{${FLAT}}`,
     motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{${FLAT}}to{transform:scale(1.08,.92)}}`,
     hearts: false,
   },
-  hungry: { still: "", motion: "", hearts: false },
-  tired: { still: "", motion: "", hearts: false },
-  grumpy: { still: "", motion: "", hearts: false },
+  hungry: { still: "", motion: IDLE, hearts: false },
+  tired: { still: "", motion: IDLE, hearts: false },
+  grumpy: { still: "", motion: IDLE, hearts: false },
 };
 
 const BASE = `.hop{transform-origin:23px 34px}
+.breath{transform-origin:25px 33px}
 .arm{transform-origin:37.4px 19.5px}
 .eye,.blush,.smile{transform-box:fill-box;transform-origin:center}
 .blush{opacity:.55}
@@ -249,6 +269,7 @@ function eye(
 
 const BODY = `<g class="hop">
 <g transform="matrix(1 0 0 0.78 0 7.26)">
+<g class="breath">
 <circle cx="25" cy="19" r="14" fill="${INK.skin}" stroke="${INK.line}" stroke-width="0.9"/>
 <g fill="${INK.limb}" stroke="${INK.line}" stroke-width="0.7">
 <ellipse cx="32.5" cy="31.9" rx="4.6" ry="2.4"/>
@@ -260,6 +281,7 @@ const BODY = `<g class="hop">
 <ellipse class="blush" cx="31.4" cy="14.5" rx="2" ry="1.2" fill="${INK.blush}"/>
 ${eye(21.5, 11.8, 2.4, 3, [20.9, 12.3, 1.2, 1.7], [21.4, 11.1, 0.55])}
 ${eye(28.6, 10.2, 2.3, 2.9, [28, 10.7, 1.15, 1.6], [28.5, 9.5, 0.5])}
+</g>
 </g>
 </g>`;
 

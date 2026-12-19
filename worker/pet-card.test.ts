@@ -38,6 +38,16 @@ describe("renderPet", () => {
     expect(pet()).toContain(".eye{animation:squint 6000ms ease-in-out infinite}");
   });
 
+  it("blinks once halfway to the pat and breathes throughout", () => {
+    const svg = pet({ mood: 80 });
+    expect(svg).toContain(
+      "@keyframes squint{0%,40.972%{transform:scaleY(1)}43.639%{transform:scaleY(.1)}48.083%{transform:scaleY(1)}81.944%{",
+    );
+    expect(svg).toContain(".breath{animation:breath 3400ms ease-in-out infinite alternate}");
+    expect(pet()).toContain(".breath{animation:breath");
+    expect(pet({ asleepUntil: NOW + 1 })).not.toContain(".breath{animation");
+  });
+
   it("keeps every animation behind the reduced-motion query", () => {
     const svg = pet({ mood: 80 });
     const [still, motion] = svg.split("@media (prefers-reduced-motion:no-preference){");
@@ -52,7 +62,9 @@ describe("renderPet", () => {
     expect(asleep).toContain(".eye{transform:scaleY(.2)}");
     expect(asleep).not.toContain('class="rise');
     const hungry = pet({ hunger: 90 });
-    expect(hungry).not.toContain("animation");
+    expect(hungry).toContain(".eye{animation:blink 6400ms ease-in-out infinite}");
+    expect(hungry).toContain(".breath{animation:breath");
+    expect(hungry).not.toContain('class="rise');
     expect(hungry).toContain(">HUNGRY<");
   });
 
