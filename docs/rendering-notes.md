@@ -28,3 +28,9 @@ GitHub serves README images through Camo. `scripts/camo-lag.ts` bumps a counter 
 Two runs on 2026-12-19: 61.2 s and 55.1 s.
 
 A change to the card or the pet reaches visitors after about one minute, even with `Cache-Control: no-cache` and an ETag on the Worker's response.
+
+## Card and pet on the profile
+
+In the README since 2026-12-19: both render on github.com/kridijaw in Chromium and WebKit at 1280 and 390 (`npm run shots -- --url https://github.com/kridijaw`), dark on either page theme.
+
+Click test: `/pet/feed` answered 302, and the pet's Camo URL went from "NEVER UPDATED" to "UPDATED 2026-12-19 14:24 UTC" on the first poll, about a second later, so the lag can be far below the minute measured above.
