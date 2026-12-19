@@ -13,17 +13,18 @@
 .url{color:#4f4a3f;animation:fade-muted 20s linear infinite}
 .title{color:#15130f;animation:fade-accent 20s linear infinite}
 .blurb{animation:fade-text 20s linear infinite}
-.slide:nth-child(1),.slide:nth-child(1)>*{animation-delay:0s}
-.slide:nth-child(2),.slide:nth-child(2)>*{animation-delay:4s}
-.slide:nth-child(3),.slide:nth-child(3)>*{animation-delay:8s}
-.slide:nth-child(4),.slide:nth-child(4)>*{animation-delay:12s}
-.slide:nth-child(5),.slide:nth-child(5)>*{animation-delay:16s}
-.bar{grid-row:2;width:0;height:4px;margin-top:14px;background:#15130f;animation:fill 4s linear infinite}
+.pips{grid-row:2;display:flex;gap:8px;margin-top:14px}
+.pip{width:10px;height:10px;border:2px solid #15130f;animation:pip 20s steps(1,end) infinite}
+.slide:nth-child(1),.slide:nth-child(1)>*,.pip:nth-child(1){animation-delay:0s}
+.slide:nth-child(2),.slide:nth-child(2)>*,.pip:nth-child(2){animation-delay:4s}
+.slide:nth-child(3),.slide:nth-child(3)>*,.pip:nth-child(3){animation-delay:8s}
+.slide:nth-child(4),.slide:nth-child(4)>*,.pip:nth-child(4){animation-delay:12s}
+.slide:nth-child(5),.slide:nth-child(5)>*,.pip:nth-child(5){animation-delay:16s}
 @keyframes reel{0%{visibility:visible}20%,100%{visibility:hidden}}
 @keyframes fade-text{0%{color:#e9e1c9}2.5%,17.5%{color:#15130f}20%,100%{color:#e9e1c9}}
 @keyframes fade-muted{0%{color:#e9e1c9}2.5%,17.5%{color:#4f4a3f}20%,100%{color:#e9e1c9}}
 @keyframes fade-accent{0%{color:#e9e1c9}2.5%,17.5%{color:#15130f}20%,100%{color:#e9e1c9}}
-@keyframes fill{from{width:0}to{width:100%}}
+@keyframes pip{0%{border-color:#15130f;background-color:#15130f}20%,100%{border-color:#15130f;background-color:#e9e1c9}}
 @media (max-width:500px){
 .hero{padding:26px 34px;border-width:4px}
 .name{font-size:52px}
@@ -31,12 +32,13 @@
 .reel{margin-top:16px;padding-top:18px;border-top-width:4px}
 .title{font-size:36px}
 .blurb{margin-top:6px;font-size:28px;line-height:1.3}
-.bar{height:8px;margin-top:16px}
+.pips{gap:14px;margin-top:16px}
+.pip{width:18px;height:18px;border-width:4px}
 }
 @media (prefers-reduced-motion:reduce){
-.slide,.slide>*,.bar{animation:none}
+.slide,.slide>*{animation:none}
 .slide:first-child{visibility:visible}
-.bar{display:none}
+.pips{display:none}
 }
 </style>
 <foreignObject x="0" y="0" width="846" height="304">
@@ -48,7 +50,7 @@
 <div class="slide"><p class="title">Rains or Gains</p><p class="blurb">Does the weather or a holiday change how full the gym is?</p><p class="url">gym.kridi.dev</p></div>
 <div class="slide"><p class="title">claude-tokens</p><p class="blurb">Claude Code token usage per repo, kept after the transcripts are gone</p><p class="url">github.com/kridijaw/claude-tokens</p></div>
 <div class="slide"><p class="title">train-delay-metrics</p><p class="blurb">Delay statistics for any Deutsche Bahn train and station, from open data</p><p class="url">bahn.kridi.dev</p></div>
-<div class="bar"></div>
+<div class="pips"><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
 </div>
 </div>
 </foreignObject>

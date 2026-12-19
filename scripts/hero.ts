@@ -38,6 +38,7 @@ export function reelKeyframes(count: number, theme: Theme): string {
     fade("fade-text", theme.text),
     fade("fade-muted", theme.muted),
     fade("fade-accent", theme.accent),
+    `@keyframes pip{0%{border-color:${theme.accent};background-color:${theme.accent}}${gone},100%{border-color:${theme.line};background-color:${theme.bg}}}`,
   ].join("\n");
 }
 
@@ -51,7 +52,7 @@ function style(theme: Theme, count: number, fontBase64: string): string {
   const delays = slideDelays(count)
     .map(
       (delay, i) =>
-        `.slide:nth-child(${i + 1}),.slide:nth-child(${i + 1})>*{animation-delay:${delay}}`,
+        `.slide:nth-child(${i + 1}),.slide:nth-child(${i + 1})>*,.pip:nth-child(${i + 1}){animation-delay:${delay}}`,
     )
     .join("\n");
   return `@font-face{font-family:"Departure Mono";src:url(data:font/woff2;base64,${fontBase64}) format("woff2");font-weight:400;font-style:normal}
@@ -66,10 +67,10 @@ function style(theme: Theme, count: number, fontBase64: string): string {
 .url{color:${theme.muted};animation:fade-muted ${cycle} linear infinite}
 .title{color:${theme.accent};animation:fade-accent ${cycle} linear infinite}
 .blurb{animation:fade-text ${cycle} linear infinite}
+.pips{grid-row:2;display:flex;gap:8px;margin-top:14px}
+.pip{width:10px;height:10px;border:2px solid ${theme.line};animation:pip ${cycle} steps(1,end) infinite}
 ${delays}
-.bar{grid-row:2;width:0;height:4px;margin-top:14px;background:${theme.accent};animation:fill ${seconds(SLOT_SECONDS)} linear infinite}
 ${reelKeyframes(count, theme)}
-@keyframes fill{from{width:0}to{width:100%}}
 @media (max-width:500px){
 .hero{padding:26px 34px;border-width:4px}
 .name{font-size:52px}
@@ -77,12 +78,13 @@ ${reelKeyframes(count, theme)}
 .reel{margin-top:16px;padding-top:18px;border-top-width:4px}
 .title{font-size:36px}
 .blurb{margin-top:6px;font-size:28px;line-height:1.3}
-.bar{height:8px;margin-top:16px}
+.pips{gap:14px;margin-top:16px}
+.pip{width:18px;height:18px;border-width:4px}
 }
 @media (prefers-reduced-motion:reduce){
-.slide,.slide>*,.bar{animation:none}
+.slide,.slide>*{animation:none}
 .slide:first-child{visibility:visible}
-.bar{display:none}
+.pips{display:none}
 }`;
 }
 
@@ -104,7 +106,7 @@ ${style(theme, count, fontBase64)}
 <p class="name">${escapeXml(content.name)}</p>
 <div class="reel">
 ${slides}
-<div class="bar"></div>
+<div class="pips">${'<span class="pip"></span>'.repeat(count)}</div>
 </div>
 </div>
 </foreignObject>

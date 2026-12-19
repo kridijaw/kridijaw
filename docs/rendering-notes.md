@@ -6,7 +6,7 @@ How GitHub shows the profile's SVGs, as measured on 2026-12-19.
 
 WebKit paints anything inside a `foreignObject` that gets its own render layer without the SVG's viewBox scale: `position: relative/absolute`, `opacity`, `transform` and their animations, and likely overflow clipping. Slides animated with opacity and `translateY` came out unscaled and shifted, and vanished at 390px.
 
-The hero therefore stacks slides in one grid cell, switches them with `visibility` on a `steps()` timeline, fades with `color` keyframes and grows the bar by animating `width`. `scripts/hero.test.ts` fails the build if any of the risky properties appear in the hero CSS.
+The hero therefore stacks slides in one grid cell, switches them with `visibility` on a `steps()` timeline, fades with `color` keyframes and marks the current slide with one pip per project, filled by `background-color` and `border-color` keyframes on the same `steps()` timeline. `scripts/hero.test.ts` fails the build if any of the risky properties appear in the hero CSS.
 
 ## Light and dark
 

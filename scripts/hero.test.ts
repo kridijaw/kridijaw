@@ -41,7 +41,9 @@ describe("reel timeline", () => {
 
   it("runs the whole cycle once per slide count", () => {
     expect(dark).toContain("animation:reel 16s steps(1,end) infinite");
-    expect(dark).toContain(".slide:nth-child(4),.slide:nth-child(4)>*{animation-delay:12s}");
+    expect(dark).toContain(
+      ".slide:nth-child(4),.slide:nth-child(4)>*,.pip:nth-child(4){animation-delay:12s}",
+    );
   });
 });
 
@@ -63,7 +65,7 @@ describe("renderHero", () => {
   it("reflows when narrow and stops animating under reduced motion", () => {
     expect(dark).toContain("@media (max-width:500px)");
     expect(dark).toMatch(
-      /@media \(prefers-reduced-motion:reduce\)\{\n\.slide,\.slide>\*,\.bar\{animation:none\}/,
+      /@media \(prefers-reduced-motion:reduce\)\{\n\.slide,\.slide>\*\{animation:none\}/,
     );
   });
 
@@ -72,6 +74,14 @@ describe("renderHero", () => {
     expect(css).not.toMatch(
       /backdrop-filter|perspective|3d\(|rotate[XY]|position:|opacity|(?<!-)transform:|overflow|will-change/,
     );
+  });
+
+  it("marks the current slide with one pip per project", () => {
+    expect(dark.match(/class="pip"/g)).toHaveLength(4);
+    expect(reelKeyframes(4, THEMES.dark)).toContain(
+      "@keyframes pip{0%{border-color:#ffb547;background-color:#ffb547}25%,100%{border-color:#2b2f3a;background-color:#0d0e12}}",
+    );
+    expect(dark).toContain("animation:pip 16s steps(1,end) infinite");
   });
 
   it("is deterministic", () => {
