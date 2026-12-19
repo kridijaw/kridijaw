@@ -21,6 +21,13 @@ export function heroPicture(content: Content): string {
 </picture>`;
 }
 
+function themed(alt: string, url: string): string {
+  return `<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="${url}">
+  <img alt="${alt}" src="${url}?theme=light">
+</picture>`;
+}
+
 export function renderReadme(content: Content): string {
   const links = content.links.map((item) => link(item.label, item.url)).join(" · ");
   const projects = content.projects.map(
@@ -39,9 +46,11 @@ ${links}
 
 ${projects.join("\n")}
 
-[![Activity card](${WORKER_URL}/card/activity.svg)](${WORKER_URL}/card/activity)
+<a href="${WORKER_URL}/card/activity">
+${themed("Activity card", `${WORKER_URL}/card/activity.svg`)}
+</a>
 
-<picture><img alt="Pet" src="${WORKER_URL}/pet.svg"></picture>
+${themed("Pet", `${WORKER_URL}/pet.svg`)}
 
 ${petActions.join(" · ")}
 `;

@@ -1,4 +1,4 @@
-import { THEMES } from "../scripts/hero.ts";
+import { THEMES, type Theme } from "../scripts/hero.ts";
 import { type Fetch, loadSnapshot, type SnapshotStore } from "./activity.ts";
 import { renderCard } from "./card.ts";
 import { renderPet } from "./pet-card.ts";
@@ -32,7 +32,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === CARD_PATH) {
     if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
-    return card(request, deps);
+    return card(request, deps, themeOf(url));
   }
   if (url.pathname === CARD_LINK_PATH) {
     if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
@@ -43,7 +43,7 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     const state = await deps.pet.view();
     return svg(
       request,
-      renderPet({ state, theme: THEMES.dark, font: deps.font, sheet: deps.sheet }),
+      renderPet({ state, theme: themeOf(url), font: deps.font, sheet: deps.sheet }),
     );
   }
   const action = url.pathname.match(/^\/pet\/([a-z]+)$/)?.[1];
@@ -58,7 +58,11 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   return text(404, "Not found");
 }
 
-async function card(request: Request, deps: Deps): Promise<Response> {
+function themeOf(url: URL): Theme {
+  return url.searchParams.get("theme") === "light" ? THEMES.light : THEMES.dark;
+}
+
+async function card(request: Request, deps: Deps, theme: Theme): Promise<Response> {
   const [snapshot, lag] = await Promise.all([
     loadSnapshot({ ...deps, user: USER }),
     deps.lag.read().catch(() => null),
@@ -66,7 +70,7 @@ async function card(request: Request, deps: Deps): Promise<Response> {
   const body = renderCard({
     activity: snapshot.failed ? "unavailable" : (snapshot.push ?? "none"),
     now: deps.now,
-    theme: THEMES.dark,
+    theme,
     font: deps.font,
     lag,
   });

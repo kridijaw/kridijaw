@@ -31,6 +31,8 @@ With `Cache-Control: max-age=0, no-cache, no-store, must-revalidate` and the sam
 
 ## Card and pet on the profile
 
-In the README since 2026-12-19: both render on github.com/kridijaw in Chromium and WebKit at 1280 and 390 (`npm run shots -- --url https://github.com/kridijaw`), dark on either page theme.
+In the README since 2026-12-19: both render on github.com/kridijaw in Chromium and WebKit at 1280 and 390 (`npm run shots -- --url https://github.com/kridijaw`).
+
+Both follow the color scheme like the hero: the README wraps each in a `<picture>` whose dark source is the plain URL and whose fallback `<img>` adds `?theme=light`. Not checked on the live profile yet.
 
 Click test: `/pet/feed` answered 302, and the pet's Camo URL went from "NEVER UPDATED" to "UPDATED 2026-12-19 14:24 UTC" on the first poll, about a second later, so the lag can be far below the minute measured above.

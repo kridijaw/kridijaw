@@ -165,6 +165,15 @@ describe("pet", () => {
     expect(again.status).toBe(304);
   });
 
+  it("draws the light theme when asked and the dark one otherwise", async () => {
+    for (const url of [PET, "https://gh.kridi.dev/card/activity.svg"]) {
+      const light = await (await handle(new Request(`${url}?theme=light`), deps())).text();
+      const dark = await (await handle(new Request(url), deps())).text();
+      expect(light).toContain('fill="#e9e1c9"');
+      expect(dark).toContain('fill="#0d0e12"');
+    }
+  });
+
   it.each(["feed", "clean", "overclock", "sleep"])(
     "applies %s once and sends the visitor back to the profile",
     async (action) => {
