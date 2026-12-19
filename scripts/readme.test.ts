@@ -18,10 +18,11 @@ const content: Content = {
 const readme = renderReadme(content);
 
 describe("renderReadme", () => {
-  it("puts the hero first in a picture with both themes", () => {
-    const picture = readme.indexOf("<picture>");
-    expect(picture).toBeGreaterThan(-1);
-    expect(readme.slice(0, picture).trim()).toMatch(/^<!--.*-->$/s);
+  it("puts the hero first in a picture with both themes, linked to the first link", () => {
+    const hero = readme.indexOf('<a href="https://kridi.dev/"><picture>');
+    expect(hero).toBeGreaterThan(-1);
+    expect(readme.slice(0, hero).trim()).toMatch(/^<!--.*-->$/s);
+    expect(readme).toContain("</picture></a>");
     expect(readme).toContain(
       '<source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">',
     );

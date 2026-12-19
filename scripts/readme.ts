@@ -15,10 +15,10 @@ function link(label: string, url: string): string {
 
 export function heroPicture(content: Content): string {
   const alt = escapeXml(`${content.name}: a reel of featured projects`);
-  return `<picture>
+  return `<a href="${escapeXml(content.links[0].url)}"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="${HERO_DARK}">
   <img alt="${alt}" src="${HERO_LIGHT}">
-</picture>`;
+</picture></a>`;
 }
 
 export function renderReadme(content: Content): string {
