@@ -67,18 +67,18 @@ const WIDE: Layout = {
   border: 2,
   right: PET_WIDTH - 32,
   meta: 11,
-  metaY: 78,
+  metaY: 45,
   mood: 33,
-  moodY: 120,
+  moodY: 87,
 };
 const NARROW: Layout = {
   name: "narrow",
   border: 4,
   right: PET_WIDTH - 34,
   meta: 22,
-  metaY: 70,
+  metaY: 48,
   mood: 44,
-  moodY: 124,
+  moodY: 102,
 };
 
 function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): string {
