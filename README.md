@@ -17,8 +17,8 @@ I build web products for clients and for myself, and release strange little brow
 - **[claude-tokens](https://github.com/kridijaw/claude-tokens)**: Claude Code token usage per repo, kept after the transcripts are gone
 - **[train-delay-metrics](https://bahn.kridi.dev/)**: Delay statistics for any Deutsche Bahn train and station, from open data
 
-![Activity card](https://gh.kridi.dev/card/activity.svg)
+[![Activity card](https://gh.kridi.dev/card/activity.svg)](https://gh.kridi.dev/card/activity)
 
-![Pet](https://gh.kridi.dev/pet.svg)
+<a><img alt="Pet" src="https://gh.kridi.dev/pet.svg"></a>
 
 [feed](https://gh.kridi.dev/pet/feed) · [clean](https://gh.kridi.dev/pet/clean) · [overclock](https://gh.kridi.dev/pet/overclock) · [sleep](https://gh.kridi.dev/pet/sleep)

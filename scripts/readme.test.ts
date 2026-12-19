@@ -43,9 +43,9 @@ describe("renderReadme", () => {
     const tail = readme.slice(readme.indexOf("- **[two\\_tool]"));
     expect(tail).toBe(`- **[two\\_tool](https://two.example/)**: Second
 
-![Activity card](https://gh.kridi.dev/card/activity.svg)
+[![Activity card](https://gh.kridi.dev/card/activity.svg)](https://gh.kridi.dev/card/activity)
 
-![Pet](https://gh.kridi.dev/pet.svg)
+<a><img alt="Pet" src="https://gh.kridi.dev/pet.svg"></a>
 
 [feed](https://gh.kridi.dev/pet/feed) · [clean](https://gh.kridi.dev/pet/clean) · [overclock](https://gh.kridi.dev/pet/overclock) · [sleep](https://gh.kridi.dev/pet/sleep)
 `);

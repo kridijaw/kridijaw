@@ -39,9 +39,9 @@ ${links}
 
 ${projects.join("\n")}
 
-![Activity card](${WORKER_URL}/card/activity.svg)
+[![Activity card](${WORKER_URL}/card/activity.svg)](${WORKER_URL}/card/activity)
 
-![Pet](${WORKER_URL}/pet.svg)
+<a><img alt="Pet" src="${WORKER_URL}/pet.svg"></a>
 
 ${petActions.join(" · ")}
 `;
