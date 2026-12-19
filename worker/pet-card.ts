@@ -2,18 +2,19 @@ import type { Theme } from "../scripts/hero.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
 
 export const PET_WIDTH = 846;
-export const PET_HEIGHT = 208;
+export const PET_HEIGHT = 168;
 const FRAME_W = 30;
 const FRAME_H = 44;
 const FRAMES = 30;
 const SCALE = 4;
 const SPRITE_X = 40;
-const SPRITE_Y = 16;
-const TEXT_X = 200;
+// Where the feet of a full frame land, 14px above the card's bottom edge.
+const SPRITE_BOTTOM = PET_HEIGHT - 14;
 
 type Pose = { still: number; animation: string; crop: [top: number, height: number] };
 
-const FULL: [number, number] = [0, FRAME_H];
+// Rows 0 to 5 only hold hearts at the top of their rise, so they drift out under the top border.
+const FULL: [number, number] = [6, FRAME_H - 6];
 // Rows 21 to 43 of frames 3 and 14 hold the body with shut eyes and none of the hearts.
 const BODY: [number, number] = [21, FRAME_H - 21];
 
@@ -43,7 +44,7 @@ export function stamp(updated: number | null): string {
 function sprite(mood: Mood, sheet: string): string {
   const { still, animation, crop } = POSES[mood];
   const [top, height] = crop;
-  const y = SPRITE_Y + (FRAME_H - height) * SCALE;
+  const y = SPRITE_BOTTOM - height * SCALE;
   const css = animation === "none" ? "sprite" : `sprite ${animation}`;
   return `<svg x="${SPRITE_X}" y="${y}" width="${FRAME_W * SCALE}" height="${height * SCALE}" viewBox="0 ${top} ${FRAME_W} ${height}">
 <image class="${css}" width="${FRAMES * FRAME_W}" height="${FRAME_H}" transform="translate(-${still * FRAME_W} 0)" image-rendering="optimizeSpeed" href="data:image/webp;base64,${sheet}"/>
@@ -66,18 +67,18 @@ const WIDE: Layout = {
   border: 2,
   right: PET_WIDTH - 32,
   meta: 11,
-  metaY: 46,
-  mood: 44,
-  moodY: 166,
+  metaY: 78,
+  mood: 33,
+  moodY: 120,
 };
 const NARROW: Layout = {
   name: "narrow",
   border: 4,
   right: PET_WIDTH - 34,
   meta: 22,
-  metaY: 50,
-  mood: 66,
-  moodY: 175,
+  metaY: 70,
+  mood: 44,
+  moodY: 124,
 };
 
 function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): string {
@@ -85,7 +86,7 @@ function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): strin
   return `<g class="${layout.name}">
 <rect x="${border / 2}" y="${border / 2}" width="${PET_WIDTH - border}" height="${PET_HEIGHT - border}" fill="${theme.bg}" stroke="${theme.line}" stroke-width="${border}"/>
 <text class="meta" x="${layout.right}" y="${layout.metaY}" font-size="${layout.meta}" fill="${theme.muted}" text-anchor="end">${stamp(state.updated).toUpperCase()}</text>
-<text x="${TEXT_X}" y="${layout.moodY}" font-size="${layout.mood}" fill="${theme.accent}">${mood.toUpperCase()}</text>
+<text x="${layout.right}" y="${layout.moodY}" font-size="${layout.mood}" fill="${theme.accent}" text-anchor="end">${mood.toUpperCase()}</text>
 </g>`;
 }
 
