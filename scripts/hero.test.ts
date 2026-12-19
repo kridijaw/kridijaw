@@ -30,19 +30,19 @@ describe("displayUrl", () => {
 
 describe("reel timeline", () => {
   it("gives each slide one slot of the cycle", () => {
-    expect(slideDelays(4)).toEqual(["0s", "4s", "8s", "12s"]);
+    expect(slideDelays(4)).toEqual(["0s", "12s", "24s", "36s"]);
     expect(reelKeyframes(4, THEMES.dark)).toContain(
       "@keyframes reel{0%{visibility:visible}25%,100%{visibility:hidden}}",
     );
     expect(reelKeyframes(5, THEMES.dark)).toContain(
-      `@keyframes fade-accent{0%{color:#0d0e12}2.5%,17.5%{color:#ffb547}20%,100%{color:#0d0e12}}`,
+      `@keyframes fade-accent{0%{color:#0d0e12}0.833%,19.167%{color:#ffb547}20%,100%{color:#0d0e12}}`,
     );
   });
 
   it("runs the whole cycle once per slide count", () => {
-    expect(dark).toContain("animation:reel 16s steps(1,end) infinite");
+    expect(dark).toContain("animation:reel 48s steps(1,end) infinite");
     expect(dark).toContain(
-      ".slide:nth-child(4),.slide:nth-child(4)>*,.pip:nth-child(4){animation-delay:12s}",
+      ".slide:nth-child(4),.slide:nth-child(4)>*,.pip:nth-child(4){animation-delay:36s}",
     );
   });
 });
@@ -81,7 +81,7 @@ describe("renderHero", () => {
     expect(reelKeyframes(4, THEMES.dark)).toContain(
       "@keyframes pip{0%{border-color:#ffb547;background-color:#ffb547}25%,100%{border-color:#2b2f3a;background-color:#0d0e12}}",
     );
-    expect(dark).toContain("animation:pip 16s steps(1,end) infinite");
+    expect(dark).toContain("animation:pip 48s steps(1,end) infinite");
   });
 
   it("is deterministic", () => {

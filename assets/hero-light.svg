@@ -6,24 +6,24 @@
 .hero{display:flex;flex-direction:column;width:846px;height:304px;padding:28px 32px;border:2px solid #15130f;background:#e9e1c9;color:#15130f;font:400 16px/1.4 "Departure Mono",ui-monospace,monospace;font-synthesis:none;-webkit-font-smoothing:antialiased}
 .name{font-size:44px;line-height:1.1;color:#15130f}
 .reel{display:grid;grid-template-rows:1fr auto;flex:1;margin-top:24px;padding-top:18px;border-top:2px dashed #15130f}
-.slide{grid-area:1/1;display:flex;flex-direction:column;visibility:hidden;animation:reel 20s steps(1,end) infinite}
+.slide{grid-area:1/1;display:flex;flex-direction:column;visibility:hidden;animation:reel 60s steps(1,end) infinite}
 .title{font-size:22px;line-height:1.25}
 .blurb{margin-top:4px}
 .url{margin-top:auto;padding-top:8px;font-size:14px}
-.url{color:#4f4a3f;animation:fade-muted 20s linear infinite}
-.title{color:#15130f;animation:fade-accent 20s linear infinite}
-.blurb{animation:fade-text 20s linear infinite}
+.url{color:#4f4a3f;animation:fade-muted 60s linear infinite}
+.title{color:#15130f;animation:fade-accent 60s linear infinite}
+.blurb{animation:fade-text 60s linear infinite}
 .pips{grid-row:2;display:flex;gap:8px;margin-top:14px}
-.pip{width:10px;height:10px;border:2px solid #15130f;animation:pip 20s steps(1,end) infinite}
+.pip{width:10px;height:10px;border:2px solid #15130f;animation:pip 60s steps(1,end) infinite}
 .slide:nth-child(1),.slide:nth-child(1)>*,.pip:nth-child(1){animation-delay:0s}
-.slide:nth-child(2),.slide:nth-child(2)>*,.pip:nth-child(2){animation-delay:4s}
-.slide:nth-child(3),.slide:nth-child(3)>*,.pip:nth-child(3){animation-delay:8s}
-.slide:nth-child(4),.slide:nth-child(4)>*,.pip:nth-child(4){animation-delay:12s}
-.slide:nth-child(5),.slide:nth-child(5)>*,.pip:nth-child(5){animation-delay:16s}
+.slide:nth-child(2),.slide:nth-child(2)>*,.pip:nth-child(2){animation-delay:12s}
+.slide:nth-child(3),.slide:nth-child(3)>*,.pip:nth-child(3){animation-delay:24s}
+.slide:nth-child(4),.slide:nth-child(4)>*,.pip:nth-child(4){animation-delay:36s}
+.slide:nth-child(5),.slide:nth-child(5)>*,.pip:nth-child(5){animation-delay:48s}
 @keyframes reel{0%{visibility:visible}20%,100%{visibility:hidden}}
-@keyframes fade-text{0%{color:#e9e1c9}2.5%,17.5%{color:#15130f}20%,100%{color:#e9e1c9}}
-@keyframes fade-muted{0%{color:#e9e1c9}2.5%,17.5%{color:#4f4a3f}20%,100%{color:#e9e1c9}}
-@keyframes fade-accent{0%{color:#e9e1c9}2.5%,17.5%{color:#15130f}20%,100%{color:#e9e1c9}}
+@keyframes fade-text{0%{color:#e9e1c9}0.833%,19.167%{color:#15130f}20%,100%{color:#e9e1c9}}
+@keyframes fade-muted{0%{color:#e9e1c9}0.833%,19.167%{color:#4f4a3f}20%,100%{color:#e9e1c9}}
+@keyframes fade-accent{0%{color:#e9e1c9}0.833%,19.167%{color:#15130f}20%,100%{color:#e9e1c9}}
 @keyframes pip{0%{border-color:#15130f;background-color:#15130f}20%,100%{border-color:#15130f;background-color:#e9e1c9}}
 @media (max-width:500px){
 .hero{padding:26px 34px;border-width:4px}

@@ -9,7 +9,7 @@ export const THEMES = {
 
 export const WIDTH = 846;
 export const HEIGHT = 304;
-export const SLOT_SECONDS = 4;
+export const SLOT_SECONDS = 12;
 export const FADE_SECONDS = 0.5;
 
 export function displayUrl(link: string): string {
