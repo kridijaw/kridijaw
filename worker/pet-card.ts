@@ -49,7 +49,7 @@ type Motion = {
   ease: string;
   keys: Key[];
   delay?: number;
-  // Keys in ms that play once, halfway to the pat.
+  // Keys in ms that repeat about every IDLE_EVERY ms while waiting for the pat.
   idle?: Key[];
 };
 type RiseKey = [at: number, y: number, scale: number, opacity: number, ease?: string];
@@ -77,7 +77,8 @@ const RISE: RiseKey[] = [
   [100, -24, 0.72, 0],
 ];
 
-// The game blinks every 6.4s, about one pat loop, so each loop blinks once.
+// The game blinks every 6.4s.
+const IDLE_EVERY = 6400;
 const BLINK: Key[] = [
   [0, "transform:scaleY(1)"],
   [192, "transform:scaleY(.1)"],
@@ -186,9 +187,13 @@ function percent(ms: number, cycle: number): string {
 
 // Holds the first key until the motion starts and the last one to the end of the loop.
 function keyframes({ name, ms, delay = 0, keys, idle = [] }: Motion, cycle: number): string {
-  const start = cycle - PAT_LEAD + delay;
+  const wait = cycle - PAT_LEAD;
+  const start = wait + delay;
+  const slots = Math.max(1, Math.round(wait / IDLE_EVERY));
   const timed = [
-    ...idle.map(([at, style, ease]): Key => [(cycle - PAT_LEAD) / 2 + at, style, ease]),
+    ...Array.from({ length: slots }, (_, slot) => ((slot + 0.5) * wait) / slots).flatMap((from) =>
+      idle.map(([at, style, ease]): Key => [from + at, style, ease]),
+    ),
     ...keys.map(([at, style, ease]): Key => [start + (ms * at) / 100, style, ease]),
   ];
   const frames = timed.map(([at, style, ease], i) => {
@@ -227,8 +232,8 @@ const FLAT = "transform:scale(1.11,.88)";
 type Pose = { still: string; motion: string; hearts: boolean };
 
 const POSES: Record<Mood, Pose> = {
-  happy: { still: SQUINT + heartsAt(250), motion: `${pat(7200)}\n${BREATH}`, hearts: true },
-  content: { still: "", motion: `${pat(6000)}\n${BREATH}`, hearts: true },
+  happy: { still: SQUINT + heartsAt(250), motion: `${pat(60000)}\n${BREATH}`, hearts: true },
+  content: { still: "", motion: `${pat(60000)}\n${BREATH}`, hearts: true },
   asleep: {
     still: `${SQUINT}.hop{${FLAT}}`,
     motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{${FLAT}}to{transform:scale(1.08,.92)}}`,

@@ -32,17 +32,18 @@ describe("renderPet", () => {
     expect(svg).toContain("base64,Zm9udA==");
     expect(svg).not.toContain("<image");
     expect(svg).toContain('viewBox="0 0 46 34" overflow="visible"');
-    expect(svg).toContain(".hop{animation:hop 7200ms ease infinite}");
-    expect(svg).toContain("@keyframes hop{0%,81.944%{");
+    expect(svg).toContain(".hop{animation:hop 60000ms ease infinite}");
+    expect(svg).toContain("@keyframes hop{0%,97.833%{");
     expect(svg.match(/class="rise h\d"/g)).toHaveLength(3);
-    expect(pet()).toContain(".eye{animation:squint 6000ms ease-in-out infinite}");
+    expect(pet()).toContain(".eye{animation:squint 60000ms ease-in-out infinite}");
   });
 
-  it("blinks once halfway to the pat and breathes throughout", () => {
+  it("blinks about every 6.4s while waiting for the pat and breathes throughout", () => {
     const svg = pet({ mood: 80 });
     expect(svg).toContain(
-      "@keyframes squint{0%,40.972%{transform:scaleY(1)}43.639%{transform:scaleY(.1)}48.083%{transform:scaleY(1)}81.944%{",
+      "@keyframes squint{0%,5.435%{transform:scaleY(1)}5.755%{transform:scaleY(.1)}6.289%{transform:scaleY(1)}16.306%{",
     );
+    expect(svg.match(/\{transform:scaleY\(\.1\)\}/g)).toHaveLength(9);
     expect(svg).toContain(".breath{animation:breath 3400ms ease-in-out infinite alternate}");
     expect(pet()).toContain(".breath{animation:breath");
     expect(pet({ asleepUntil: NOW + 1 })).not.toContain(".breath{animation");
