@@ -45,7 +45,7 @@ describe("renderReadme", () => {
 
 [![Activity card](https://gh.kridi.dev/card/activity.svg)](https://gh.kridi.dev/card/activity)
 
-<a><img alt="Pet" src="https://gh.kridi.dev/pet.svg"></a>
+<picture><img alt="Pet" src="https://gh.kridi.dev/pet.svg"></picture>
 
 [feed](https://gh.kridi.dev/pet/feed) · [clean](https://gh.kridi.dev/pet/clean) · [overclock](https://gh.kridi.dev/pet/overclock) · [sleep](https://gh.kridi.dev/pet/sleep)
 `);
