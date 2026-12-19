@@ -1,0 +1,36 @@
+{
+  "name": "kridi",
+  "intro": "I build web products for clients and for myself, and release strange little browser games under the label slopmaster-kurnik.",
+  "links": [
+    { "label": "kridi.dev", "url": "https://kridi.dev/" },
+    { "label": "itch.io", "url": "https://slopmaster-kurnik.itch.io" },
+    { "label": "hi@kridi.dev", "url": "mailto:hi@kridi.dev" }
+  ],
+  "projects": [
+    {
+      "title": "duoprint.design",
+      "blurb": "Print-on-demand shop with built-in design editor",
+      "url": "https://duoprint.design/"
+    },
+    {
+      "title": "The Slop Machine",
+      "blurb": "A satirical incremental game about running an AI content farm",
+      "url": "https://slopmaster-kurnik.itch.io/slopmachine"
+    },
+    {
+      "title": "Rains or Gains",
+      "blurb": "Does the weather or a holiday change how full the gym is?",
+      "url": "https://gym.kridi.dev/"
+    },
+    {
+      "title": "claude-tokens",
+      "blurb": "Claude Code token usage per repo, kept after the transcripts are gone",
+      "url": "https://github.com/kridijaw/claude-tokens"
+    },
+    {
+      "title": "train-delay-metrics",
+      "blurb": "Delay statistics for any Deutsche Bahn train and station, from open data",
+      "url": "https://bahn.kridi.dev/"
+    }
+  ]
+}

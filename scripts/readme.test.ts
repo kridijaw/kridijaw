@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import type { Content } from "./content.ts";
+import { escapeMarkdown, renderReadme } from "./readme.ts";
+
+const content: Content = {
+  name: "kridi",
+  intro: "I build *things*.",
+  links: [
+    { label: "kridi.dev", url: "https://kridi.dev/" },
+    { label: "hi@kridi.dev", url: "mailto:hi@kridi.dev" },
+  ],
+  projects: [
+    { title: "One", blurb: "First one", url: "https://one.example/" },
+    { title: "two_tool", blurb: "Second", url: "https://two.example/" },
+  ],
+};
+
+const readme = renderReadme(content);
+
+describe("renderReadme", () => {
+  it("puts the hero first in a picture with both themes", () => {
+    const picture = readme.indexOf("<picture>");
+    expect(picture).toBeGreaterThan(-1);
+    expect(readme.slice(0, picture).trim()).toMatch(/^<!--.*-->$/s);
+    expect(readme).toContain(
+      '<source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">',
+    );
+    expect(readme).toContain(
+      '<img alt="kridi: a reel of featured projects" src="assets/hero-light.svg">',
+    );
+  });
+
+  it("follows with the intro, links and project list as Markdown", () => {
+    expect(readme).toContain("I build \\*things\\*.");
+    expect(readme).toContain(
+      "[kridi.dev](https://kridi.dev/) · [hi@kridi.dev](mailto:hi@kridi.dev)",
+    );
+    expect(readme).toContain("- **[One](https://one.example/)**: First one\n");
+    expect(readme).toContain("- **[two\\_tool](https://two.example/)**: Second\n");
+  });
+});
+
+describe("escapeMarkdown", () => {
+  it("escapes characters Markdown would interpret", () => {
+    expect(escapeMarkdown("a_b *c* [d] <e> `f` #g |h")).toBe(
+      "a\\_b \\*c\\* \\[d\\] \\<e\\> \\`f\\` \\#g \\|h",
+    );
+  });
+});
