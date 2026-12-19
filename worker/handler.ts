@@ -104,7 +104,7 @@ async function svg(request: Request, body: string): Promise<Response> {
   const etag = `"${await digest(body)}"`;
   const headers = {
     "Content-Type": "image/svg+xml",
-    "Cache-Control": "no-cache",
+    "Cache-Control": "max-age=0, no-cache, no-store, must-revalidate",
     ETag: etag,
   };
   if (matches(request.headers.get("If-None-Match"), etag)) {

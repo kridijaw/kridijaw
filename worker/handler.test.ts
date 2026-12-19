@@ -28,7 +28,9 @@ describe("card", () => {
     const response = await handle(new Request(CARD), deps());
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("image/svg+xml");
-    expect(response.headers.get("Cache-Control")).toBe("no-cache");
+    expect(response.headers.get("Cache-Control")).toBe(
+      "max-age=0, no-cache, no-store, must-revalidate",
+    );
     expect(response.headers.get("ETag")).toMatch(/^"[0-9a-f]{32}"$/);
     const body = await response.text();
     expect(body).toContain("kridijaw/rains-or-gains");
@@ -152,7 +154,9 @@ describe("pet", () => {
     const response = await handle(new Request(PET), deps());
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("image/svg+xml");
-    expect(response.headers.get("Cache-Control")).toBe("no-cache");
+    expect(response.headers.get("Cache-Control")).toBe(
+      "max-age=0, no-cache, no-store, must-revalidate",
+    );
     const body = await response.text();
     expect(body).toContain("NEVER UPDATED");
     expect(body).toContain("base64,c2hlZXQ=");

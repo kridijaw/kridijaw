@@ -25,9 +25,9 @@ Not checked yet.
 
 GitHub serves README images through Camo. `scripts/camo-lag.ts` bumps a counter in the Worker and polls the card's Camo URL until the change shows.
 
-Two runs on 2026-12-19: 61.2 s and 55.1 s.
+With `Cache-Control: no-cache` and an ETag, two runs on 2026-12-19 took 61.2 s and 55.1 s.
 
-A change to the card or the pet reaches visitors after about one minute, even with `Cache-Control: no-cache` and an ETag on the Worker's response.
+With `Cache-Control: max-age=0, no-cache, no-store, must-revalidate` and the same ETag, four runs on 2026-12-19 took 0.3 to 0.4 s. Camo passes that header on and answers `x-cache: MISS` with `age: 0`, so it no longer caches the SVGs at all.
 
 ## Card and pet on the profile
 
