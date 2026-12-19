@@ -6,7 +6,7 @@ import { NOW } from "./test-helpers.ts";
 
 function pet(overrides: Partial<PetState> = {}, theme = THEMES.dark) {
   const state = { ...initialState(NOW), ...overrides };
-  return renderPet({ state, theme, font: "Zm9udA==", sheet: "c2hlZXQ=" });
+  return renderPet({ state, theme, font: "Zm9udA==" });
 }
 
 describe("stamp", () => {
@@ -27,25 +27,33 @@ describe("renderPet", () => {
     expect(svg).toContain("@media (max-width:500px){.wide{display:none}.narrow{display:inline}}");
   });
 
-  it("inlines the sheet and font and animates the pat with steps()", () => {
+  it("draws the creature in vector and plays the pat at the end of each loop", () => {
     const svg = pet({ mood: 80 });
-    expect(svg).toContain('href="data:image/webp;base64,c2hlZXQ="');
     expect(svg).toContain("base64,Zm9udA==");
-    expect(svg).toContain('class="sprite happy"');
-    expect(svg).toContain(".happy{animation:happy 7.2s steps(30) infinite}");
-    expect(svg).toContain("@keyframes happy{0%,87.5%{transform:translateX(0)}");
-    expect(svg).toContain("@media (prefers-reduced-motion:reduce){.sprite{animation:none}}");
+    expect(svg).not.toContain("<image");
+    expect(svg).toContain('viewBox="0 0 46 34" overflow="visible"');
+    expect(svg).toContain(".hop{animation:hop 7200ms ease infinite}");
+    expect(svg).toContain("@keyframes hop{0%,81.944%{");
+    expect(svg.match(/class="rise h\d"/g)).toHaveLength(3);
+    expect(pet()).toContain(".eye{animation:squint 6000ms ease-in-out infinite}");
+  });
+
+  it("keeps every animation behind the reduced-motion query", () => {
+    const svg = pet({ mood: 80 });
+    const [still, motion] = svg.split("@media (prefers-reduced-motion:no-preference){");
+    expect(still).not.toContain("animation");
+    expect(motion).toContain("animation:");
+    expect(still).toContain(".eye{transform:scaleY(.2)}");
   });
 
   it("picks a pose for each mood", () => {
-    expect(pet()).toContain('class="sprite content"');
     const asleep = pet({ asleepUntil: NOW + 1 });
-    expect(asleep).toContain('class="sprite breathe"');
-    expect(asleep).toContain('viewBox="1 21 30 23"');
-    expect(asleep).toContain('width="120" height="92"');
-    expect(asleep).toContain('transform="translate(-96 0)"');
-    expect(pet({ hunger: 90 })).toContain('class="sprite"');
-    expect(pet({ hunger: 90 })).toContain(">HUNGRY<");
+    expect(asleep).toContain(".hop{animation:breathe 2s ease-in-out infinite alternate}");
+    expect(asleep).toContain(".eye{transform:scaleY(.2)}");
+    expect(asleep).not.toContain('class="rise');
+    const hungry = pet({ hunger: 90 });
+    expect(hungry).not.toContain("animation");
+    expect(hungry).toContain(">HUNGRY<");
   });
 
   it("uses the light theme's ink on paper", () => {

@@ -4,7 +4,7 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "routes": [{ "pattern": "gh.kridi.dev", "custom_domain": true }],
-  "rules": [{ "type": "Data", "globs": ["**/*.woff2", "**/*.webp"], "fallthrough": true }],
+  "rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
   "durable_objects": {
     "bindings": [
       { "name": "LAG", "class_name": "LagCounter" },

@@ -1,5 +1,4 @@
 import font from "../fonts/DepartureMono-Regular.woff2";
-import sheet from "../media/creature.webp";
 import { cacheStore } from "./activity.ts";
 import { handle } from "./handler.ts";
 
@@ -13,7 +12,6 @@ function base64(buffer: ArrayBuffer): string {
 }
 
 const FONT = base64(font);
-const SHEET = base64(sheet);
 const store = cacheStore(() => caches.default, "https://gh.kridi.dev/_snapshot/activity");
 
 export default {
@@ -29,7 +27,6 @@ export default {
       limit: async (key) => (await env.LAG_LIMIT.limit({ key })).success,
       pet: { view: () => pet.view(), act: (action) => pet.act(action) },
       petLimit: async (key) => (await env.PET_LIMIT.limit({ key })).success,
-      sheet: SHEET,
       now: Date.now(),
     });
   },

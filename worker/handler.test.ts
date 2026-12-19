@@ -16,7 +16,6 @@ function deps(overrides: Partial<Deps> = {}): Deps {
     limit: async () => true,
     pet: memoryPet({ now: NOW }),
     petLimit: async () => true,
-    sheet: "c2hlZXQ=",
     now: NOW,
     timeoutMs: 20,
     ...overrides,
@@ -159,7 +158,6 @@ describe("pet", () => {
     );
     const body = await response.text();
     expect(body).toContain("NEVER UPDATED");
-    expect(body).toContain("base64,c2hlZXQ=");
     const etag = response.headers.get("ETag") ?? "";
     const again = await handle(new Request(PET, { headers: { "If-None-Match": etag } }), deps());
     expect(again.status).toBe(304);
