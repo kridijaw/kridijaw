@@ -5,6 +5,8 @@ export const PET_WIDTH = 846;
 export const PET_HEIGHT = 168;
 const FRAME_W = 30;
 const FRAME_H = 44;
+// Each frame sits 1px inside a 32px cell, so the edge columns that bleed in mid-animation are transparent.
+const CELL_W = FRAME_W + 2;
 const FRAMES = 30;
 const SCALE = 4;
 const SPRITE_X = 40;
@@ -31,9 +33,9 @@ const STYLE = `.sprite{image-rendering:pixelated}
 .happy{animation:happy 7.2s steps(${FRAMES}) infinite}
 .content{animation:content 6s steps(${FRAMES}) infinite}
 .breathe{animation:breathe 4s steps(1) infinite}
-@keyframes happy{0%,87.5%{transform:translateX(0)}100%{transform:translateX(-${FRAMES * FRAME_W}px)}}
-@keyframes content{0%,85%{transform:translateX(0)}100%{transform:translateX(-${FRAMES * FRAME_W}px)}}
-@keyframes breathe{0%,100%{transform:translateX(-${3 * FRAME_W}px)}50%{transform:translateX(-${14 * FRAME_W}px)}}
+@keyframes happy{0%,87.5%{transform:translateX(0)}100%{transform:translateX(-${FRAMES * CELL_W}px)}}
+@keyframes content{0%,85%{transform:translateX(0)}100%{transform:translateX(-${FRAMES * CELL_W}px)}}
+@keyframes breathe{0%,100%{transform:translateX(-${3 * CELL_W}px)}50%{transform:translateX(-${14 * CELL_W}px)}}
 @media (prefers-reduced-motion:reduce){.sprite{animation:none}}`;
 
 export function stamp(updated: number | null): string {
@@ -46,8 +48,8 @@ function sprite(mood: Mood, sheet: string): string {
   const [top, height] = crop;
   const y = SPRITE_BOTTOM - height * SCALE;
   const css = animation === "none" ? "sprite" : `sprite ${animation}`;
-  return `<svg x="${SPRITE_X}" y="${y}" width="${FRAME_W * SCALE}" height="${height * SCALE}" viewBox="0 ${top} ${FRAME_W} ${height}">
-<image class="${css}" width="${FRAMES * FRAME_W}" height="${FRAME_H}" transform="translate(-${still * FRAME_W} 0)" image-rendering="optimizeSpeed" href="data:image/webp;base64,${sheet}"/>
+  return `<svg x="${SPRITE_X}" y="${y}" width="${FRAME_W * SCALE}" height="${height * SCALE}" viewBox="1 ${top} ${FRAME_W} ${height}">
+<image class="${css}" width="${FRAMES * CELL_W}" height="${FRAME_H}" transform="translate(-${still * CELL_W} 0)" image-rendering="optimizeSpeed" href="data:image/webp;base64,${sheet}"/>
 </svg>`;
 }
 

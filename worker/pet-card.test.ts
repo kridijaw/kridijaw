@@ -41,9 +41,9 @@ describe("renderPet", () => {
     expect(pet()).toContain('class="sprite content"');
     const asleep = pet({ asleepUntil: NOW + 1 });
     expect(asleep).toContain('class="sprite breathe"');
-    expect(asleep).toContain('viewBox="0 21 30 23"');
+    expect(asleep).toContain('viewBox="1 21 30 23"');
     expect(asleep).toContain('width="120" height="92"');
-    expect(asleep).toContain('transform="translate(-90 0)"');
+    expect(asleep).toContain('transform="translate(-96 0)"');
     expect(pet({ hunger: 90 })).toContain('class="sprite"');
     expect(pet({ hunger: 90 })).toContain(">HUNGRY<");
   });
