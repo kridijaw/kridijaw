@@ -2,14 +2,14 @@ import type { Theme } from "../scripts/hero.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
 
 export const PET_WIDTH = 846;
-export const PET_HEIGHT = 176;
+export const PET_HEIGHT = 208;
 const FRAME_W = 30;
 const FRAME_H = 44;
 const FRAMES = 30;
-const SCALE = 3;
-const SPRITE_X = 32;
-const SPRITE_Y = 22;
-const TEXT_X = 154;
+const SCALE = 4;
+const SPRITE_X = 40;
+const SPRITE_Y = 16;
+const TEXT_X = 200;
 
 type Pose = { still: number; animation: string; crop: [top: number, height: number] };
 
@@ -27,10 +27,10 @@ const POSES: Record<Mood, Pose> = {
 };
 
 const STYLE = `.sprite{image-rendering:pixelated}
-.happy{animation:happy 1.8s steps(${FRAMES}) infinite}
+.happy{animation:happy 7.2s steps(${FRAMES}) infinite}
 .content{animation:content 6s steps(${FRAMES}) infinite}
 .breathe{animation:breathe 4s steps(1) infinite}
-@keyframes happy{0%,50%{transform:translateX(0)}100%{transform:translateX(-${FRAMES * FRAME_W}px)}}
+@keyframes happy{0%,87.5%{transform:translateX(0)}100%{transform:translateX(-${FRAMES * FRAME_W}px)}}
 @keyframes content{0%,85%{transform:translateX(0)}100%{transform:translateX(-${FRAMES * FRAME_W}px)}}
 @keyframes breathe{0%,100%{transform:translateX(-${3 * FRAME_W}px)}50%{transform:translateX(-${14 * FRAME_W}px)}}
 @media (prefers-reduced-motion:reduce){.sprite{animation:none}}`;
@@ -50,19 +50,42 @@ function sprite(mood: Mood, sheet: string): string {
 </svg>`;
 }
 
-function wide(theme: Theme, state: PetState, mood: Mood): string {
-  return `<g class="wide">
-<rect x="1" y="1" width="${PET_WIDTH - 2}" height="${PET_HEIGHT - 2}" fill="${theme.bg}" stroke="${theme.line}" stroke-width="2"/>
-<text x="${TEXT_X}" y="90" font-size="22" fill="${theme.accent}">${mood.toUpperCase()}</text>
-<text class="meta" x="${TEXT_X}" y="134" font-size="12" fill="${theme.muted}">${stamp(state.updated).toUpperCase()}</text>
-</g>`;
-}
+type Layout = {
+  name: string;
+  border: number;
+  right: number;
+  meta: number;
+  metaY: number;
+  mood: number;
+  moodY: number;
+};
 
-function narrow(theme: Theme, state: PetState, mood: Mood): string {
-  return `<g class="narrow">
-<rect x="2" y="2" width="${PET_WIDTH - 4}" height="${PET_HEIGHT - 4}" fill="${theme.bg}" stroke="${theme.line}" stroke-width="4"/>
-<text x="${TEXT_X}" y="82" font-size="36" fill="${theme.accent}">${mood.toUpperCase()}</text>
-<text class="meta" x="${TEXT_X}" y="130" font-size="24" fill="${theme.muted}">${stamp(state.updated).toUpperCase()}</text>
+// Departure Mono sits on an 11px grid, so sizes that are multiples of 11 render crisp.
+const WIDE: Layout = {
+  name: "wide",
+  border: 2,
+  right: PET_WIDTH - 32,
+  meta: 11,
+  metaY: 46,
+  mood: 44,
+  moodY: 166,
+};
+const NARROW: Layout = {
+  name: "narrow",
+  border: 4,
+  right: PET_WIDTH - 34,
+  meta: 22,
+  metaY: 50,
+  mood: 66,
+  moodY: 175,
+};
+
+function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): string {
+  const { border } = layout;
+  return `<g class="${layout.name}">
+<rect x="${border / 2}" y="${border / 2}" width="${PET_WIDTH - border}" height="${PET_HEIGHT - border}" fill="${theme.bg}" stroke="${theme.line}" stroke-width="${border}"/>
+<text class="meta" x="${layout.right}" y="${layout.metaY}" font-size="${layout.meta}" fill="${theme.muted}" text-anchor="end">${stamp(state.updated).toUpperCase()}</text>
+<text x="${TEXT_X}" y="${layout.moodY}" font-size="${layout.mood}" fill="${theme.accent}">${mood.toUpperCase()}</text>
 </g>`;
 }
 
@@ -82,8 +105,8 @@ text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 @media (max-width:500px){.wide{display:none}.narrow{display:inline}}
 ${STYLE}
 </style>
-${wide(theme, state, mood)}
-${narrow(theme, state, mood)}
+${layer(WIDE, theme, state, mood)}
+${layer(NARROW, theme, state, mood)}
 ${sprite(mood, sheet)}
 </svg>
 `;

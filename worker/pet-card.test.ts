@@ -32,7 +32,8 @@ describe("renderPet", () => {
     expect(svg).toContain('href="data:image/webp;base64,c2hlZXQ="');
     expect(svg).toContain("base64,Zm9udA==");
     expect(svg).toContain('class="sprite happy"');
-    expect(svg).toContain(".happy{animation:happy 1.8s steps(30) infinite}");
+    expect(svg).toContain(".happy{animation:happy 7.2s steps(30) infinite}");
+    expect(svg).toContain("@keyframes happy{0%,87.5%{transform:translateX(0)}");
     expect(svg).toContain("@media (prefers-reduced-motion:reduce){.sprite{animation:none}}");
   });
 
@@ -41,6 +42,7 @@ describe("renderPet", () => {
     const asleep = pet({ asleepUntil: NOW + 1 });
     expect(asleep).toContain('class="sprite breathe"');
     expect(asleep).toContain('viewBox="0 21 30 23"');
+    expect(asleep).toContain('width="120" height="92"');
     expect(asleep).toContain('transform="translate(-90 0)"');
     expect(pet({ hunger: 90 })).toContain('class="sprite"');
     expect(pet({ hunger: 90 })).toContain(">HUNGRY<");
