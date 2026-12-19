@@ -6,6 +6,7 @@ import { type Action, isAction, type PetState } from "./pet-state.ts";
 
 export const USER = "kridijaw";
 export const CARD_PATH = "/card/activity.svg";
+export const CARD_LINK_PATH = "/card/activity";
 export const LAG_PATH = "/card/lag";
 export const PET_PATH = "/pet.svg";
 export const PROFILE = `https://github.com/${USER}`;
@@ -32,6 +33,10 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (url.pathname === CARD_PATH) {
     if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
     return card(request, deps);
+  }
+  if (url.pathname === CARD_LINK_PATH) {
+    if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
+    return cardLink(deps);
   }
   if (url.pathname === PET_PATH) {
     if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
@@ -68,13 +73,22 @@ async function card(request: Request, deps: Deps): Promise<Response> {
   return svg(request, body);
 }
 
+async function cardLink(deps: Deps): Promise<Response> {
+  const snapshot = await loadSnapshot({ ...deps, user: USER });
+  return redirect(snapshot.push ? `https://github.com/${snapshot.push.repo}` : PROFILE);
+}
+
 async function petAction(request: Request, action: Action, deps: Deps): Promise<Response> {
   if (request.method === "GET" && (await deps.petLimit(clientKey(request)))) {
     await deps.pet.act(action);
   }
+  return redirect(PROFILE);
+}
+
+function redirect(location: string): Response {
   return new Response(null, {
     status: 302,
-    headers: { Location: PROFILE, "Cache-Control": "no-store" },
+    headers: { Location: location, "Cache-Control": "no-store" },
   });
 }
 

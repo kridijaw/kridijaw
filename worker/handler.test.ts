@@ -94,6 +94,29 @@ describe("card", () => {
   });
 });
 
+describe("card link", () => {
+  const LINK = "https://gh.kridi.dev/card/activity";
+
+  it("redirects to the repo the card shows", async () => {
+    const response = await handle(new Request(LINK), deps());
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe("https://github.com/kridijaw/rains-or-gains");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("falls back to the profile with no push or no data", async () => {
+    for (const fetch of [github([]), github("hang")]) {
+      const response = await handle(new Request(LINK), deps({ fetch }));
+      expect(response.headers.get("Location")).toBe("https://github.com/kridijaw");
+    }
+  });
+
+  it("refuses other methods", async () => {
+    const response = await handle(new Request(LINK, { method: "POST" }), deps());
+    expect(response.status).toBe(405);
+  });
+});
+
 describe("lag counter", () => {
   const LAG = "https://gh.kridi.dev/card/lag";
 
