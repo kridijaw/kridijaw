@@ -165,35 +165,43 @@ describe("pet", () => {
     expect(again.status).toBe(304);
   });
 
-  it.each(["feed", "clean", "overclock", "sleep"])(
-    "applies %s once and sends the visitor back to the profile",
-    async (action) => {
-      const pet = memoryPet({ now: NOW });
-      const act = vi.spyOn(pet, "act");
-      const limit = vi.fn(async (_key: string) => true);
-      const shared = deps({ pet, petLimit: limit });
-      const before = await (await handle(new Request(PET), shared)).text();
-      const response = await handle(
-        new Request(`https://gh.kridi.dev/pet/${action}`, {
-          headers: { "cf-connecting-ip": "203.0.113.9" },
-        }),
-        shared,
-      );
-      expect(response.status).toBe(302);
-      expect(response.headers.get("Location")).toBe("https://github.com/kridijaw");
-      expect(act).toHaveBeenCalledExactlyOnceWith(action);
-      expect(limit).toHaveBeenCalledWith("203.0.113.9");
-      const after = await (await handle(new Request(PET), shared)).text();
-      expect(after).not.toBe(before);
-      expect(after).toContain("UPDATED 2026-12-19 12:00 UTC");
-    },
-  );
+  it.each([
+    ["feed", "Fed."],
+    ["clean", "Cleaned."],
+    ["overclock", "Overclocked."],
+    ["sleep", "Put to sleep."],
+  ])("applies %s once and shows the result page", async (action, message) => {
+    const pet = memoryPet({ now: NOW });
+    const act = vi.spyOn(pet, "act");
+    const limit = vi.fn(async (_key: string) => true);
+    const shared = deps({ pet, petLimit: limit });
+    const before = await (await handle(new Request(PET), shared)).text();
+    const response = await handle(
+      new Request(`https://gh.kridi.dev/pet/${action}`, {
+        headers: { "cf-connecting-ip": "203.0.113.9" },
+      }),
+      shared,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const page = await response.text();
+    expect(page).toContain(`<p>${message}</p>`);
+    expect(page).toContain('src="/pet.svg"');
+    expect(page).toContain('href="https://github.com/kridijaw"');
+    expect(act).toHaveBeenCalledExactlyOnceWith(action);
+    expect(limit).toHaveBeenCalledWith("203.0.113.9");
+    const after = await (await handle(new Request(PET), shared)).text();
+    expect(after).not.toBe(before);
+    expect(after).toContain("UPDATED 2026-12-19 12:00 UTC");
+  });
 
-  it("still redirects but ignores the action over the rate limit", async () => {
+  it("says so and ignores the action over the rate limit", async () => {
     const pet = memoryPet({ now: NOW });
     const act = vi.spyOn(pet, "act");
     const response = await handle(new Request(FEED), deps({ pet, petLimit: async () => false }));
-    expect(response.status).toBe(302);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("<p>Too many actions. Try again in a minute.</p>");
     expect(act).not.toHaveBeenCalled();
   });
 
@@ -201,7 +209,9 @@ describe("pet", () => {
     const pet = memoryPet({ now: NOW });
     const act = vi.spyOn(pet, "act");
     const shared = deps({ pet });
-    expect((await handle(new Request(FEED, { method: "HEAD" }), shared)).status).toBe(302);
+    const head = await handle(new Request(FEED, { method: "HEAD" }), shared);
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
     expect((await handle(new Request(FEED, { method: "POST" }), shared)).status).toBe(405);
     expect((await handle(new Request("https://gh.kridi.dev/pet/pet"), shared)).status).toBe(404);
     expect((await handle(new Request(PET, { method: "POST" }), shared)).status).toBe(405);

@@ -2,6 +2,7 @@ import { THEMES } from "../scripts/hero.ts";
 import { type Fetch, loadSnapshot, type SnapshotStore } from "./activity.ts";
 import { renderCard } from "./card.ts";
 import { renderPet } from "./pet-card.ts";
+import { renderPetPage } from "./pet-page.ts";
 import { type Action, isAction, type PetState } from "./pet-state.ts";
 
 export const USER = "kridijaw";
@@ -79,10 +80,19 @@ async function cardLink(deps: Deps): Promise<Response> {
 }
 
 async function petAction(request: Request, action: Action, deps: Deps): Promise<Response> {
-  if (request.method === "GET" && (await deps.petLimit(clientKey(request)))) {
-    await deps.pet.act(action);
-  }
-  return redirect(PROFILE);
+  const done = request.method === "GET" && (await deps.petLimit(clientKey(request)));
+  if (done) await deps.pet.act(action);
+  const page = renderPetPage({
+    action,
+    done,
+    theme: THEMES.dark,
+    font: deps.font,
+    pet: PET_PATH,
+    profile: PROFILE,
+  });
+  return new Response(request.method === "HEAD" ? null : page, {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  });
 }
 
 function redirect(location: string): Response {
