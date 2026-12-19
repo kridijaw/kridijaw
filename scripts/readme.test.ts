@@ -38,6 +38,18 @@ describe("renderReadme", () => {
     expect(readme).toContain("- **[One](https://one.example/)**: First one\n");
     expect(readme).toContain("- **[two\\_tool](https://two.example/)**: Second\n");
   });
+
+  it("ends with the activity card, then the pet and its action links", () => {
+    const tail = readme.slice(readme.indexOf("- **[two\\_tool]"));
+    expect(tail).toBe(`- **[two\\_tool](https://two.example/)**: Second
+
+![Activity card](https://gh.kridi.dev/card/activity.svg)
+
+![Pet](https://gh.kridi.dev/pet.svg)
+
+[feed](https://gh.kridi.dev/pet/feed) · [clean](https://gh.kridi.dev/pet/clean) · [overclock](https://gh.kridi.dev/pet/overclock) · [sleep](https://gh.kridi.dev/pet/sleep)
+`);
+  });
 });
 
 describe("escapeMarkdown", () => {
