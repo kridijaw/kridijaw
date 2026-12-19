@@ -1,0 +1,30 @@
+# Rendering notes
+
+How GitHub shows the profile's SVGs, as measured on 2026-12-19.
+
+## Hero in WebKit
+
+WebKit paints anything inside a `foreignObject` that gets its own render layer without the SVG's viewBox scale: `position: relative/absolute`, `opacity`, `transform` and their animations, and likely overflow clipping. Slides animated with opacity and `translateY` came out unscaled and shifted, and vanished at 390px.
+
+The hero therefore stacks slides in one grid cell, switches them with `visibility` on a `steps()` timeline, fades with `color` keyframes and grows the bar by animating `width`. `scripts/hero.test.ts` fails the build if any of the risky properties appear in the hero CSS.
+
+## Light and dark
+
+- Logged out, github.com/kridijaw follows the OS color scheme: the `<picture>` source switched with `prefers-color-scheme` in Chromium and WebKit (`npm run shots -- --url https://github.com/kridijaw`).
+- Logged in with a GitHub theme that differs from the OS: not checked yet.
+
+## Reduced motion
+
+Playwright's `reducedMotion` emulation does not reach an SVG loaded through `<img>`, in either engine. Opened directly, the SVG stops animating as intended. Whether a real OS setting reaches the hero on GitHub is not checked yet.
+
+## Mobile app
+
+Not checked yet.
+
+## Camo lag
+
+GitHub serves README images through Camo. `scripts/camo-lag.ts` bumps a counter in the Worker and polls the card's Camo URL until the change shows.
+
+Two runs on 2026-12-19: 61.2 s and 55.1 s.
+
+A change to the card or the pet reaches visitors after about one minute, even with `Cache-Control: no-cache` and an ETag on the Worker's response.
