@@ -10,6 +10,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && git diff --exit-code -- README.md assets",
     "shots": "node scripts/shots.ts",
+    "reel": "node scripts/reel.ts",
     "worker:types": "wrangler types"
   },
   "devDependencies": {
