@@ -82,10 +82,10 @@ describe("links", () => {
 describe("renderProject", () => {
   const projects = [
     { title: "Two & Co", blurb: "Second", pitch: "p", url: "https://two.example/" },
-    { title: "train", blurb: "word ".repeat(20).trim(), pitch: "p", url: "https://t.example/" },
+    { title: "train", blurb: "x".repeat(73), pitch: "p", url: "https://t.example/" },
   ];
   const short = renderProject(projects, 0, THEMES.dark, FONT);
-  const long = renderProject(projects, 1, THEMES.dark, FONT);
+  const full = renderProject(projects, 1, THEMES.dark, FONT);
 
   it("puts the title and blurb on one wide line and only the title on the narrow one", () => {
     expect(short).toContain(`viewBox="0 0 ${WIDTH} 33"`);
@@ -97,11 +97,15 @@ describe("renderProject", () => {
     expect(narrow).not.toContain("Second");
   });
 
-  it("starts every blurb line in the column after the longest title", () => {
-    expect(long).toContain(`viewBox="0 0 ${WIDTH} 55"`);
-    const wide = long.slice(long.indexOf('<g class="wide"'), long.indexOf('<g class="narrow"'));
-    expect(wide.match(/<text /g)).toHaveLength(2);
-    expect(wide).toContain('>train<tspan x="101.76"');
-    expect(wide).toContain('<text x="101.76" y="38.5"');
+  it("starts every blurb in the column after the longest title, at one height", () => {
+    expect(full).toContain(`viewBox="0 0 ${WIDTH} 33"`);
+    expect(full).toContain('>train<tspan x="101.76"');
+  });
+
+  it("rejects a blurb that does not fit one row", () => {
+    const long = [{ ...projects[0], blurb: "x".repeat(74) }];
+    expect(() => renderProject(long, 0, THEMES.dark, FONT)).toThrow(
+      'the blurb of "Two & Co" is 74 characters, and one row holds 73',
+    );
   });
 });

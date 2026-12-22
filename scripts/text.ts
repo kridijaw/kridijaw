@@ -135,18 +135,15 @@ export function renderProject(
   const project = projects[index];
   const title = escapeXml(project.title);
   const column = Math.max(...projects.map((item) => item.title.length)) + COLUMN_GAP_CHARS;
-  const x = chars(column, WIDE);
-  const blurb = wrap(project.blurb, maxChars(WIDE) - column).map((line, i) =>
-    i === 0
-      ? {
-          x: 0,
-          body: `${title}<tspan x="${round(x)}" fill="${theme.text}">${escapeXml(line)}</tspan>`,
-          fill: theme.accent,
-        }
-      : { x, body: escapeXml(line), fill: theme.text },
-  );
+  const room = maxChars(WIDE) - column;
+  // One height for every project keeps the narrow list evenly spaced.
+  if (project.blurb.length > room)
+    throw new Error(
+      `content.json: the blurb of "${project.title}" is ${project.blurb.length} characters, and one row holds ${room}`,
+    );
+  const blurb = `<tspan x="${round(chars(column, WIDE))}" fill="${theme.text}">${escapeXml(project.blurb)}</tspan>`;
   const layers: Layer[] = [
-    [WIDE, blurb],
+    [WIDE, [{ x: 0, body: title + blurb, fill: theme.accent }]],
     [NARROW, [{ x: 0, body: title, fill: theme.accent }]],
   ];
   return image(WIDTH, projectAlt(project), font, layers);
