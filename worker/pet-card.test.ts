@@ -22,19 +22,20 @@ describe("renderPet", () => {
     expect(svg.match(/>HAPPY</g)).toHaveLength(2);
     expect(svg.match(/>UPDATED 2026-12-19 11:30 UTC</g)).toHaveLength(2);
     expect(svg).toContain(
-      '<title id="title">The Slop Machine creature is happy. Updated 2026-12-19 11:30 UTC.</title>',
+      '<title id="title">The chick is happy. Updated 2026-12-19 11:30 UTC.</title>',
     );
     expect(svg).toContain("@media (max-width:500px){.wide{display:none}.narrow{display:inline}}");
   });
 
-  it("draws the creature in vector and plays the pat at the end of each loop", () => {
+  it("draws the chick in vector and plays the pat at the end of each loop", () => {
     const svg = pet({ mood: 80 });
     expect(svg).toContain("base64,Zm9udA==");
     expect(svg).not.toContain("<image");
-    expect(svg).toContain('viewBox="0 0 46 34" overflow="visible"');
+    expect(svg).toContain('viewBox="0 0 184 136" overflow="visible"');
     expect(svg).toContain(".hop{animation:hop 60000ms ease infinite}");
     expect(svg).toContain("@keyframes hop{0%,97.833%{");
     expect(svg.match(/class="rise h\d"/g)).toHaveLength(3);
+    expect(svg).toContain(".wing.l{animation:flapl 60000ms ease-in-out infinite}");
     expect(pet()).toContain(".eye{animation:squint 60000ms ease-in-out infinite}");
   });
 
@@ -54,19 +55,34 @@ describe("renderPet", () => {
     const [still, motion] = svg.split("@media (prefers-reduced-motion:no-preference){");
     expect(still).not.toContain("animation");
     expect(motion).toContain("animation:");
-    expect(still).toContain(".eye{transform:scaleY(.2)}");
+    expect(still).toContain(".rise.h0{transform:");
   });
 
   it("picks a pose for each mood", () => {
     const asleep = pet({ asleepUntil: NOW + 1 });
     expect(asleep).toContain(".hop{animation:breathe 2s ease-in-out infinite alternate}");
-    expect(asleep).toContain(".eye{transform:scaleY(.2)}");
+    expect(asleep).toContain(".hop{transform:scale(1.06,.92)}");
+    expect(asleep).not.toContain('class="eye"');
     expect(asleep).not.toContain('class="rise');
     const hungry = pet({ hunger: 90 });
     expect(hungry).toContain(".eye{animation:blink 6400ms ease-in-out infinite}");
     expect(hungry).toContain(".breath{animation:breath");
     expect(hungry).not.toContain('class="rise');
     expect(hungry).toContain(">HUNGRY<");
+  });
+
+  it("gives every mood its own face", () => {
+    const faces = [
+      pet({ mood: 80 }),
+      pet(),
+      pet({ asleepUntil: NOW + 1 }),
+      pet({ hunger: 90 }),
+      pet({ energy: 10 }),
+      pet({ mood: 10 }),
+    ].map((svg) => svg.slice(svg.indexOf('<g class="hop">'), svg.indexOf("</svg>")));
+    expect(new Set(faces).size).toBe(6);
+    expect(pet({ mood: 80 })).not.toContain('class="eye"');
+    expect(pet({ energy: 10 })).toContain(".hop{transform:scale(1.02,.97)}");
   });
 
   it("uses the light theme's ink on paper", () => {

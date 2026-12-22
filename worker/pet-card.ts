@@ -1,37 +1,23 @@
 import type { Theme } from "../scripts/hero.ts";
+import { CHICK_H, CHICK_W, chick, LINE } from "./chick.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
 
 export const PET_WIDTH = 846;
 export const PET_HEIGHT = 168;
-// The creature is slopmachine's own drawing (IntakeChase.svelte), in its 46x34 viewBox units.
-const VIEW_W = 46;
-const VIEW_H = 34;
-const SCALE = 4;
-const CREATURE_X = 2;
+const CREATURE_X = 8;
 // Where the feet land, 14px above the card's bottom edge.
 const GROUND = PET_HEIGHT - 14;
-// The game sizes its motion in CSS px on a 43.3px-wide drawing, so 1px there is this many units.
-const UNIT = VIEW_W / 43.3;
+// The pat is slopmachine's, sized in CSS px on a 43.3px-wide creature, so 1px there is this many units.
+const UNIT = CHICK_W / 43.3;
 // The hearts outlast the 900ms pat by 400ms, so the pat starts this long before each loop ends.
 const PAT_LEAD = 1300;
 
-const INK = {
-  skin: "#f69bab",
-  line: "#d6586f",
-  limb: "#8d4554",
-  blush: "#e4496d",
-  lip: "#7f2a3e",
-  white: "#ede2ec",
-  pupil: "#0e0a14",
-  glint: "#f7f2f7",
-  heart: "#e5819b",
-};
-
+const HEART_INK = "#e5819b";
 const HEART_PATH =
   "M6 10.6C6 10.6.7 6.9.7 4.1A2.9 2.9 0 0 1 6 2.9 2.9 2.9 0 0 1 11.3 4.1C11.3 6.9 6 10.6 6 10.6Z";
-// The hearts leave 6px right of the mouth's mark (17.4px into the drawing) and 25px over the floor.
-const HEARTS_X = (17.4 + 6) * UNIT;
-const HEARTS_BOTTOM = VIEW_H - 23 * UNIT;
+// The hearts leave from above the right earcup.
+const HEARTS_X = 156;
+const HEARTS_BOTTOM = 62;
 const HEARTS = [
   { vx: -7, size: 9, delay: 0 },
   { vx: 5, size: 7, delay: 140 },
@@ -126,15 +112,15 @@ const PAT: Motion[] = [
     ms: 900,
     ease: "ease-out",
     keys: [
-      [0, "transform:scale(1);opacity:.55"],
-      [18, "transform:scale(1.34);opacity:.95"],
-      [68, "transform:scale(1.2);opacity:.9"],
-      [100, "transform:scale(1);opacity:.55"],
+      [0, "transform:scale(1)"],
+      [18, "transform:scale(1.34)"],
+      [68, "transform:scale(1.2)"],
+      [100, "transform:scale(1)"],
     ],
   },
   {
-    selector: ".smile",
-    name: "smile",
+    selector: ".beak",
+    name: "beak",
     ms: 900,
     ease: "ease-out",
     keys: [
@@ -144,20 +130,21 @@ const PAT: Motion[] = [
       [100, "transform:scale(1)"],
     ],
   },
-  {
-    selector: ".arm",
-    name: "wave",
-    ms: 900,
-    ease: "ease-in-out",
-    keys: [
-      [0, "transform:rotate(0deg)"],
-      [18, "transform:rotate(-26deg)"],
-      [40, "transform:rotate(10deg)"],
-      [62, "transform:rotate(-18deg)"],
-      [82, "transform:rotate(4deg)"],
-      [100, "transform:rotate(0deg)"],
-    ],
-  },
+  ...[
+    { side: "l", turn: -1 },
+    { side: "r", turn: 1 },
+  ].map(
+    ({ side, turn }): Motion => ({
+      selector: `.wing.${side}`,
+      name: `flap${side}`,
+      ms: 900,
+      ease: "ease-in-out",
+      keys: [0, 18, 40, 62, 82, 100].map((at, i): Key => {
+        const deg = [0, -26, 10, -18, 4, 0][i] * turn;
+        return [at, `transform:rotate(${deg}deg)`];
+      }),
+    }),
+  ),
   ...HEARTS.flatMap(({ vx, delay }, i): Motion[] => [
     {
       selector: `.drift.h${i}`,
@@ -224,31 +211,28 @@ function heartsAt(ms: number): string {
   }).join("");
 }
 
-// The pat's held pose: eyes shut, cheeks and smile up.
-const SQUINT =
-  ".eye{transform:scaleY(.2)}.blush{transform:scale(1.2);opacity:.9}.smile{transform:scale(1.16,1.28)}";
-const FLAT = "transform:scale(1.11,.88)";
+const FLAT = "transform:scale(1.06,.92)";
+const PATTED = `${pat(60000)}\n${BREATH}`;
 
 type Pose = { still: string; motion: string; hearts: boolean };
 
 const POSES: Record<Mood, Pose> = {
-  happy: { still: SQUINT + heartsAt(250), motion: `${pat(60000)}\n${BREATH}`, hearts: true },
-  content: { still: "", motion: `${pat(60000)}\n${BREATH}`, hearts: true },
+  happy: { still: heartsAt(250), motion: PATTED, hearts: true },
+  content: { still: "", motion: PATTED, hearts: true },
   asleep: {
-    still: `${SQUINT}.hop{${FLAT}}`,
-    motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{${FLAT}}to{transform:scale(1.08,.92)}}`,
+    still: `.hop{${FLAT}}`,
+    motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{${FLAT}}to{transform:scale(1.04,.95)}}`,
     hearts: false,
   },
   hungry: { still: "", motion: IDLE, hearts: false },
-  tired: { still: "", motion: IDLE, hearts: false },
+  tired: { still: ".hop{transform:scale(1.02,.97)}", motion: IDLE, hearts: false },
   grumpy: { still: "", motion: IDLE, hearts: false },
 };
 
-const BASE = `.hop{transform-origin:23px 34px}
-.breath{transform-origin:25px 33px}
-.arm{transform-origin:37.4px 19.5px}
-.eye,.blush,.smile{transform-box:fill-box;transform-origin:center}
-.blush{opacity:.55}
+const BASE = `.hop,.breath{transform-origin:92px 134px}
+.wing.l{transform-origin:50px 91px}
+.wing.r{transform-origin:134px 91px}
+.eye,.blush,.beak{transform-box:fill-box;transform-origin:center}
 .rise{opacity:0}
 ${HEARTS.map(({ cy }, i) => `.rise.h${i}{transform-origin:${num(HEARTS_X)}px ${num(cy)}px}`).join("")}`;
 
@@ -258,52 +242,20 @@ function style(pose: Pose): string {
   return `${BASE}\n${pose.still}${motion}`;
 }
 
-function eye(
-  x: number,
-  y: number,
-  rx: number,
-  ry: number,
-  pupil: [number, number, number, number],
-  glint: [number, number, number],
-): string {
-  const [cx, cy, prx, pry] = pupil;
-  const [gx, gy, gr] = glint;
-  // The kind creature's pupils are 1.34 times the size of the hungry one's.
-  return `<g class="eye"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${INK.white}"/><ellipse cx="${cx}" cy="${cy}" rx="${num(prx * 1.34)}" ry="${num(pry * 1.34)}" fill="${INK.pupil}"/><circle cx="${gx}" cy="${gy}" r="${gr}" fill="${INK.glint}"/></g>`;
-}
-
-const BODY = `<g class="hop">
-<g transform="matrix(1 0 0 0.78 0 7.26)">
-<g class="breath">
-<circle cx="25" cy="19" r="14" fill="${INK.skin}" stroke="${INK.line}" stroke-width="0.9"/>
-<g fill="${INK.limb}" stroke="${INK.line}" stroke-width="0.7">
-<ellipse cx="32.5" cy="31.9" rx="4.6" ry="2.4"/>
-<ellipse cx="17.5" cy="31.9" rx="4.6" ry="2.4"/>
-<ellipse class="arm" cx="37.4" cy="21.5" rx="2.5" ry="3.4"/>
-</g>
-<path class="smile" d="M18.7 19.3Q20.9 22.5 23.1 19.4" fill="none" stroke="${INK.lip}" stroke-linecap="round"/>
-<ellipse class="blush" cx="24.1" cy="15.7" rx="2.2" ry="1.3" fill="${INK.blush}"/>
-<ellipse class="blush" cx="31.4" cy="14.5" rx="2" ry="1.2" fill="${INK.blush}"/>
-${eye(21.5, 11.8, 2.4, 3, [20.9, 12.3, 1.2, 1.7], [21.4, 11.1, 0.55])}
-${eye(28.6, 10.2, 2.3, 2.9, [28, 10.7, 1.15, 1.6], [28.5, 9.5, 0.5])}
-</g>
-</g>
-</g>`;
-
 const HEART_MARKUP = HEARTS.map(({ size }, i) => {
   const x = num(HEARTS_X - size / 2);
   const y = num(HEARTS_BOTTOM - size);
-  return `<g class="drift h${i}"><g class="rise h${i}"><path transform="translate(${x} ${y}) scale(${num(size / 12)})" d="${HEART_PATH}" fill="${INK.heart}" stroke="${INK.line}" stroke-width="0.7"/></g></g>`;
+  return `<g class="drift h${i}"><g class="rise h${i}"><path transform="translate(${x} ${y}) scale(${num(size / 12)})" d="${HEART_PATH}" fill="${HEART_INK}" stroke="${LINE}" stroke-width="0.7"/></g></g>`;
 }).join("\n");
 
-function creature(pose: Pose): string {
-  const y = GROUND - VIEW_H * SCALE;
+function creature(mood: Mood, pose: Pose, theme: Theme): string {
+  const y = GROUND - CHICK_H;
   const hearts = pose.hearts ? `\n${HEART_MARKUP}` : "";
   // Clipped inside the thicker border, so rising hearts slip under it.
   return `<clipPath id="pen"><rect y="4" width="${PET_WIDTH}" height="${PET_HEIGHT - 8}"/></clipPath>
 <g clip-path="url(#pen)">
-<svg x="${CREATURE_X}" y="${y}" width="${VIEW_W * SCALE}" height="${VIEW_H * SCALE}" viewBox="0 0 ${VIEW_W} ${VIEW_H}" overflow="visible">
-${BODY}${hearts}
+<svg x="${CREATURE_X}" y="${y}" width="${CHICK_W}" height="${CHICK_H}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible">
+${chick(mood, theme.muted)}${hearts}
 </svg>
 </g>`;
 }
@@ -358,7 +310,7 @@ export function renderPet({ state, theme, font }: PetCardOptions): string {
   const mood = moodOf(state, state.at);
   const pose = POSES[mood];
   const when = stamp(state.updated);
-  const title = `The Slop Machine creature is ${mood}. ${when[0].toUpperCase()}${when.slice(1)}.`;
+  const title = `The chick is ${mood}. ${when[0].toUpperCase()}${when.slice(1)}.`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PET_WIDTH}" height="${PET_HEIGHT}" viewBox="0 0 ${PET_WIDTH} ${PET_HEIGHT}" role="img" aria-labelledby="title">
 <title id="title">${title}</title>
 <style>
@@ -371,7 +323,7 @@ ${style(pose)}
 </style>
 ${layer(WIDE, theme, state, mood)}
 ${layer(NARROW, theme, state, mood)}
-${creature(pose)}
+${creature(mood, pose, theme)}
 </svg>
 `;
 }
