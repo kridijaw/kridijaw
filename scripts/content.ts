@@ -1,7 +1,6 @@
 export type Link = { label: string; url: string };
 export type Project = { title: string; blurb: string; shot: string; url: string };
 export type Content = { name: string; intro: string; links: Link[]; projects: Project[] };
-export type Shots = { light: string[]; dark: string[] };
 
 function fail(path: string, expected: string): never {
   throw new Error(`content.json: ${path} must be ${expected}`);
@@ -51,19 +50,15 @@ export function parseContent(data: unknown): Content {
   };
 }
 
-export function parseShots(data: unknown, content: Content): Shots {
-  const root = (typeof data === "object" && data !== null ? data : {}) as Record<string, unknown>;
-  const pick = (theme: "light" | "dark") => {
-    const images = (root[theme] ?? {}) as Record<string, unknown>;
-    return content.projects.map(({ shot }) => {
-      const image = images[shot];
-      if (typeof image !== "string" || image === "") {
-        throw new Error(`reel.json: ${theme}.${shot} is missing, run npm run reel`);
-      }
-      return image;
-    });
-  };
-  return { light: pick("light"), dark: pick("dark") };
+export function parseShots(data: unknown, content: Content): string[] {
+  const images = (typeof data === "object" && data !== null ? data : {}) as Record<string, unknown>;
+  return content.projects.map(({ shot }) => {
+    const image = images[shot];
+    if (typeof image !== "string" || image === "") {
+      throw new Error(`reel.json: ${shot} is missing, run npm run reel`);
+    }
+    return image;
+  });
 }
 
 export function escapeXml(value: string): string {

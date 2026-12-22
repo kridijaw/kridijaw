@@ -1,4 +1,4 @@
-import type { Content, Shots } from "../scripts/content.ts";
+import type { Content } from "../scripts/content.ts";
 import { renderHero, THEMES, type Theme } from "../scripts/hero.ts";
 import { type Fetch, loadSnapshot, type SnapshotStore } from "./activity.ts";
 import { renderPet } from "./pet-card.ts";
@@ -16,7 +16,7 @@ export type PetStore = { view(): Promise<PetState>; act(action: Action): Promise
 
 export type Deps = {
   content: Content;
-  shots: Shots;
+  shots: string[];
   store: SnapshotStore;
   fetch: Fetch;
   font: string;
@@ -72,7 +72,7 @@ async function hero(request: Request, deps: Deps, theme: Theme): Promise<Respons
     activity: snapshot.failed ? "unavailable" : (snapshot.push ?? "none"),
     now: deps.now,
     lag,
-    shots: theme === THEMES.light ? deps.shots.light : deps.shots.dark,
+    shots: deps.shots,
   });
   return svg(request, body);
 }

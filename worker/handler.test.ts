@@ -17,7 +17,7 @@ function deps(overrides: Partial<Deps> = {}): Deps {
   let lag = 0;
   return {
     content,
-    shots: { light: ["TElHSFQ="], dark: ["REFSSw=="] },
+    shots: ["U0hPVA=="],
     store: memoryStore(),
     fetch: github(EVENTS),
     font: "Zm9udA==",
@@ -43,7 +43,7 @@ describe("hero", () => {
     expect(response.headers.get("ETag")).toMatch(/^"[0-9a-f]{32}"$/);
     const body = await response.text();
     expect(body).toContain('<p class="slide">One</p>');
-    expect(body).toContain('src="data:image/png;base64,REFSSw=="');
+    expect(body).toContain('src="data:image/webp;base64,U0hPVA=="');
     expect(body).toContain(
       '<span class="repo pushed">kridijaw/rains-or-gains</span><span class="age">2 HOURS AGO</span>',
     );
@@ -97,9 +97,8 @@ describe("hero", () => {
   });
 
   it("follows the theme and still draws when GitHub is down", async () => {
-    const light = await (await handle(new Request(`${HERO}?theme=light`), deps())).text();
-    expect(light).toContain("background:#e9e1c9");
-    expect(light).toContain('src="data:image/png;base64,TElHSFQ="');
+    const light = await handle(new Request(`${HERO}?theme=light`), deps());
+    expect(await light.text()).toContain("background:#e9e1c9");
     const down = await handle(new Request(HERO), deps({ fetch: github("hang") }));
     expect(down.status).toBe(200);
     const body = await down.text();

@@ -60,7 +60,7 @@ function style(theme: Theme, count: number, fontBase64: string): string {
 .reel{display:grid;grid-template-rows:1fr auto;margin-top:20px;padding-top:18px;border-top:2px dashed ${theme.line}}
 .slide{grid-area:1/1;font-size:22px;line-height:1.25;visibility:hidden;animation:reel ${cycle} steps(1,end) infinite,fade-text ${cycle} linear infinite}
 .shots{grid-area:1/2/3;display:grid;align-self:end;border:2px solid ${theme.line}}
-.shot{grid-area:1/1;display:block;width:${SHOT_WIDTH}px;height:${SHOT_HEIGHT}px;image-rendering:pixelated;visibility:hidden;animation:reel ${cycle} steps(1,end) infinite}
+.shot{grid-area:1/1;display:block;width:${SHOT_WIDTH}px;height:${SHOT_HEIGHT}px;visibility:hidden;animation:reel ${cycle} steps(1,end) infinite}
 .pips{grid-row:2;display:flex;gap:8px}
 .pip{width:10px;height:10px;border:2px solid ${theme.line};animation:pip ${cycle} steps(1,end) infinite}
 .foot{display:flex;align-items:baseline;gap:0 16px;margin-top:20px;padding-top:18px;border-top:2px dashed ${theme.line};color:${theme.muted};font-size:12px;white-space:nowrap}
@@ -123,7 +123,7 @@ export function renderHero({
     .map((project) => `<p class="slide">${escapeXml(project.title)}</p>`)
     .join("\n");
   const images = shots
-    .map((shot) => `<img class="shot" alt="" src="data:image/png;base64,${shot}"/>`)
+    .map((shot) => `<img class="shot" alt="" src="data:image/webp;base64,${shot}"/>`)
     .join("\n");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title"${lagAttribute}>
 <title id="title">${escapeXml(`${content.name}: ${content.intro}`)}</title>

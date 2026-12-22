@@ -72,7 +72,7 @@ describe("renderHero", () => {
   it("inlines one screenshot per project, in project order", () => {
     expect(dark.match(/class="shot"/g)).toHaveLength(4);
     expect(dark).toContain(
-      '<img class="shot" alt="" src="data:image/png;base64,T05F"/>\n<img class="shot" alt="" src="data:image/png;base64,VFdP"/>',
+      '<img class="shot" alt="" src="data:image/webp;base64,T05F"/>\n<img class="shot" alt="" src="data:image/webp;base64,VFdP"/>',
     );
   });
 

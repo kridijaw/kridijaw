@@ -49,11 +49,10 @@ describe("parseContent", () => {
 });
 
 describe("parseShots", () => {
-  it("finds a screenshot in both themes for every project in content.json", () => {
+  it("finds a screenshot for every project in content.json", () => {
     const content = parseContent(JSON.parse(readFileSync("content.json", "utf8")));
     const shots = parseShots(JSON.parse(readFileSync("reel.json", "utf8")), content);
-    expect(shots.light).toHaveLength(content.projects.length);
-    expect(shots.dark).toHaveLength(content.projects.length);
+    expect(shots).toHaveLength(content.projects.length);
   });
 
   it("lists the screenshots in project order and names a missing one", () => {
@@ -64,10 +63,9 @@ describe("parseShots", () => {
         { title: "A", blurb: "A", shot: "a", url: "https://a.example/" },
       ],
     });
-    const reel = { light: { a: "LA", b: "LB" }, dark: { a: "DA", b: "DB" } };
-    expect(parseShots(reel, content)).toEqual({ light: ["LB", "LA"], dark: ["DB", "DA"] });
-    expect(() => parseShots({ ...reel, dark: { a: "DA" } }, content)).toThrow("dark.b");
-    expect(() => parseShots(null, content)).toThrow("light.b");
+    expect(parseShots({ a: "AA", b: "BB" }, content)).toEqual(["BB", "AA"]);
+    expect(() => parseShots({ b: "BB" }, content)).toThrow("reel.json: a is missing");
+    expect(() => parseShots(null, content)).toThrow("reel.json: b is missing");
   });
 });
 
