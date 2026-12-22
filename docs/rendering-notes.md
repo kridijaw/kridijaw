@@ -10,7 +10,7 @@ The hero therefore stacks slides in one grid cell, switches them with `visibilit
 
 ## Reel screenshots
 
-Each slide shows a 400x225 one-bit screenshot beside the project title. `npm run reel` crops `reel/<shot>.png` to fill that box, dithers it (Atkinson) in Chromium and writes one indexed PNG per theme to `reel.json`, which the Worker bundles. `npm run build` fails if a project's `shot` has no entry there.
+Each slide shows a 400x225 colour screenshot beside the project title, the same one in both themes. `npm run reel` crops `reel/<shot>.png` to fill twice that size in Chromium and writes one WebP per project to `reel.json`, which the Worker bundles. `npm run build` fails if a project's `shot` has no entry there.
 
 The sources in `reel/` are captured by hand, because no project's landing URL gives a useful picture on its own:
 
@@ -20,7 +20,9 @@ The sources in `reel/` are captured by hand, because no project's landing URL gi
 - `tokens`: claude-tokens.pages.dev a few seconds after a key press.
 - `bahn`: bahn.kridi.dev with `?from=08000207&to=08011160&months=12&threshold=20`.
 
-On 2026-12-22, from a local Worker, the `<img>` elements with data URIs inside the `foreignObject` painted on all five slides in Chromium and WebKit at 846 and 390, light and dark, and on the first slide under reduced motion when WebKit opened the SVG directly. Not checked on the live profile yet. The hero response is 77 KB, about 43 KB of it screenshots.
+On 2026-12-22, from a local Worker, the `<img>` elements with data URIs inside the `foreignObject` painted on all five slides in Chromium and WebKit at 846 and 390, light and dark, and on the first slide under reduced motion when WebKit opened the SVG directly. Not checked on the live profile yet. The hero response is 216 KB, about 182 KB of it screenshots.
+
+A one-bit dithered version in the theme colours (77 KB) was tried first and dropped: the projects were hard to recognise.
 
 ## Hero from the Worker
 
