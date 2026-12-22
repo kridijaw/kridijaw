@@ -271,7 +271,6 @@ function heartsAt(ms: number): string {
   }).join("");
 }
 
-const FLAT = "transform:scale(1.06,.92)";
 const PATTED = `${pat(60000)}\n${MUSIC}`;
 
 type Pose = { still: string; motion: string; hearts: boolean };
@@ -280,14 +279,14 @@ const POSES: Record<Mood, Pose> = {
   happy: { still: heartsAt(250), motion: PATTED, hearts: true },
   content: { still: NOTE_STILL, motion: PATTED, hearts: true },
   asleep: {
-    still: `.hop{${FLAT}}`,
-    motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{${FLAT}}to{transform:scale(1.04,.95)}}\n${ZS}`,
+    still: "",
+    motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{transform:scale(1,1)}to{transform:scale(.98,1.03)}}\n${ZS}`,
     hearts: false,
   },
   hungry: { still: "", motion: `${IDLE}\n${GLANCE}\n${DRIP}`, hearts: false },
   // The nod pivots near the left foot, so the body does not sink over it.
   tired: {
-    still: ".hop{transform:scale(1.02,.97)}.lean{transform-origin:78px 124px}",
+    still: ".lean{transform-origin:78px 124px}",
     motion: `${IDLE}\n${NOD}`,
     hearts: false,
   },

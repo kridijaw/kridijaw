@@ -53,10 +53,12 @@ describe("renderPet", () => {
     expect(pet({}, THEMES.light)).toContain('<path fill="#d6577a" d="M1 0h2v1h-2zM4 0h2v1h-2z');
   });
 
-  it("draws the chick in vector and plays the pat at the end of each loop", () => {
+  it("draws the chick in pixels and plays the pat at the end of each loop", () => {
     const svg = pet({ mood: 80 });
     expect(svg).toContain("base64,Zm9udA==");
-    expect(svg).not.toContain("<image");
+    expect(svg).not.toMatch(/<(image|ellipse|circle)/);
+    for (const [, d] of svg.matchAll(/ d="([^"]+)"/g))
+      expect(d).toMatch(/^(M\d+ \d+h\d+v\d+h-\d+z)+$/);
     expect(svg).toContain('viewBox="0 0 184 136" overflow="visible"');
     expect(svg).toContain(".hop{animation:hop 60000ms ease infinite}");
     expect(svg).toContain("@keyframes hop{0%,97.833%{");
@@ -133,7 +135,7 @@ describe("renderPet", () => {
   it("picks a pose for each mood", () => {
     const asleep = pet({ asleepUntil: NOW + 1 });
     expect(asleep).toContain(".hop{animation:breathe 2s ease-in-out infinite alternate}");
-    expect(asleep).toContain(".hop{transform:scale(1.06,.92)}");
+    expect(asleep).toContain("@keyframes breathe{from{transform:scale(1,1)}to{");
     expect(asleep).not.toContain('class="eye"');
     expect(asleep).not.toContain('class="rise');
     const hungry = pet({ hunger: 90 });
@@ -154,43 +156,50 @@ describe("renderPet", () => {
     ].map((svg) => svg.slice(svg.indexOf('<g class="hop">'), svg.indexOf("</svg>")));
     expect(new Set(faces).size).toBe(6);
     expect(pet({ mood: 80 })).not.toContain('class="eye"');
-    expect(pet({ energy: 10 })).toContain(".hop{transform:scale(1.02,.97)}");
+  });
+
+  it("keeps every still pose on the pixel grid", () => {
+    for (const svg of [pet({ energy: 10 }), pet({ asleepUntil: NOW + 1 }), pet({ mood: 10 })]) {
+      const [still] = svg.split("@media (prefers-reduced-motion:no-preference){");
+      expect(still).not.toMatch(/\.(hop|breath|lean)\{transform:/);
+      expect(still).not.toContain("rotate(");
+    }
   });
 
   it("poses the body for each mood", () => {
-    const feet = "M77 120V128";
-    const wings = 'rx="8" ry="12" transform="rotate(24 45 102)"';
+    const feet = "M72 120h12v4h-12z";
+    const wings = '<g class="wing l"><path fill="#4a2f0b" d="M36 88h12v4h-12zM36 92h16v4h-16z';
     expect(pet()).toContain(feet);
     expect(pet()).toContain(wings);
     const happy = pet({ mood: 80 });
-    expect(happy).toContain('transform="rotate(-42 33 90)"');
+    expect(happy).toContain('<g class="wing l"><path fill="#4a2f0b" d="M24 76h8v4h-8z');
     expect(happy).not.toContain(wings);
     const tired = pet({ energy: 10 });
-    expect(tired).toContain("rotate(-8) scale(1.06 .9)");
-    expect(tired).toContain("M73 120V128");
+    expect(tired).toContain('<g transform="translate(0 4)">');
+    expect(tired).toContain("M68 120h12v4h-12z");
     const grumpy = pet({ mood: 10 });
-    expect(grumpy).toContain("M71 120V128");
+    expect(grumpy).toContain("M64 120h12v4h-12z");
     expect(grumpy).not.toContain(wings);
     const asleep = pet({ asleepUntil: NOW + 1 });
-    expect(asleep).not.toContain("V128");
-    expect(asleep).toContain('<g transform="translate(0 10)">');
+    expect(asleep).not.toMatch(/M\d+ 120h12v4/);
+    expect(asleep).toContain('<g transform="translate(0 12)">');
   });
 
   it("grounds the chick on a shadow that follows the hop", () => {
     const happy = pet({ mood: 80 });
     expect(happy).toContain(
-      '<ellipse class="shadow" cx="92" cy="133" rx="36" ry="5"/>\n<g class="hop">',
+      '<path class="shadow" d="M64 128h56v4h-56zM56 132h72v4h-72zM64 136h56v4h-56z"/>\n<g class="hop">',
     );
     expect(happy).toContain(".shadow{animation:cast 60000ms ease infinite}");
     expect(happy).toContain("@keyframes cast{0%,97.833%{transform:scale(1,1);opacity:0.25;");
     expect(happy).toContain("{transform:scale(0.733,0.8);opacity:0.145;");
-    expect(pet({ energy: 10 })).toContain('class="shadow" cx="88" cy="133" rx="42"');
-    expect(pet({ asleepUntil: NOW + 1 })).toContain('class="shadow" cx="92" cy="133" rx="50"');
+    expect(pet({ energy: 10 })).toContain("M48 132h88v4h-88z");
+    expect(pet({ asleepUntil: NOW + 1 })).toContain("M40 132h104v4h-104z");
     expect(pet({ hunger: 90 })).not.toContain("animation:cast");
   });
 
   it("shades the underside of the body", () => {
-    expect(pet()).toContain('<path fill="#eeb53a" d="M49.55 100A48 45 0 0 0 134.45 100Q92 128');
+    expect(pet()).toContain('<path fill="#eeb53a" d="M56 108h12v4h-12z');
   });
 
   it("uses the light theme's ink on paper", () => {
