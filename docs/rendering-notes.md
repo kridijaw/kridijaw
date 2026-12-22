@@ -8,9 +8,23 @@ WebKit paints anything inside a `foreignObject` that gets its own render layer w
 
 The hero therefore stacks slides in one grid cell, switches them with `visibility` on a `steps()` timeline, fades with `color` keyframes and marks the current slide with one pip per project, filled by `background-color` and `border-color` keyframes on the same `steps()` timeline. `scripts/hero.test.ts` fails the build if any of the risky properties appear in the hero CSS.
 
+## Reel screenshots
+
+Each slide shows a 400x225 one-bit screenshot beside the project title. `npm run reel` crops `reel/<shot>.png` to fill that box, dithers it (Atkinson) in Chromium and writes one indexed PNG per theme to `reel.json`, which the Worker bundles. `npm run build` fails if a project's `shot` has no entry there.
+
+The sources in `reel/` are captured by hand, because no project's landing URL gives a useful picture on its own:
+
+- `duoprint`: a stand-in, the snapping demo on kridi.dev/shop. duoprint.design answers a headless browser with a Cloudflare challenge.
+- `slopmachine`: `docs/itch/assets/screenshot-cards.png` from the game's repo. The itch.io page only shows a run button.
+- `gym`: gym.kridi.dev as it loads, dark scheme.
+- `tokens`: claude-tokens.pages.dev a few seconds after a key press.
+- `bahn`: bahn.kridi.dev with `?from=08000207&to=08011160&months=12&threshold=20`.
+
+On 2026-12-22, from a local Worker, the `<img>` elements with data URIs inside the `foreignObject` painted on all five slides in Chromium and WebKit at 846 and 390, light and dark, and on the first slide under reduced motion when WebKit opened the SVG directly. Not checked on the live profile yet. The hero response is 77 KB, about 43 KB of it screenshots.
+
 ## Hero from the Worker
 
-The Worker draws the hero at `/hero.svg` with the latest public push as its footer row, and carries the lag marker. The activity card and its `/card/activity.svg` route are gone. The Worker bundles `content.json`, so a content change reaches the hero only after a deploy. `preview.html` loads the hero from `wrangler dev` on port 8787.
+The Worker draws the hero at `/hero.svg` with the latest public push as its footer row, and carries the lag marker. The activity card and its `/card/activity.svg` route are gone. The Worker bundles `content.json` and `reel.json`, so a change to either reaches the hero only after a deploy. `preview.html` loads the hero from `wrangler dev` on port 8787.
 
 On 2026-12-22, from a local Worker, the footer held a 46-character repo name beside "59 MINUTES AGO" in Chromium and WebKit at 846 and 390, light and dark. Not checked on the live profile yet.
 
