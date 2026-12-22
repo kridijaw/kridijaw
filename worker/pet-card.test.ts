@@ -29,20 +29,27 @@ describe("renderPet", () => {
     );
   });
 
-  it("fills an icon per stat from the bottom", () => {
+  it("fills an icon per stat from the bottom, a row at a time", () => {
     const levels = (svg: string) =>
       [...svg.matchAll(/<clipPath id="meter\d"><rect y="([\d.]+)"/g)].map((match) => match[1]);
-    expect(levels(pet())).toEqual(["8.2", "7.8", "10.4"]);
-    expect(levels(pet({ hunger: 100, energy: 100, mood: 0 }))).toEqual(["21.5", "1.5", "21.2"]);
+    expect(levels(pet())).toEqual(["2", "2", "3"]);
+    expect(levels(pet({ hunger: 100, energy: 100, mood: 0 }))).toEqual(["7", "0", "7"]);
   });
 
-  it("hangs the meters under the mood in each layout", () => {
+  it("hangs the meters under the mood in its pixels", () => {
     const svg = pet();
-    expect(svg).toContain(".meters{transform:translate(730px,104px) scale(1)}");
+    expect(svg).toContain(".meters{transform:translate(730px,105px) scale(3)}");
     expect(svg).toContain(
-      ".narrow{display:inline}.meters{transform:translate(686px,118px) scale(1.5)}}",
+      ".narrow{display:inline}.meters{transform:translate(700px,122px) scale(4)}}",
     );
-    expect(pet({}, THEMES.light)).toContain(".slot,.shadow{fill:#4f4a3f;opacity:0.25}");
+    expect(pet({}, THEMES.light)).toContain(
+      ".slot,.shadow{fill:#4f4a3f;opacity:0.25}\n.slot{opacity:0.4}",
+    );
+  });
+
+  it("deepens the meter inks on the light theme", () => {
+    expect(pet()).toContain('<path fill="#e5819b" d="M1 0h2v1h-2zM4 0h2v1h-2z');
+    expect(pet({}, THEMES.light)).toContain('<path fill="#d6577a" d="M1 0h2v1h-2zM4 0h2v1h-2z');
   });
 
   it("draws the chick in vector and plays the pat at the end of each loop", () => {

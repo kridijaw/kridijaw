@@ -3,7 +3,7 @@ import type { Mood } from "./pet-state.ts";
 export const CHICK_W = 184;
 export const CHICK_H = 136;
 
-export const LINE = "#4a2f0b";
+const LINE = "#4a2f0b";
 const INK = {
   yolk: "#ffd75e",
   shade: "#eeb53a",

@@ -1,4 +1,4 @@
-import type { Theme } from "../scripts/hero.ts";
+import { THEMES, type Theme } from "../scripts/hero.ts";
 import { CHICK_H, CHICK_W, chick } from "./chick.ts";
 import { METERS_W, meters } from "./meters.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
@@ -40,6 +40,8 @@ type RiseKey = [at: number, y: number, scale: number, opacity: number, ease?: st
 type HopKey = [at: number, y: number, sx: number, sy: number, deg: number, ease?: string];
 
 const FAINT = 0.25;
+// An empty meter has no outline, so it needs more ink than the shadow to hold its shape on paper.
+const EMPTY = 0.4;
 
 function num(value: number): string {
   return String(Math.round(value * 1000) / 1000);
@@ -337,9 +339,8 @@ type Layout = {
   metaY: number;
   mood: number;
   moodY: number;
-  // The meters hang under the mood, flush with the text's right edge.
+  // The meters hang under the mood, drawn in its pixels.
   metersY: number;
-  metersScale: number;
 };
 
 // Departure Mono sits on an 11px grid, so sizes that are multiples of 11 render crisp.
@@ -351,8 +352,7 @@ const WIDE: Layout = {
   metaY: 45,
   mood: 33,
   moodY: 87,
-  metersY: 104,
-  metersScale: 1,
+  metersY: 105,
 };
 const NARROW: Layout = {
   name: "narrow",
@@ -362,13 +362,14 @@ const NARROW: Layout = {
   metaY: 48,
   mood: 44,
   moodY: 102,
-  metersY: 118,
-  metersScale: 1.5,
+  metersY: 122,
 };
 
-function place({ right, metersY, metersScale }: Layout): string {
-  const left = num(right - METERS_W * metersScale);
-  return `.meters{transform:translate(${left}px,${metersY}px) scale(${metersScale})}`;
+// The mood's last letter ends a pixel short of `right`, and so do the meters.
+function place({ right, mood, metersY }: Layout): string {
+  const pixel = mood / 11;
+  const left = right - (METERS_W + 1) * pixel;
+  return `.meters{transform:translate(${left}px,${metersY}px) scale(${pixel})}`;
 }
 
 function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): string {
@@ -395,13 +396,14 @@ text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 .meta{letter-spacing:1px}
 .narrow{display:none}
 .slot,.shadow{fill:${theme.muted};opacity:${FAINT}}
+.slot{opacity:${EMPTY}}
 ${place(WIDE)}
 @media (max-width:500px){.wide{display:none}.narrow{display:inline}${place(NARROW)}}
 ${style(pose)}
 </style>
 ${layer(WIDE, theme, state, mood)}
 ${layer(NARROW, theme, state, mood)}
-${meters(state)}
+${meters(state, theme === THEMES.light ? "light" : "dark")}
 ${creature(mood, pose, theme)}
 </svg>
 `;
