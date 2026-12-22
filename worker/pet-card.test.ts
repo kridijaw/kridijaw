@@ -111,7 +111,9 @@ describe("renderPet", () => {
     const happy = pet({ mood: 80 });
     expect(happy).toContain('transform="rotate(-42 33 90)"');
     expect(happy).not.toContain(wings);
-    expect(pet({ energy: 10 })).toContain("rotate(-3) scale(1.05 .93)");
+    const tired = pet({ energy: 10 });
+    expect(tired).toContain("rotate(-8) scale(1.06 .9)");
+    expect(tired).toContain("M73 120V128");
     const grumpy = pet({ mood: 10 });
     expect(grumpy).toContain("M71 120V128");
     expect(grumpy).not.toContain(wings);

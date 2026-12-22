@@ -128,7 +128,8 @@ const LOOKS: Record<Mood, Look> = {
   },
   tired: {
     wing: wing(47, 110, 4),
-    body: "translate(92 129) rotate(-3) scale(1.05 .93) translate(-92 -124)",
+    feet: feet(19),
+    body: "translate(92 125) rotate(-8) scale(1.06 .9) translate(-92 -124)",
     strand: "M92 26C91 17 99 12 107 17C110 20 110 24 107 27",
     face:
       lidded() +
