@@ -17,12 +17,6 @@ export const REPO_CHARS = 46;
 export const SLOT_SECONDS = 12;
 export const FADE_SECONDS = 0.5;
 
-export function displayUrl(link: string): string {
-  if (link.startsWith("mailto:")) return link.slice("mailto:".length);
-  const { host, pathname } = new URL(link);
-  return (host + pathname).replace(/^www\./, "").replace(/\/$/, "");
-}
-
 function seconds(value: number): string {
   return `${Number(value.toFixed(3))}s`;
 }
@@ -36,14 +30,10 @@ export function reelKeyframes(count: number, theme: Theme): string {
   const shown = percent(FADE_SECONDS, cycle);
   const leaving = percent(SLOT_SECONDS - FADE_SECONDS, cycle);
   const gone = percent(SLOT_SECONDS, cycle);
-  const fade = (name: string, color: string) =>
-    `@keyframes ${name}{0%{color:${theme.bg}}${shown},${leaving}{color:${color}}${gone},100%{color:${theme.bg}}}`;
   return [
     `@keyframes reel{0%{visibility:visible}${gone},100%{visibility:hidden}}`,
-    fade("fade-text", theme.text),
-    fade("fade-muted", theme.muted),
-    fade("fade-accent", theme.accent),
-    `@keyframes pip{0%{border-color:${theme.accent};background-color:${theme.accent}}${gone},100%{border-color:${theme.line};background-color:${theme.bg}}}`,
+    `@keyframes fade-text{0%{color:${theme.bg}}${shown},${leaving}{color:${theme.text}}${gone},100%{color:${theme.bg}}}`,
+    `@keyframes pip{0%{border-color:${theme.text};background-color:${theme.text}}${gone},100%{border-color:${theme.line};background-color:${theme.bg}}}`,
   ].join("\n");
 }
 
@@ -68,10 +58,7 @@ function style(theme: Theme, count: number, fontBase64: string): string {
 .slide{grid-area:1/1;display:flex;flex-direction:column;visibility:hidden;animation:reel ${cycle} steps(1,end) infinite}
 .title{font-size:22px;line-height:1.25}
 .pitch{margin-top:6px}
-.url{margin-top:6px;font-size:14px}
-.url{color:${theme.muted};animation:fade-muted ${cycle} linear infinite}
-.title{color:${theme.accent};animation:fade-accent ${cycle} linear infinite}
-.pitch{animation:fade-text ${cycle} linear infinite}
+.title,.pitch{animation:fade-text ${cycle} linear infinite}
 .pips{grid-row:2;display:flex;gap:8px}
 .pip{width:10px;height:10px;border:2px solid ${theme.line};animation:pip ${cycle} steps(1,end) infinite}
 .foot{display:flex;align-items:baseline;gap:0 16px;margin-top:20px;padding-top:18px;border-top:2px dashed ${theme.line};color:${theme.muted};font-size:12px;white-space:nowrap}
@@ -83,7 +70,6 @@ ${reelKeyframes(count, theme)}
 @media (max-width:500px){
 .hero{padding:20px 34px;border-width:4px}
 .name{font-size:55px}
-.url{display:none}
 .reel{margin-top:10px;padding-top:10px;border-top-width:4px}
 .title{font-size:33px}
 .pitch{margin-top:4px;font-size:26px;line-height:1.25}
@@ -123,7 +109,7 @@ export function renderHero({ content, theme, font, activity, now, lag }: HeroOpt
   const slides = content.projects
     .map(
       (project) =>
-        `<div class="slide"><p class="title">${escapeXml(project.title)}</p><p class="pitch">${escapeXml(project.pitch)}</p><p class="url">${escapeXml(displayUrl(project.url))}</p></div>`,
+        `<div class="slide"><p class="title">${escapeXml(project.title)}</p><p class="pitch">${escapeXml(project.pitch)}</p></div>`,
     )
     .join("\n");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title"${lagAttribute}>

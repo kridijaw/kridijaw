@@ -377,7 +377,7 @@ function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): strin
   return `<g class="${layout.name}">
 <rect x="${border / 2}" y="${border / 2}" width="${PET_WIDTH - border}" height="${PET_HEIGHT - border}" fill="${theme.bg}" stroke="${theme.line}" stroke-width="${border}"/>
 <text class="meta" x="${layout.right}" y="${layout.metaY}" font-size="${layout.meta}" fill="${theme.muted}" text-anchor="end">${stamp(state.updated).toUpperCase()}</text>
-<text x="${layout.right}" y="${layout.moodY}" font-size="${layout.mood}" fill="${theme.accent}" text-anchor="end">${mood.toUpperCase()}</text>
+<text x="${layout.right}" y="${layout.moodY}" font-size="${layout.mood}" fill="${theme.text}" text-anchor="end">${mood.toUpperCase()}</text>
 </g>`;
 }
 

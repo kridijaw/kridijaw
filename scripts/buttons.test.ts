@@ -24,5 +24,6 @@ describe("pet buttons", () => {
     expect(svg).toContain('<title id="title">coffee</title>');
     expect(svg).toContain("@media (max-width:127px)");
     expect(svg).toContain(`fill="${THEMES.dark.bg}" stroke="${THEMES.dark.line}"`);
+    expect(svg.match(new RegExp(`fill="${THEMES.dark.accent}"`, "g"))).toHaveLength(2);
   });
 });

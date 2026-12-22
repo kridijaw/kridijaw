@@ -21,6 +21,7 @@ describe("renderPet", () => {
     const svg = pet({ mood: 80, updated: Date.parse("2026-12-19T11:30:00Z") });
     expect(svg.match(/>HAPPY</g)).toHaveLength(2);
     expect(svg.match(/>UPDATED 2026-12-19 11:30 UTC</g)).toHaveLength(2);
+    expect(svg).not.toContain(THEMES.dark.accent);
     expect(svg).toContain(
       '<title id="title">The chick is happy. Updated 2026-12-19 11:30 UTC.</title>',
     );

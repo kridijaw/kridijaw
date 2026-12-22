@@ -35,7 +35,7 @@ function face(
 ) {
   return `<g class="${name}">
 <rect x="${left + border / 2}" y="${TOP + border / 2}" width="${FACE - border}" height="${BUTTON_HEIGHT - TOP - border}" fill="${theme.bg}" stroke="${theme.line}" stroke-width="${border}"/>
-<text x="${left + FACE / 2}" y="${(BUTTON_HEIGHT + TOP) / 2}" font-size="${size}" fill="${theme.text}" text-anchor="middle" dominant-baseline="central">${label}</text>
+<text x="${left + FACE / 2}" y="${(BUTTON_HEIGHT + TOP) / 2}" font-size="${size}" fill="${theme.accent}" text-anchor="middle" dominant-baseline="central">${label}</text>
 </g>`;
 }
 

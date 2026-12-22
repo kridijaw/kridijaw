@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Content } from "./content.ts";
 import {
-  displayUrl,
   type HeroOptions,
   REPO_CHARS,
   reelKeyframes,
@@ -50,17 +49,6 @@ function hero(options: Partial<HeroOptions> = {}): string {
 const dark = hero();
 const light = hero({ theme: THEMES.light });
 
-describe("displayUrl", () => {
-  it("drops the scheme, www and a trailing slash", () => {
-    expect(displayUrl("https://duoprint.design/")).toBe("duoprint.design");
-    expect(displayUrl("https://www.three.example/path/")).toBe("three.example/path");
-    expect(displayUrl("https://github.com/kridijaw/claude-tokens")).toBe(
-      "github.com/kridijaw/claude-tokens",
-    );
-    expect(displayUrl("mailto:hi@kridi.dev")).toBe("hi@kridi.dev");
-  });
-});
-
 describe("reel timeline", () => {
   it("gives each slide one slot of the cycle", () => {
     expect(slideDelays(4)).toEqual(["0s", "12s", "24s", "36s"]);
@@ -68,7 +56,7 @@ describe("reel timeline", () => {
       "@keyframes reel{0%{visibility:visible}25%,100%{visibility:hidden}}",
     );
     expect(reelKeyframes(5, THEMES.dark)).toContain(
-      `@keyframes fade-accent{0%{color:#0d0e12}0.833%,19.167%{color:#ffb547}20%,100%{color:#0d0e12}}`,
+      "@keyframes fade-text{0%{color:#0d0e12}0.833%,19.167%{color:#ebe8e2}20%,100%{color:#0d0e12}}",
     );
   });
 
@@ -95,6 +83,11 @@ describe("renderHero", () => {
     expect(light).toContain("color:#15130f");
   });
 
+  it("keeps the accent for the name alone, since nothing in the hero is a link", () => {
+    expect(dark.match(/#ffb547/g)).toHaveLength(1);
+    expect(dark).toContain(".name{font-size:55px;line-height:1;color:#ffb547}");
+  });
+
   it("reflows when narrow and stops animating under reduced motion", () => {
     expect(dark).toContain("@media (max-width:500px)");
     expect(dark).toMatch(
@@ -112,7 +105,7 @@ describe("renderHero", () => {
   it("marks the current slide with one pip per project", () => {
     expect(dark.match(/class="pip"/g)).toHaveLength(4);
     expect(reelKeyframes(4, THEMES.dark)).toContain(
-      "@keyframes pip{0%{border-color:#ffb547;background-color:#ffb547}25%,100%{border-color:#2b2f3a;background-color:#0d0e12}}",
+      "@keyframes pip{0%{border-color:#ebe8e2;background-color:#ebe8e2}25%,100%{border-color:#2b2f3a;background-color:#0d0e12}}",
     );
     expect(dark).toContain("animation:pip 48s steps(1,end) infinite");
   });
