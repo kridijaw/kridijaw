@@ -12,6 +12,7 @@ const NARROW: Layout = { name: "narrow", size: 26, line: 33, pad: 0 };
 const HEADING_WIDE: Layout = { name: "wide", size: 22, line: 28, pad: 12 };
 const HEADING_NARROW: Layout = { name: "narrow", size: 33, line: 40, pad: 0 };
 const SEPARATOR_CHARS = 3;
+const COLUMN_GAP_CHARS = 2;
 
 export const HEADING = "Projects";
 
@@ -125,17 +126,25 @@ export function projectAlt(project: Project): string {
   return `${project.title}: ${project.blurb}`;
 }
 
-export function renderProject(project: Project, theme: Theme, font: string): string {
+export function renderProject(
+  projects: Project[],
+  index: number,
+  theme: Theme,
+  font: string,
+): string {
+  const project = projects[index];
   const title = escapeXml(project.title);
-  const indent = project.title.length + 2;
-  const blurb = wrap(project.blurb, maxChars(WIDE) - indent).map((line, i) => ({
-    x: i === 0 ? 0 : chars(indent, WIDE),
-    body:
-      i === 0
-        ? `<tspan fill="${theme.accent}">${title}</tspan>: ${escapeXml(line)}`
-        : escapeXml(line),
-    fill: theme.text,
-  }));
+  const column = Math.max(...projects.map((item) => item.title.length)) + COLUMN_GAP_CHARS;
+  const x = chars(column, WIDE);
+  const blurb = wrap(project.blurb, maxChars(WIDE) - column).map((line, i) =>
+    i === 0
+      ? {
+          x: 0,
+          body: `${title}<tspan x="${round(x)}" fill="${theme.text}">${escapeXml(line)}</tspan>`,
+          fill: theme.accent,
+        }
+      : { x, body: escapeXml(line), fill: theme.text },
+  );
   const layers: Layer[] = [
     [WIDE, blurb],
     [NARROW, [{ x: 0, body: title, fill: theme.accent }]],

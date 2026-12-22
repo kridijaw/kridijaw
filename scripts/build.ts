@@ -17,9 +17,9 @@ const texts: [string, (theme: Theme) => string][] = [
     `link-${i + 1}`,
     (theme) => renderLink(content.links, i, theme, font),
   ]),
-  ...content.projects.map((project, i): [string, (theme: Theme) => string] => [
+  ...content.projects.map((_, i): [string, (theme: Theme) => string] => [
     `project-${i + 1}`,
-    (theme) => renderProject(project, theme, font),
+    (theme) => renderProject(content.projects, i, theme, font),
   ]),
 ];
 

@@ -7,7 +7,7 @@ text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 @media (max-width:500px){.wide{display:none}.narrow{display:inline}}
 </style>
 <g class="wide" font-size="16">
-<text x="0" y="16.5" fill="#ebe8e2" dominant-baseline="central"><tspan fill="#ffb547">train-delay-metrics</tspan>: Delay statistics for any Deutsche Bahn train and station, from</text>
+<text x="0" y="16.5" fill="#ffb547" dominant-baseline="central">train-delay-metrics<tspan x="213.696" fill="#ebe8e2">Delay statistics for any Deutsche Bahn train and station, from</tspan></text>
 <text x="213.696" y="38.5" fill="#ebe8e2" dominant-baseline="central">open data</text>
 </g>
 <g class="narrow" font-size="26">

@@ -80,31 +80,28 @@ describe("links", () => {
 });
 
 describe("renderProject", () => {
-  const short = renderProject(
+  const projects = [
     { title: "Two & Co", blurb: "Second", pitch: "p", url: "https://two.example/" },
-    THEMES.dark,
-    FONT,
-  );
-  const long = renderProject(
     { title: "train", blurb: "word ".repeat(20).trim(), pitch: "p", url: "https://t.example/" },
-    THEMES.dark,
-    FONT,
-  );
+  ];
+  const short = renderProject(projects, 0, THEMES.dark, FONT);
+  const long = renderProject(projects, 1, THEMES.dark, FONT);
 
   it("puts the title and blurb on one wide line and only the title on the narrow one", () => {
     expect(short).toContain(`viewBox="0 0 ${WIDTH} 33"`);
     expect(short).toContain(
-      `<tspan fill="${THEMES.dark.accent}">Two &amp; Co</tspan>: Second</text>`,
+      `fill="${THEMES.dark.accent}" dominant-baseline="central">Two &amp; Co<tspan x="101.76" fill="${THEMES.dark.text}">Second</tspan></text>`,
     );
     const narrow = short.slice(short.indexOf('<g class="narrow"'));
     expect(narrow).toContain(">Two &amp; Co</text>");
     expect(narrow).not.toContain("Second");
   });
 
-  it("wraps a long blurb under its own start", () => {
+  it("starts every blurb line in the column after the longest title", () => {
     expect(long).toContain(`viewBox="0 0 ${WIDTH} 55"`);
     const wide = long.slice(long.indexOf('<g class="wide"'), long.indexOf('<g class="narrow"'));
     expect(wide.match(/<text /g)).toHaveLength(2);
-    expect(wide).toContain(`<text x="71.232" y="38.5"`);
+    expect(wide).toContain('>train<tspan x="101.76"');
+    expect(wide).toContain('<text x="101.76" y="38.5"');
   });
 });
