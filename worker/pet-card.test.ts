@@ -103,6 +103,17 @@ describe("renderPet", () => {
     expect(grumpy).not.toMatch(/animation:(look|dip|drip|nod|z0)/);
   });
 
+  it("sets the marks that leave the chick in the card's font", () => {
+    expect(pet({ asleepUntil: NOW + 1 })).toContain(
+      '<text class="z z0" x="143" y="46" font-size="33" fill="#a9adb7">z</text>',
+    );
+    expect(pet()).toContain('<text class="note n0" x="148" y="60" font-size="22"');
+    expect(pet({ mood: 80 })).toContain(
+      '<text class="rise h0" x="156" y="62" font-size="44" fill="#e5819b" text-anchor="middle">♥</text>',
+    );
+    expect(pet()).toContain(".n0{opacity:1;transform:translate(6px,-14px)}");
+  });
+
   it("keeps every animation behind the reduced-motion query", () => {
     const svg = pet({ mood: 80 });
     const [still, motion] = svg.split("@media (prefers-reduced-motion:no-preference){");

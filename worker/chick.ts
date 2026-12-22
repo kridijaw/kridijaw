@@ -90,15 +90,15 @@ type Look = {
   shadow?: Shadow;
 };
 
-// Two eighth notes leaving the right earcup.
+// Two eighth notes leaving the right earcup, set in the card's font on its 11px grid.
 function notes(muted: string): string {
   return [
-    [149, 44, 1.3],
-    [155, 48, 1],
+    [148, 22],
+    [155, 11],
   ]
     .map(
-      ([x, y, scale], i) =>
-        `<g class="note n${i}"><g transform="translate(${x} ${y}) scale(${scale})" stroke="${muted}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="3.4" cy="11" rx="2.6" ry="1.9" fill="${muted}" transform="rotate(-20 3.4 11)"/><path fill="none" d="M6 10.4V1.4Q6.8 4.2 10.2 5.6"/></g></g>`,
+      ([x, size], i) =>
+        `<text class="note n${i}" x="${x}" y="60" font-size="${size}" fill="${muted}">♪</text>`,
     )
     .join("");
 }
@@ -191,13 +191,13 @@ const LOOKS: Record<Mood, Look> = {
       beak("M86 82Q92 79 98 82Q92 90 86 82Z"),
     marks: (muted) =>
       [
-        ["M146 35h11l-11 11h11", 3],
-        ["M160 20h8l-8 8h8", 2.2],
-        ["M171 9.5h5.5l-5.5 5.5h5.5", 1.6],
+        ["z", 143, 46, 33],
+        ["z", 162, 24, 22],
+        ["z", 176, 8, 11],
       ]
         .map(
-          ([d, width], i) =>
-            `<path class="z z${i}" fill="none" stroke="${muted}" stroke-width="${width}" stroke-linejoin="round" d="${d}"/>`,
+          ([letter, x, y, size], i) =>
+            `<text class="z z${i}" x="${x}" y="${y}" font-size="${size}" fill="${muted}">${letter}</text>`,
         )
         .join(""),
   },

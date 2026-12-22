@@ -1,5 +1,5 @@
 import type { Theme } from "../scripts/hero.ts";
-import { CHICK_H, CHICK_W, chick, LINE } from "./chick.ts";
+import { CHICK_H, CHICK_W, chick } from "./chick.ts";
 import { METERS_W, meters } from "./meters.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
 
@@ -14,19 +14,16 @@ const UNIT = CHICK_W / 43.3;
 const PAT_LEAD = 1300;
 
 const HEART_INK = "#e5819b";
-const HEART_PATH =
-  "M6 10.6C6 10.6.7 6.9.7 4.1A2.9 2.9 0 0 1 6 2.9 2.9 2.9 0 0 1 11.3 4.1C11.3 6.9 6 10.6 6 10.6Z";
 // The hearts leave from above the right earcup.
 const HEARTS_X = 156;
 const HEARTS_BOTTOM = 62;
+// The heart glyph fills 7 of the font's 11 pixels, from the baseline up.
+const HEART_EM = 7 / 11;
 const HEARTS = [
-  { vx: -7, size: 9, delay: 0 },
-  { vx: 5, size: 7, delay: 140 },
-  { vx: -2, size: 6, delay: 300 },
-].map((heart) => {
-  const size = heart.size * UNIT;
-  return { ...heart, size, cy: HEARTS_BOTTOM - size / 2 };
-});
+  { vx: -7, size: 44, delay: 0 },
+  { vx: 5, size: 33, delay: 140 },
+  { vx: -2, size: 22, delay: 300 },
+].map((heart) => ({ ...heart, cy: HEARTS_BOTTOM - (heart.size * HEART_EM) / 2 }));
 
 type Key = [at: number, style: string, ease?: string];
 type Motion = {
@@ -99,14 +96,14 @@ const IDLE = `.eye{animation:blink 6400ms ease-in-out infinite}\n@keyframes blin
 
 // A squash on every beat and a lean to the other side on each, with a note leaving every other beat.
 const BEAT = 1000;
-const NOTE_STILL = ".n0{opacity:1;transform:translate(6px,-14px) rotate(6deg)}";
+const NOTE_STILL = ".n0{opacity:1;transform:translate(6px,-14px)}";
 const MUSIC = `.breath{animation:beat ${BEAT}ms ease-in-out infinite}
 @keyframes beat{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.965)}}
 .lean{animation:sway ${BEAT}ms ease-in-out -${BEAT / 2}ms infinite alternate}
 @keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
 .note{animation:note ${BEAT * 4}ms linear infinite}
 .n1{animation-delay:-${BEAT * 2}ms}
-@keyframes note{0%{transform:translate(0,0) scale(.3) rotate(0deg);opacity:0}10%{transform:translate(2px,-5px) scale(1) rotate(-8deg);opacity:1}45%{transform:translate(8px,-20px) scale(1) rotate(8deg);opacity:1}70%,100%{transform:translate(12px,-32px) scale(.85) rotate(-6deg);opacity:0}}`;
+@keyframes note{0%{transform:translate(0,0) scale(.3);opacity:0}10%{transform:translate(2px,-5px) scale(1);opacity:1}45%{transform:translate(8px,-20px) scale(1);opacity:1}70%,100%{transform:translate(12px,-32px) scale(.85);opacity:0}}`;
 
 // One Z after another on each out-breath, the nearest first.
 const ZS = [0, 1, 2]
@@ -310,11 +307,10 @@ function style(pose: Pose): string {
   return `${BASE}\n${pose.still}${motion}`;
 }
 
-const HEART_MARKUP = HEARTS.map(({ size }, i) => {
-  const x = num(HEARTS_X - size / 2);
-  const y = num(HEARTS_BOTTOM - size);
-  return `<g class="drift h${i}"><g class="rise h${i}"><path transform="translate(${x} ${y}) scale(${num(size / 12)})" d="${HEART_PATH}" fill="${HEART_INK}" stroke="${LINE}" stroke-width="0.7"/></g></g>`;
-}).join("\n");
+const HEART_MARKUP = HEARTS.map(
+  ({ size }, i) =>
+    `<g class="drift h${i}"><text class="rise h${i}" x="${HEARTS_X}" y="${HEARTS_BOTTOM}" font-size="${size}" fill="${HEART_INK}" text-anchor="middle">♥</text></g>`,
+).join("\n");
 
 function creature(mood: Mood, pose: Pose, theme: Theme): string {
   const y = GROUND - CHICK_H;
