@@ -8,6 +8,12 @@ WebKit paints anything inside a `foreignObject` that gets its own render layer w
 
 The hero therefore stacks slides in one grid cell, switches them with `visibility` on a `steps()` timeline, fades with `color` keyframes and marks the current slide with one pip per project, filled by `background-color` and `border-color` keyframes on the same `steps()` timeline. `scripts/hero.test.ts` fails the build if any of the risky properties appear in the hero CSS.
 
+## Hero from the Worker
+
+The Worker draws the hero at `/hero.svg` with the latest public push as its footer row, and carries the lag marker. The activity card and its `/card/activity.svg` route are gone. The Worker bundles `content.json`, so a content change reaches the hero only after a deploy. `preview.html` loads the hero from `wrangler dev` on port 8787.
+
+On 2026-12-22, from a local Worker, the footer held a 46-character repo name beside "59 MINUTES AGO" in Chromium and WebKit at 846 and 390, light and dark. Not checked on the live profile yet.
+
 ## Light and dark
 
 - Logged out, github.com/kridijaw follows the OS color scheme: the `<picture>` source switched with `prefers-color-scheme` in Chromium and WebKit (`npm run shots -- --url https://github.com/kridijaw`).
@@ -23,7 +29,7 @@ Not checked yet.
 
 ## Camo lag
 
-GitHub serves README images through Camo. `scripts/camo-lag.ts` bumps a counter in the Worker and polls the card's Camo URL until the change shows.
+GitHub serves README images through Camo. `scripts/camo-lag.ts` bumps a counter in the Worker and polls the hero's Camo URL until the change shows. Until 2026-12-22 it polled the activity card, which the runs below measured.
 
 With `Cache-Control: no-cache` and an ETag, two runs on 2026-12-19 took 61.2 s and 55.1 s.
 

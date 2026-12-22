@@ -23,10 +23,10 @@ describe("renderReadme", () => {
     expect(picture).toBeGreaterThan(-1);
     expect(readme.slice(0, picture).trim()).toMatch(/^<!--.*-->$/s);
     expect(readme).toContain(
-      '<source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">',
+      '<source media="(prefers-color-scheme: dark)" srcset="https://gh.kridi.dev/hero.svg">',
     );
     expect(readme).toContain(
-      '<img alt="kridi: a reel of featured projects" src="assets/hero-light.svg">',
+      '<img alt="kridi: a reel of featured projects" src="https://gh.kridi.dev/hero.svg?theme=light">',
     );
   });
 
@@ -48,18 +48,10 @@ describe("renderReadme", () => {
     expect(readme).not.toContain("pitch");
   });
 
-  it("ends with the activity card, then the pet with a row of action buttons", () => {
-    const tail = readme.slice(readme.indexOf('<p>\n<a href="https://gh.kridi.dev/card/activity">'));
+  it("ends with the pet and a row of action buttons", () => {
+    expect(readme).not.toContain("card/activity");
+    const tail = readme.slice(readme.lastIndexOf("<p>\n<picture>"));
     expect(tail).toBe(`<p>
-<a href="https://gh.kridi.dev/card/activity">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://gh.kridi.dev/card/activity.svg">
-  <img alt="Activity card" src="https://gh.kridi.dev/card/activity.svg?theme=light">
-</picture>
-</a>
-</p>
-
-<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://gh.kridi.dev/pet.svg">
   <img alt="Pet" src="https://gh.kridi.dev/pet.svg?theme=light">

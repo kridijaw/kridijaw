@@ -1,13 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Content } from "../scripts/content.ts";
 import { TTL_MS } from "./activity.ts";
 import { type Deps, handle } from "./handler.ts";
 import { EVENTS, github, memoryPet, memoryStore, NOW } from "./test-helpers.ts";
 
-const CARD = "https://gh.kridi.dev/card/activity.svg";
+const HERO = "https://gh.kridi.dev/hero.svg";
+
+const content: Content = {
+  name: "kridi",
+  intro: "Builds things.",
+  links: [{ label: "kridi.dev", url: "https://kridi.dev/" }],
+  projects: [{ title: "One", blurb: "First", pitch: "First pitch", url: "https://one.example/" }],
+};
 
 function deps(overrides: Partial<Deps> = {}): Deps {
   let lag = 0;
   return {
+    content,
     store: memoryStore(),
     fetch: github(EVENTS),
     font: "Zm9udA==",
@@ -22,9 +31,9 @@ function deps(overrides: Partial<Deps> = {}): Deps {
   };
 }
 
-describe("card", () => {
-  it("answers an uncached SVG with an ETag", async () => {
-    const response = await handle(new Request(CARD), deps());
+describe("hero", () => {
+  it("draws the reel with the latest push in its footer, uncached", async () => {
+    const response = await handle(new Request(HERO), deps());
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("image/svg+xml");
     expect(response.headers.get("Cache-Control")).toBe(
@@ -32,17 +41,19 @@ describe("card", () => {
     );
     expect(response.headers.get("ETag")).toMatch(/^"[0-9a-f]{32}"$/);
     const body = await response.text();
-    expect(body).toContain("kridijaw/rains-or-gains");
-    expect(body).toContain("2 HOURS AGO");
+    expect(body).toContain('<p class="title">One</p>');
+    expect(body).toContain(
+      '<span class="repo pushed">kridijaw/rains-or-gains</span><span class="age">2 HOURS AGO</span>',
+    );
     expect(body).toContain('data-lag="0"');
   });
 
   it("answers 304 to a matching If-None-Match", async () => {
     const shared = deps();
-    const first = await handle(new Request(CARD), shared);
+    const first = await handle(new Request(HERO), shared);
     const etag = first.headers.get("ETag") ?? "";
     const again = await handle(
-      new Request(CARD, { headers: { "If-None-Match": `W/${etag}` } }),
+      new Request(HERO, { headers: { "If-None-Match": `W/${etag}` } }),
       shared,
     );
     expect(again.status).toBe(304);
@@ -52,53 +63,59 @@ describe("card", () => {
 
   it("changes the ETag when the lag counter moves", async () => {
     const shared = deps();
-    const before = (await handle(new Request(CARD), shared)).headers.get("ETag");
+    const before = (await handle(new Request(HERO), shared)).headers.get("ETag");
     await handle(new Request("https://gh.kridi.dev/card/lag", { method: "POST" }), shared);
-    const after = await handle(new Request(CARD), shared);
+    const after = await handle(new Request(HERO), shared);
     expect(after.headers.get("ETag")).not.toBe(before);
     expect(await after.text()).toContain('data-lag="1"');
   });
 
-  it("serves the last good card while GitHub is down", async () => {
+  it("shows the last good push while GitHub is down", async () => {
     const store = memoryStore();
     const fetch = github(EVENTS, 500);
-    await handle(new Request(CARD), deps({ store, fetch }));
-    const later = await handle(new Request(CARD), deps({ store, fetch, now: NOW + TTL_MS }));
+    await handle(new Request(HERO), deps({ store, fetch }));
+    const later = await handle(new Request(HERO), deps({ store, fetch, now: NOW + TTL_MS }));
     expect(later.status).toBe(200);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(await later.text()).toContain("kridijaw/rains-or-gains");
   });
 
-  it("still draws a card when nothing good was ever fetched", async () => {
-    const response = await handle(new Request(CARD), deps({ fetch: github("hang") }));
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain("unavailable right now");
-  });
-
   it("drops the lag marker when the counter fails", async () => {
     const lag = { read: () => Promise.reject(new Error("down")), bump: async () => 1 };
-    const response = await handle(new Request(CARD), deps({ lag }));
+    const response = await handle(new Request(HERO), deps({ lag }));
     expect(response.status).toBe(200);
     expect(await response.text()).not.toContain("data-lag");
   });
 
   it("has no body for HEAD", async () => {
-    const head = await handle(new Request(CARD, { method: "HEAD" }), deps());
+    const head = await handle(new Request(HERO, { method: "HEAD" }), deps());
     expect(head.status).toBe(200);
     expect(head.headers.get("ETag")).toBeTruthy();
     expect(await head.text()).toBe("");
   });
 
-  it("refuses other methods", async () => {
-    const response = await handle(new Request(CARD, { method: "POST" }), deps());
+  it("follows the theme and still draws when GitHub is down", async () => {
+    const light = await handle(new Request(`${HERO}?theme=light`), deps());
+    expect(await light.text()).toContain("background:#e9e1c9");
+    const down = await handle(new Request(HERO), deps({ fetch: github("hang") }));
+    expect(down.status).toBe(200);
+    const body = await down.text();
+    expect(body).toContain("background:#0d0e12");
+    expect(body).toContain('<span class="repo">unavailable right now</span>');
+  });
+
+  it("refuses other methods and no longer serves the card", async () => {
+    const response = await handle(new Request(HERO, { method: "POST" }), deps());
     expect(response.status).toBe(405);
+    const card = await handle(new Request("https://gh.kridi.dev/card/activity.svg"), deps());
+    expect(card.status).toBe(404);
   });
 });
 
 describe("card link", () => {
   const LINK = "https://gh.kridi.dev/card/activity";
 
-  it("redirects to the repo the card shows", async () => {
+  it("redirects to the repo the hero shows", async () => {
     const response = await handle(new Request(LINK), deps());
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe("https://github.com/kridijaw/rains-or-gains");
@@ -164,12 +181,10 @@ describe("pet", () => {
   });
 
   it("draws the light theme when asked and the dark one otherwise", async () => {
-    for (const url of [PET, "https://gh.kridi.dev/card/activity.svg"]) {
-      const light = await (await handle(new Request(`${url}?theme=light`), deps())).text();
-      const dark = await (await handle(new Request(url), deps())).text();
-      expect(light).toContain('fill="#e9e1c9"');
-      expect(dark).toContain('fill="#0d0e12"');
-    }
+    const light = await (await handle(new Request(`${PET}?theme=light`), deps())).text();
+    const dark = await (await handle(new Request(PET), deps())).text();
+    expect(light).toContain('fill="#e9e1c9"');
+    expect(dark).toContain('fill="#0d0e12"');
   });
 
   it.each(["feed", "pat", "coffee", "sleep"])(

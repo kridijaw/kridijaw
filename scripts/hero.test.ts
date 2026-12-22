@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Content } from "./content.ts";
-import { displayUrl, reelKeyframes, renderHero, slideDelays, THEMES } from "./hero.ts";
+import {
+  displayUrl,
+  type HeroOptions,
+  REPO_CHARS,
+  reelKeyframes,
+  renderHero,
+  slideDelays,
+  THEMES,
+} from "./hero.ts";
 
 const content: Content = {
   name: "kridi",
@@ -24,8 +32,23 @@ const content: Content = {
   ],
 };
 
-const dark = renderHero(content, THEMES.dark, "Zm9udA==");
-const light = renderHero(content, THEMES.light, "Zm9udA==");
+const NOW = Date.parse("2026-12-19T12:00:00Z");
+const PUSH = { repo: "kridijaw/a&b", at: "2026-12-19T09:00:00Z" };
+
+function hero(options: Partial<HeroOptions> = {}): string {
+  return renderHero({
+    content,
+    theme: THEMES.dark,
+    font: "Zm9udA==",
+    activity: PUSH,
+    now: NOW,
+    lag: 3,
+    ...options,
+  });
+}
+
+const dark = hero();
+const light = hero({ theme: THEMES.light });
 
 describe("displayUrl", () => {
   it("drops the scheme, www and a trailing slash", () => {
@@ -94,7 +117,30 @@ describe("renderHero", () => {
     expect(dark).toContain("animation:pip 48s steps(1,end) infinite");
   });
 
+  it("ends with the latest push as a footer row", () => {
+    expect(dark).toContain(
+      '<p class="foot"><span class="label">LATEST PUBLIC PUSH</span><span class="repo pushed">kridijaw/a&amp;b</span><span class="age">3 HOURS AGO</span></p>\n</div>\n</foreignObject>',
+    );
+  });
+
+  it("cuts a long repo name and says when there is no push or no data", () => {
+    const long = { repo: `kridijaw/${"x".repeat(80)}`, at: PUSH.at };
+    const cut = hero({ activity: long }).match(/>(kridijaw\/x+…)</)?.[1];
+    expect(cut).toHaveLength(REPO_CHARS);
+    expect(hero({ activity: "none" })).toContain(
+      '<span class="repo">none lately</span><span class="age"></span>',
+    );
+    expect(hero({ activity: "unavailable" })).toContain(
+      '<span class="repo">unavailable right now</span>',
+    );
+  });
+
+  it("carries the lag counter only when it is known", () => {
+    expect(hero({ lag: 7 })).toContain(' aria-labelledby="title" data-lag="7">');
+    expect(hero({ lag: null })).not.toContain("data-lag");
+  });
+
   it("is deterministic", () => {
-    expect(renderHero(content, THEMES.dark, "Zm9udA==")).toBe(dark);
+    expect(hero()).toBe(dark);
   });
 });

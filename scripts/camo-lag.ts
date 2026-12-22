@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-const card = new URL("https://gh.kridi.dev/card/activity.svg");
+const hero = new URL("https://gh.kridi.dev/hero.svg");
 const interval = 2;
 const timeout = 900;
 
@@ -25,11 +25,11 @@ async function readLag(url: string): Promise<number | null> {
   return match?.[1] ? Number(match[1]) : null;
 }
 
-const camo = await camoUrl(card.href);
+const camo = await camoUrl(hero.href);
 console.log(`camo: ${camo}`);
 console.log(`camo shows lag ${await readLag(camo)}`);
 
-const bump = await fetch(new URL("/card/lag", card), { method: "POST" });
+const bump = await fetch(new URL("/card/lag", hero), { method: "POST" });
 if (!bump.ok) throw new Error(`Counter bump answered ${bump.status}`);
 const { lag } = (await bump.json()) as { lag: number };
 const start = performance.now();

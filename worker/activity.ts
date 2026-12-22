@@ -1,8 +1,28 @@
-import type { Push } from "./card.ts";
-
 export const TTL_MS = 10 * 60_000;
 export const TIMEOUT_MS = 3_000;
 const KEEP_SECONDS = 30 * 24 * 60 * 60;
+
+export type Push = { repo: string; at: string };
+export type Activity = Push | "none" | "unavailable";
+
+export const MISSING = { none: "none lately", unavailable: "unavailable right now" };
+
+function plural(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+}
+
+export function timeAgo(at: string, now: number): string {
+  const minutes = Math.floor((now - Date.parse(at)) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return plural(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return plural(hours, "hour");
+  return plural(Math.floor(hours / 24), "day");
+}
+
+export function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+}
 
 export type Snapshot = { push: Push | null; checkedAt: number; failed?: true };
 

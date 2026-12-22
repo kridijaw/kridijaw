@@ -1,4 +1,6 @@
+import content from "../content.json";
 import font from "../fonts/DepartureMono-Regular.woff2";
+import { parseContent } from "../scripts/content.ts";
 import { cacheStore } from "./activity.ts";
 import { handle } from "./handler.ts";
 
@@ -12,6 +14,7 @@ function base64(buffer: ArrayBuffer): string {
 }
 
 const FONT = base64(font);
+const CONTENT = parseContent(content);
 const store = cacheStore(() => caches.default, "https://gh.kridi.dev/_snapshot/activity");
 
 export default {
@@ -19,6 +22,7 @@ export default {
     const lag = env.LAG.getByName("card");
     const pet = env.PET.getByName("pet");
     return handle(request, {
+      content: CONTENT,
       store,
       fetch: (input, init) => fetch(input, init),
       font: FONT,

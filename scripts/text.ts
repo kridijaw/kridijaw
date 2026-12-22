@@ -1,6 +1,5 @@
-import { ADVANCE } from "../worker/card.ts";
 import { escapeXml, type Link, type Project } from "./content.ts";
-import { type Theme, WIDTH } from "./hero.ts";
+import { ADVANCE, type Theme, WIDTH } from "./hero.ts";
 
 type Layout = { name: string; size: number; line: number; pad: number };
 type Row = { x: number; body: string; fill: string };

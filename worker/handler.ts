@@ -1,11 +1,11 @@
-import { THEMES, type Theme } from "../scripts/hero.ts";
+import type { Content } from "../scripts/content.ts";
+import { renderHero, THEMES, type Theme } from "../scripts/hero.ts";
 import { type Fetch, loadSnapshot, type SnapshotStore } from "./activity.ts";
-import { renderCard } from "./card.ts";
 import { renderPet } from "./pet-card.ts";
 import { type Action, isAction, type PetState } from "./pet-state.ts";
 
 export const USER = "kridijaw";
-export const CARD_PATH = "/card/activity.svg";
+export const HERO_PATH = "/hero.svg";
 export const CARD_LINK_PATH = "/card/activity";
 export const LAG_PATH = "/card/lag";
 export const PET_PATH = "/pet.svg";
@@ -15,6 +15,7 @@ export type Counter = { read(): Promise<number>; bump(): Promise<number> };
 export type PetStore = { view(): Promise<PetState>; act(action: Action): Promise<PetState> };
 
 export type Deps = {
+  content: Content;
   store: SnapshotStore;
   fetch: Fetch;
   font: string;
@@ -29,9 +30,9 @@ export type Deps = {
 
 export async function handle(request: Request, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
-  if (url.pathname === CARD_PATH) {
+  if (url.pathname === HERO_PATH) {
     if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
-    return card(request, deps, themeOf(url));
+    return hero(request, deps, themeOf(url));
   }
   if (url.pathname === CARD_LINK_PATH) {
     if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
@@ -58,16 +59,17 @@ function themeOf(url: URL): Theme {
   return url.searchParams.get("theme") === "light" ? THEMES.light : THEMES.dark;
 }
 
-async function card(request: Request, deps: Deps, theme: Theme): Promise<Response> {
+async function hero(request: Request, deps: Deps, theme: Theme): Promise<Response> {
   const [snapshot, lag] = await Promise.all([
     loadSnapshot({ ...deps, user: USER }),
     deps.lag.read().catch(() => null),
   ]);
-  const body = renderCard({
-    activity: snapshot.failed ? "unavailable" : (snapshot.push ?? "none"),
-    now: deps.now,
+  const body = renderHero({
+    content: deps.content,
     theme,
     font: deps.font,
+    activity: snapshot.failed ? "unavailable" : (snapshot.push ?? "none"),
+    now: deps.now,
     lag,
   });
   return svg(request, body);

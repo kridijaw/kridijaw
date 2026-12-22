@@ -1,3 +1,4 @@
+import { type Activity, clip, MISSING, timeAgo } from "../worker/activity.ts";
 import { type Content, escapeXml } from "./content.ts";
 
 export type Theme = { bg: string; text: string; muted: string; accent: string; line: string };
@@ -8,7 +9,11 @@ export const THEMES = {
 } satisfies Record<string, Theme>;
 
 export const WIDTH = 846;
-export const HEIGHT = 264;
+// Measured advance of Departure Mono, in em.
+export const ADVANCE = 0.636;
+export const HEIGHT = 352;
+// Nothing clips in WebKit: this many characters fit beside the label and the longest age when wide, and fill the row when narrow.
+export const REPO_CHARS = 46;
 export const SLOT_SECONDS = 12;
 export const FADE_SECONDS = 0.5;
 
@@ -69,6 +74,10 @@ function style(theme: Theme, count: number, fontBase64: string): string {
 .pitch{animation:fade-text ${cycle} linear infinite}
 .pips{grid-row:2;display:flex;gap:8px}
 .pip{width:10px;height:10px;border:2px solid ${theme.line};animation:pip ${cycle} steps(1,end) infinite}
+.foot{display:flex;align-items:baseline;gap:0 16px;margin-top:20px;padding-top:18px;border-top:2px dashed ${theme.line};color:${theme.muted};font-size:12px;white-space:nowrap}
+.label,.age{letter-spacing:1px}
+.repo{flex:1;font-size:16px}
+.pushed{color:${theme.text}}
 ${delays}
 ${reelKeyframes(count, theme)}
 @media (max-width:500px){
@@ -80,6 +89,9 @@ ${reelKeyframes(count, theme)}
 .pitch{margin-top:4px;font-size:26px;line-height:1.25}
 .pips{gap:14px}
 .pip{width:16px;height:16px;border-width:4px}
+.foot{flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top-width:4px;font-size:24px;line-height:1.25}
+.label{flex:1}
+.repo{order:1;flex:0 0 100%;font-size:26px}
 }
 @media (prefers-reduced-motion:reduce){
 .slide,.slide>*{animation:none}
@@ -88,18 +100,36 @@ ${reelKeyframes(count, theme)}
 }`;
 }
 
-export function renderHero(content: Content, theme: Theme, fontBase64: string): string {
+function foot(activity: Activity, now: number): string {
+  const [repo, age, pushed] =
+    typeof activity === "object"
+      ? [clip(activity.repo, REPO_CHARS), timeAgo(activity.at, now).toUpperCase(), " pushed"]
+      : [MISSING[activity], "", ""];
+  return `<p class="foot"><span class="label">LATEST PUBLIC PUSH</span><span class="repo${pushed}">${escapeXml(repo)}</span><span class="age">${age}</span></p>`;
+}
+
+export type HeroOptions = {
+  content: Content;
+  theme: Theme;
+  font: string;
+  activity: Activity;
+  now: number;
+  lag: number | null;
+};
+
+export function renderHero({ content, theme, font, activity, now, lag }: HeroOptions): string {
   const count = content.projects.length;
+  const lagAttribute = lag === null ? "" : ` data-lag="${lag}"`;
   const slides = content.projects
     .map(
       (project) =>
         `<div class="slide"><p class="title">${escapeXml(project.title)}</p><p class="pitch">${escapeXml(project.pitch)}</p><p class="url">${escapeXml(displayUrl(project.url))}</p></div>`,
     )
     .join("\n");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title"${lagAttribute}>
 <title id="title">${escapeXml(`${content.name}: ${content.intro}`)}</title>
 <style>
-${style(theme, count, fontBase64)}
+${style(theme, count, font)}
 </style>
 <foreignObject x="0" y="0" width="${WIDTH}" height="${HEIGHT}">
 <div xmlns="http://www.w3.org/1999/xhtml" class="hero">
@@ -108,6 +138,7 @@ ${style(theme, count, fontBase64)}
 ${slides}
 <div class="pips">${'<span class="pip"></span>'.repeat(count)}</div>
 </div>
+${foot(activity, now)}
 </div>
 </foreignObject>
 </svg>

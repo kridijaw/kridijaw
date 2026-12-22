@@ -1,8 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { cacheStore, fetchLatestPush, latestPush, loadSnapshot, TTL_MS } from "./activity.ts";
+import {
+  cacheStore,
+  clip,
+  fetchLatestPush,
+  latestPush,
+  loadSnapshot,
+  TTL_MS,
+  timeAgo,
+} from "./activity.ts";
 import { EVENTS, github, memoryStore, NOW } from "./test-helpers.ts";
 
 const PUSH = { repo: "kridijaw/rains-or-gains", at: "2026-12-19T10:00:00Z" };
+
+describe("timeAgo", () => {
+  it("counts down to the largest whole unit", () => {
+    expect(timeAgo("2026-12-19T11:59:30Z", NOW)).toBe("just now");
+    expect(timeAgo("2026-12-19T11:59:00Z", NOW)).toBe("1 minute ago");
+    expect(timeAgo("2026-12-19T11:01:00Z", NOW)).toBe("59 minutes ago");
+    expect(timeAgo("2026-12-19T11:00:00Z", NOW)).toBe("1 hour ago");
+    expect(timeAgo("2026-12-18T12:00:01Z", NOW)).toBe("23 hours ago");
+    expect(timeAgo("2026-12-16T12:00:00Z", NOW)).toBe("3 days ago");
+  });
+});
+
+describe("clip", () => {
+  it("keeps short text and cuts long text to the limit", () => {
+    expect(clip("kridijaw/x", 20)).toBe("kridijaw/x");
+    expect(clip("abcdef", 4)).toBe("abc…");
+  });
+});
 
 describe("latestPush", () => {
   it("takes the newest push and skips other events", () => {

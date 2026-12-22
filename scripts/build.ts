@@ -2,8 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { ACTIONS } from "../worker/pet-state.ts";
 import { buttonPath, renderButton } from "./buttons.ts";
 import { parseContent } from "./content.ts";
-import { renderHero, THEMES, type Theme } from "./hero.ts";
-import { HERO_DARK, HERO_LIGHT, renderReadme } from "./readme.ts";
+import { THEMES, type Theme } from "./hero.ts";
+import { renderReadme } from "./readme.ts";
 import { renderHeading, renderIntro, renderLink, renderProject, textPath } from "./text.ts";
 
 const root = new URL("../", import.meta.url);
@@ -24,8 +24,6 @@ const texts: [string, (theme: Theme) => string][] = [
 ];
 
 const outputs: [string, string][] = [
-  [HERO_DARK, renderHero(content, THEMES.dark, font)],
-  [HERO_LIGHT, renderHero(content, THEMES.light, font)],
   ...texts.flatMap(([name, render]) =>
     (["light", "dark"] as const).map((theme): [string, string] => [
       textPath(name, theme),
