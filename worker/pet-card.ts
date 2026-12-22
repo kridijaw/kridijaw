@@ -1,5 +1,6 @@
 import type { Theme } from "../scripts/hero.ts";
 import { CHICK_H, CHICK_W, chick, LINE } from "./chick.ts";
+import { METERS_W, meters } from "./meters.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
 
 export const PET_WIDTH = 846;
@@ -273,6 +274,9 @@ type Layout = {
   metaY: number;
   mood: number;
   moodY: number;
+  // The meters hang under the mood, flush with the text's right edge.
+  metersY: number;
+  metersScale: number;
 };
 
 // Departure Mono sits on an 11px grid, so sizes that are multiples of 11 render crisp.
@@ -284,6 +288,8 @@ const WIDE: Layout = {
   metaY: 45,
   mood: 33,
   moodY: 87,
+  metersY: 104,
+  metersScale: 1,
 };
 const NARROW: Layout = {
   name: "narrow",
@@ -293,7 +299,14 @@ const NARROW: Layout = {
   metaY: 48,
   mood: 44,
   moodY: 102,
+  metersY: 118,
+  metersScale: 1.5,
 };
+
+function place({ right, metersY, metersScale }: Layout): string {
+  const left = num(right - METERS_W * metersScale);
+  return `.meters{transform:translate(${left}px,${metersY}px) scale(${metersScale})}`;
+}
 
 function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): string {
   const { border } = layout;
@@ -318,11 +331,14 @@ export function renderPet({ state, theme, font }: PetCardOptions): string {
 text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 .meta{letter-spacing:1px}
 .narrow{display:none}
-@media (max-width:500px){.wide{display:none}.narrow{display:inline}}
+.slot{fill:${theme.muted};opacity:.25}
+${place(WIDE)}
+@media (max-width:500px){.wide{display:none}.narrow{display:inline}${place(NARROW)}}
 ${style(pose)}
 </style>
 ${layer(WIDE, theme, state, mood)}
 ${layer(NARROW, theme, state, mood)}
+${meters(state)}
 ${creature(mood, pose, theme)}
 </svg>
 `;

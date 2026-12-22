@@ -24,7 +24,25 @@ describe("renderPet", () => {
     expect(svg).toContain(
       '<title id="title">The chick is happy. Updated 2026-12-19 11:30 UTC.</title>',
     );
-    expect(svg).toContain("@media (max-width:500px){.wide{display:none}.narrow{display:inline}}");
+    expect(svg).toContain(
+      "@media (max-width:500px){.wide{display:none}.narrow{display:inline}.meters{",
+    );
+  });
+
+  it("fills an icon per stat from the bottom", () => {
+    const levels = (svg: string) =>
+      [...svg.matchAll(/<clipPath id="meter\d"><rect y="([\d.]+)"/g)].map((match) => match[1]);
+    expect(levels(pet())).toEqual(["8.2", "7.8", "10.4"]);
+    expect(levels(pet({ hunger: 100, energy: 100, mood: 0 }))).toEqual(["21.5", "1.5", "21.2"]);
+  });
+
+  it("hangs the meters under the mood in each layout", () => {
+    const svg = pet();
+    expect(svg).toContain(".meters{transform:translate(730px,104px) scale(1)}");
+    expect(svg).toContain(
+      ".narrow{display:inline}.meters{transform:translate(686px,118px) scale(1.5)}}",
+    );
+    expect(pet({}, THEMES.light)).toContain(".slot{fill:#4f4a3f;opacity:.25}");
   });
 
   it("draws the chick in vector and plays the pat at the end of each loop", () => {
