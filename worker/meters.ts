@@ -38,6 +38,7 @@ const METERS: Meter[] = [
 ];
 
 export const METERS_W = STEP * (METERS.length - 1) + SIZE;
+export const METERS_H = SIZE;
 
 function runs(rows: string[], pixels: RegExp): string {
   return rows
@@ -50,20 +51,26 @@ function runs(rows: string[], pixels: RegExp): string {
 }
 
 // Each icon fills from the bottom, a row at a time, as its stat rises.
-function icon({ value, rows, ...inks }: Meter, state: PetState, ground: Ground, i: number): string {
+function icon(
+  { value, rows, ...inks }: Meter,
+  state: PetState,
+  ground: Ground,
+  i: number,
+  id: string,
+): string {
   const [fill, detail] = inks[ground];
   const shape = runs(rows, /[^.]+/g);
   const level = SIZE - Math.round((SIZE * value(state)) / 100);
   const dots = detail ? `<path fill="${detail}" d="${runs(rows, /o+/g)}"/>` : "";
   return `<g transform="translate(${i * STEP})">
-<clipPath id="meter${i}"><rect y="${level}" width="${SIZE}" height="${SIZE}"/></clipPath>
+<clipPath id="${id}${i}"><rect y="${level}" width="${SIZE}" height="${SIZE}"/></clipPath>
 <path class="slot" d="${shape}"/>
-<g clip-path="url(#meter${i})"><path fill="${fill}" d="${shape}"/>${dots}</g>
+<g clip-path="url(#${id}${i})"><path fill="${fill}" d="${shape}"/>${dots}</g>
 </g>`;
 }
 
-export function meters(state: PetState, ground: Ground): string {
+export function meters(state: PetState, ground: Ground, id = "meter"): string {
   return `<g class="meters">
-${METERS.map((meter, i) => icon(meter, state, ground, i)).join("\n")}
+${METERS.map((meter, i) => icon(meter, state, ground, i, id)).join("\n")}
 </g>`;
 }

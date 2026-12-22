@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Content } from "../scripts/content.ts";
 import { TTL_MS } from "./activity.ts";
 import { type Deps, handle } from "./handler.ts";
+import { ACTIONS } from "./pet-state.ts";
 import { EVENTS, github, memoryPet, memoryStore, NOW } from "./test-helpers.ts";
 
 const HERO = "https://gh.kridi.dev/hero.svg";
@@ -21,6 +22,7 @@ function deps(overrides: Partial<Deps> = {}): Deps {
     store: memoryStore(),
     fetch: github(EVENTS),
     font: "Zm9udA==",
+    page: "<html><style>/*style*/</style><!--stage--><!--actions--><!--cues--></html>",
     token: undefined,
     lag: { read: async () => lag, bump: async () => ++lag },
     limit: async () => true,
@@ -189,44 +191,81 @@ describe("pet", () => {
     expect(dark).toContain('fill="#0d0e12"');
   });
 
-  it.each(["feed", "pat", "coffee", "sleep"])(
-    "applies %s once and sends the visitor back to the profile",
-    async (action) => {
-      const pet = memoryPet({ now: NOW });
-      const act = vi.spyOn(pet, "act");
-      const limit = vi.fn(async (_key: string) => true);
-      const shared = deps({ pet, petLimit: limit });
-      const before = await (await handle(new Request(PET), shared)).text();
-      const response = await handle(
-        new Request(`https://gh.kridi.dev/pet/${action}`, {
-          headers: { "cf-connecting-ip": "203.0.113.9" },
-        }),
-        shared,
-      );
-      expect(response.status).toBe(302);
-      expect(response.headers.get("Location")).toBe("https://github.com/kridijaw");
-      expect(act).toHaveBeenCalledExactlyOnceWith(action);
-      expect(limit).toHaveBeenCalledWith("203.0.113.9");
-      const after = await (await handle(new Request(PET), shared)).text();
-      expect(after).not.toBe(before);
-      expect(after).toContain("UPDATED 2026-12-19 12:00 UTC");
-    },
-  );
+  function post(headers: Record<string, string> = {}) {
+    return new Request(FEED, { method: "POST", headers });
+  }
 
-  it("still redirects but ignores the action over the rate limit", async () => {
+  function watched(petLimit = vi.fn(async (_key: string) => true)) {
     const pet = memoryPet({ now: NOW });
-    const act = vi.spyOn(pet, "act");
-    const response = await handle(new Request(FEED), deps({ pet, petLimit: async () => false }));
-    expect(response.status).toBe(302);
+    return { act: vi.spyOn(pet, "act"), petLimit, shared: deps({ pet, petLimit }) };
+  }
+
+  it.each(ACTIONS)("serves the page with %s primed and does not act on GET", async (action) => {
+    const { act, petLimit, shared } = watched();
+    const response = await handle(new Request(`https://gh.kridi.dev/pet/${action}`), shared);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const body = await response.text();
+    expect(body).toContain(`data-action="${action}" class="primed"`);
+    expect(body).toContain("NEVER UPDATED");
+    expect(act).not.toHaveBeenCalled();
+    expect(petLimit).not.toHaveBeenCalled();
+  });
+
+  it("has no body for HEAD on an action and does not act", async () => {
+    const { act, petLimit, shared } = watched();
+    const response = await handle(new Request(FEED, { method: "HEAD" }), shared);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(await response.text()).toBe("");
+    expect(act).not.toHaveBeenCalled();
+    expect(petLimit).not.toHaveBeenCalled();
+  });
+
+  it.each(ACTIONS)("applies %s once on POST and answers with the stage", async (action) => {
+    const { act, petLimit, shared } = watched();
+    const response = await handle(
+      new Request(`https://gh.kridi.dev/pet/${action}`, {
+        method: "POST",
+        headers: { "Sec-Fetch-Site": "same-origin", "cf-connecting-ip": "203.0.113.9" },
+      }),
+      shared,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(act).toHaveBeenCalledExactlyOnceWith(action);
+    expect(petLimit).toHaveBeenCalledExactlyOnceWith("203.0.113.9");
+    const body = await response.text();
+    expect(body).toContain("UPDATED 2026-12-19 12:00 UTC");
+    expect(body).not.toContain("<html");
+  });
+
+  it.each([
+    ["no Sec-Fetch-Site", {}],
+    ["cross-site", { "Sec-Fetch-Site": "cross-site" }],
+    ["same-site", { "Sec-Fetch-Site": "same-site" }],
+  ])("refuses a POST with %s", async (_name, headers) => {
+    const { act, shared } = watched();
+    expect((await handle(post(headers), shared)).status).toBe(403);
     expect(act).not.toHaveBeenCalled();
   });
 
-  it("does not act on HEAD, refuses POST and unknown actions", async () => {
-    const pet = memoryPet({ now: NOW });
-    const act = vi.spyOn(pet, "act");
-    const shared = deps({ pet });
-    expect((await handle(new Request(FEED, { method: "HEAD" }), shared)).status).toBe(302);
-    expect((await handle(new Request(FEED, { method: "POST" }), shared)).status).toBe(405);
+  it("answers 429 with the unchanged stage over the rate limit", async () => {
+    const { act, shared } = watched(vi.fn(async () => false));
+    const response = await handle(post({ "Sec-Fetch-Site": "same-origin" }), shared);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(await response.text()).toContain('<p class="stamp">NEVER UPDATED</p>');
+    expect(act).not.toHaveBeenCalled();
+  });
+
+  it("refuses other methods and unknown actions", async () => {
+    const { act, shared } = watched();
+    const put = await handle(new Request(FEED, { method: "PUT" }), shared);
+    expect(put.status).toBe(405);
+    expect(put.headers.get("Allow")).toBe("GET, HEAD, POST");
     expect((await handle(new Request("https://gh.kridi.dev/pet/pet"), shared)).status).toBe(404);
     expect((await handle(new Request(PET, { method: "POST" }), shared)).status).toBe(405);
     expect(act).not.toHaveBeenCalled();

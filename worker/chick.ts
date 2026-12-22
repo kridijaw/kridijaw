@@ -32,7 +32,7 @@ const FLUSH = "#ff5c4a";
 // One string per row and one character per pixel; "." is empty.
 type Sprite = { x: number; y: number; rows: string[] };
 
-function at(x: number, y: number, ...rows: string[]): Sprite {
+export function at(x: number, y: number, ...rows: string[]): Sprite {
   return { x, y, rows };
 }
 
@@ -57,7 +57,7 @@ function trace({ x, y, rows }: Sprite, ink: string): string {
     .join("");
 }
 
-function paint(sprite: Sprite): string {
+export function paint(sprite: Sprite): string {
   return Object.keys(INKS)
     .map((ink) => [ink, trace(sprite, ink)])
     .filter(([, d]) => d)

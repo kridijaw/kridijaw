@@ -2,6 +2,7 @@ import type { Content } from "../scripts/content.ts";
 import { renderHero, THEMES, type Theme } from "../scripts/hero.ts";
 import { type Fetch, loadSnapshot, type SnapshotStore } from "./activity.ts";
 import { renderPet } from "./pet-card.ts";
+import { renderPetPage, renderStage } from "./pet-page.ts";
 import { type Action, isAction, type PetState } from "./pet-state.ts";
 
 export const USER = "kridijaw";
@@ -20,6 +21,7 @@ export type Deps = {
   store: SnapshotStore;
   fetch: Fetch;
   font: string;
+  page: string;
   token: string | undefined;
   lag: Counter;
   limit: (key: string) => Promise<boolean>;
@@ -46,8 +48,9 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   }
   const action = url.pathname.match(/^\/pet\/([a-z]+)$/)?.[1];
   if (action !== undefined && isAction(action)) {
-    if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
-    return petAction(request, action, deps);
+    if (readOnly(request)) return petPage(request, action, deps);
+    if (request.method === "POST") return petAction(request, action, deps);
+    return text(405, "Method not allowed", { Allow: "GET, HEAD, POST" });
   }
   if (url.pathname === LAG_PATH) {
     if (request.method !== "POST") return text(405, "Method not allowed", { Allow: "POST" });
@@ -82,11 +85,25 @@ async function cardLink(deps: Deps): Promise<Response> {
   return redirect(snapshot.push ? `https://github.com/${snapshot.push.repo}` : PROFILE);
 }
 
+async function petPage(request: Request, action: Action, deps: Deps): Promise<Response> {
+  const state = await deps.pet.view();
+  const body = renderPetPage({ template: deps.page, state, primed: action, font: deps.font });
+  return html(200, request.method === "HEAD" ? null : body);
+}
+
 async function petAction(request: Request, action: Action, deps: Deps): Promise<Response> {
-  if (request.method === "GET" && (await deps.petLimit(clientKey(request)))) {
-    await deps.pet.act(action);
+  if (request.headers.get("Sec-Fetch-Site") !== "same-origin") return text(403, "Forbidden");
+  if (!(await deps.petLimit(clientKey(request)))) {
+    return html(429, renderStage(await deps.pet.view()));
   }
-  return redirect(PROFILE);
+  return html(200, renderStage(await deps.pet.act(action)));
+}
+
+function html(status: number, body: string | null): Response {
+  return new Response(body, {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  });
 }
 
 function redirect(location: string): Response {

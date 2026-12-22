@@ -17,7 +17,7 @@
   ],
   "ratelimits": [
     { "name": "LAG_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
-    { "name": "PET_LIMIT", "namespace_id": "1003", "simple": { "limit": 6, "period": 60 } }
+    { "name": "PET_LIMIT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
   ],
   "observability": { "enabled": true }
 }

@@ -25,8 +25,8 @@ const HEARTS = [
   { vx: -2, size: 22, delay: 300 },
 ].map((heart) => ({ ...heart, cy: HEARTS_BOTTOM - (heart.size * HEART_EM) / 2 }));
 
-type Key = [at: number, style: string, ease?: string];
-type Motion = {
+export type Key = [at: number, style: string, ease?: string];
+export type Motion = {
   selector: string;
   name: string;
   ms: number;
@@ -39,9 +39,9 @@ type Motion = {
 type RiseKey = [at: number, y: number, scale: number, opacity: number, ease?: string];
 type HopKey = [at: number, y: number, sx: number, sy: number, deg: number, ease?: string];
 
-const FAINT = 0.25;
+export const FAINT = 0.25;
 // An empty meter has no outline, so it needs more ink than the shadow to hold its shape on paper.
-const EMPTY = 0.4;
+export const EMPTY = 0.4;
 
 function num(value: number): string {
   return String(Math.round(value * 1000) / 1000);
@@ -259,6 +259,19 @@ function pat(cycle: number): string {
   ).join("\n");
 }
 
+// Plays a motion once, only under `scope`.
+export function once(scope: string, { selector, name, ms, ease, keys, delay = 0 }: Motion): string {
+  const frames = keys.map(
+    ([at, style, easing]) =>
+      `${num(at)}%{${style}${easing ? `;animation-timing-function:${easing}` : ""}}`,
+  );
+  return `${scope} ${selector}{animation:${name}-once ${ms}ms ${ease} ${delay}ms both}\n@keyframes ${name}-once{${frames.join("")}}`;
+}
+
+export function patOnce(scope: string): string {
+  return PAT.map((motion) => once(scope, motion)).join("\n");
+}
+
 // The hearts as they stand `ms` into the pat, for the still pose.
 function heartsAt(ms: number): string {
   return HEARTS.map(({ vx, delay }, i) => {
@@ -302,13 +315,14 @@ const BASE = `.hop,.breath{transform-origin:92px 134px}
 .rise,.note{opacity:0}
 ${HEARTS.map(({ cy }, i) => `.rise.h${i}{transform-origin:${num(HEARTS_X)}px ${num(cy)}px}`).join("")}`;
 
-function style(pose: Pose): string {
+export function poseStyle(mood: Mood): string {
+  const pose = POSES[mood];
   const motion =
     pose.motion && `\n@media (prefers-reduced-motion:no-preference){\n${pose.motion}\n}`;
   return `${BASE}\n${pose.still}${motion}`;
 }
 
-const HEART_MARKUP = HEARTS.map(
+export const HEART_MARKUP = HEARTS.map(
   ({ size }, i) =>
     `<g class="drift h${i}"><text class="rise h${i}" x="${HEARTS_X}" y="${HEARTS_BOTTOM}" font-size="${size}" fill="${HEART_INK}" text-anchor="middle">♥</text></g>`,
 ).join("\n");
@@ -398,7 +412,7 @@ text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 .slot{opacity:${EMPTY}}
 ${place(WIDE)}
 @media (max-width:500px){.wide{display:none}.narrow{display:inline}${place(NARROW)}}
-${style(pose)}
+${poseStyle(mood)}
 </style>
 ${layer(WIDE, theme, state, mood)}
 ${layer(NARROW, theme, state, mood)}

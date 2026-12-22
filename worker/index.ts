@@ -4,6 +4,7 @@ import reel from "../reel.json";
 import { parseContent, parseShots } from "../scripts/content.ts";
 import { cacheStore } from "./activity.ts";
 import { handle } from "./handler.ts";
+import page from "./pet.html";
 
 export { LagCounter } from "./lag.ts";
 export { Pet } from "./pet.ts";
@@ -29,6 +30,7 @@ export default {
       store,
       fetch: (input, init) => fetch(input, init),
       font: FONT,
+      page,
       token: env.GITHUB_TOKEN,
       lag: { read: () => lag.read(), bump: () => lag.bump() },
       limit: async (key) => (await env.LAG_LIMIT.limit({ key })).success,

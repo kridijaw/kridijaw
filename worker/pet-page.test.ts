@@ -1,0 +1,103 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { THEMES } from "../scripts/hero.ts";
+import { PROFILE } from "./handler.ts";
+import { renderPetPage, renderStage } from "./pet-page.ts";
+import { props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
+import { ACTIONS, type Action, initialState, type PetState } from "./pet-state.ts";
+import { NOW } from "./test-helpers.ts";
+
+const template = readFileSync(new URL("./pet.html", import.meta.url), "utf8");
+
+function pet(overrides: Partial<PetState> = {}): PetState {
+  return { ...initialState(NOW), ...overrides };
+}
+
+function page(primed: Action = "feed", font = "Zm9udA==") {
+  return renderPetPage({ template, state: pet(), primed, font });
+}
+
+describe("renderStage", () => {
+  it("shows the stamp, the mood and a gauge per ground", () => {
+    const stage = renderStage(pet({ updated: NOW }));
+    expect(stage).toContain('<p class="stamp">UPDATED 2026-12-19 12:00 UTC</p>');
+    expect(stage).toContain('<p class="mood">CONTENT</p>');
+    expect(stage).toContain('<svg class="gauge dark" viewBox="0 0 27 7">');
+    expect(stage).toContain('<svg class="gauge light" viewBox="0 0 27 7">');
+    const ids = [...stage.matchAll(/<clipPath id="([^"]+)"/g)].map((match) => match[1]);
+    expect(ids).toEqual(["meter-d0", "meter-d1", "meter-d2", "meter-l0", "meter-l1", "meter-l2"]);
+    for (const id of ids) expect(stage).toContain(`clip-path="url(#${id})"`);
+    expect(stage).not.toContain("@font-face");
+    expect(stage).not.toContain("<html");
+  });
+
+  it.each([
+    ["happy", { mood: 80 }],
+    ["content", {}],
+    ["asleep", { asleepUntil: NOW + 1 }],
+    ["hungry", { hunger: 90 }],
+    ["tired", { energy: 10 }],
+    ["grumpy", { mood: 10 }],
+  ])("draws the %s chick with its hearts", (mood, overrides) => {
+    const stage = renderStage(pet(overrides));
+    expect(stage).toContain(`aria-label="The chick is ${mood}."`);
+    expect(stage).toContain(`<p class="mood">${mood.toUpperCase()}</p>`);
+    expect(stage.match(/class="rise h\d"/g)).toHaveLength(3);
+    expect(stage).toContain(props());
+  });
+});
+
+describe("renderPetPage", () => {
+  it.each(ACTIONS)("offers every action and primes %s", (primed) => {
+    const html = page(primed);
+    for (const action of ACTIONS) expect(html).toContain(`data-action="${action}"`);
+    expect(html.match(/<button [^>]*data-action=/g)).toHaveLength(ACTIONS.length);
+    expect(html.match(/class="primed"/g)).toHaveLength(1);
+    expect(html).toContain(
+      `data-action="${primed}" class="primed" data-ms="${REACTIONS[primed].ms}">${primed}</button>`,
+    );
+  });
+
+  it("times each button and carries the reactions once", () => {
+    const html = page();
+    for (const action of ACTIONS)
+      expect(html).toContain(`data-ms="${REACTIONS[action].ms}">${action}</button>`);
+    expect(html.split(reactionStyle())).toHaveLength(2);
+  });
+
+  it("hands the reactions to the script as JSON", () => {
+    const json = page().match(/<script type="application\/json" id="cues">(.*?)<\/script>/s)?.[1];
+    const cues = JSON.parse(json ?? "");
+    expect(Object.keys(cues).sort()).toEqual([...ACTIONS].sort());
+    expect(cues).toEqual(REACTIONS);
+  });
+
+  it("has one mute button", () => {
+    expect(page().match(/<button [^>]*id="mute"/g)).toHaveLength(1);
+  });
+
+  it("links to the profile and carries both themes", () => {
+    const html = page();
+    expect(html).toContain(`href="${PROFILE}"`);
+    const [dark, light] = html.split("@media (prefers-color-scheme: light){");
+    for (const [css, theme] of [
+      [dark, THEMES.dark],
+      [light, THEMES.light],
+    ] as const)
+      for (const [name, color] of Object.entries(theme))
+        expect(css).toContain(`--${name}:${color}`);
+  });
+
+  it("fills every placeholder and inserts the text as it is", () => {
+    const html = page("feed", "$&$'");
+    expect(html).toContain("base64,$&$')");
+    for (const placeholder of ["/*style*/", "<!--stage-->", "<!--actions-->", "<!--cues-->"])
+      expect(html).not.toContain(placeholder);
+  });
+
+  it("throws on a template without placeholders", () => {
+    expect(() =>
+      renderPetPage({ template: "<html></html>", state: pet(), primed: "feed", font: "" }),
+    ).toThrow("/*style*/");
+  });
+});

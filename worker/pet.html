@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pet</title>
+    <style>
+      /*style*/
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Departure Mono", ui-monospace, monospace;
+        font-synthesis: none;
+      }
+      #pet {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 32px;
+        min-height: 100dvh;
+        max-width: 400px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      #stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      p {
+        margin: 0;
+      }
+      .stamp {
+        color: var(--muted);
+        font-size: 11px;
+        letter-spacing: 1px;
+      }
+      .chick {
+        width: min(72vw, 368px);
+        color: var(--muted);
+      }
+      .mood {
+        font-size: 44px;
+        line-height: 1;
+      }
+      .gauge {
+        width: 108px;
+        height: 28px;
+      }
+      #actions {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        width: 100%;
+      }
+      #actions button {
+        height: 48px;
+        padding: 0;
+        border: 2px solid var(--line);
+        border-radius: 0;
+        background: var(--bg);
+        color: var(--accent);
+        font: inherit;
+        font-size: 16px;
+        cursor: pointer;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .primed {
+          animation: prime 800ms ease-in-out infinite alternate;
+        }
+        @keyframes prime {
+          from {
+            border-color: var(--bg);
+          }
+          to {
+            border-color: var(--accent);
+          }
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #actions .primed {
+          background: var(--accent);
+          color: var(--bg);
+        }
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+      }
+      a,
+      #mute {
+        color: var(--muted);
+        font-size: 16px;
+      }
+      #mute {
+        padding: 0;
+        border: 0;
+        background: none;
+        font-family: inherit;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="pet">
+      <div id="stage"><!--stage--></div>
+      <div id="actions"><!--actions--></div>
+      <footer>
+        <a href="https://github.com/kridijaw">back to profile</a>
+        <button type="button" id="mute">sound on</button>
+      </footer>
+    </main>
+    <!--cues-->
+    <script>
+      const pet = document.getElementById("pet");
+      const stage = document.getElementById("stage");
+      const buttons = [...document.querySelectorAll("[data-action]")];
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const cues = JSON.parse(document.getElementById("cues").textContent);
+      const mute = document.getElementById("mute");
+      const STORAGE_KEY = "pet-muted";
+      let muted = false;
+      let context;
+      let master;
+
+      function setMuted(value) {
+        muted = value;
+        mute.textContent = muted ? "sound off" : "sound on";
+      }
+
+      function play({ at, ms, wave, from, to }) {
+        const start = context.currentTime + at / 1000;
+        const end = start + ms / 1000;
+        const oscillator = context.createOscillator();
+        oscillator.type = wave;
+        oscillator.frequency.setValueAtTime(from, start);
+        if (to) oscillator.frequency.linearRampToValueAtTime(to, end);
+        const envelope = context.createGain();
+        envelope.gain.setValueAtTime(0, start);
+        envelope.gain.linearRampToValueAtTime(1, start + 0.005);
+        envelope.gain.linearRampToValueAtTime(0, end);
+        oscillator.connect(envelope).connect(master);
+        oscillator.start(start);
+        oscillator.stop(end);
+      }
+
+      function playCue(action) {
+        if (muted) return;
+        if (!context) {
+          context = new AudioContext();
+          master = context.createGain();
+          master.gain.value = 0.15;
+          master.connect(context.destination);
+        }
+        if (context.state === "suspended") context.resume();
+        cues[action].tones.forEach(play);
+      }
+
+      async function send(action) {
+        try {
+          const response = await fetch(`/pet/${action}`, {
+            method: "POST",
+            signal: AbortSignal.timeout(10_000),
+          });
+          return response.status === 200 || response.status === 429 ? await response.text() : null;
+        } catch {
+          return null;
+        }
+      }
+
+      async function tap(event) {
+        const tapped = event.currentTarget;
+        for (const button of buttons) {
+          button.classList.remove("primed");
+          button.disabled = true;
+        }
+        const { action, ms } = tapped.dataset;
+        const reaction = `react-${action}`;
+        pet.classList.add(reaction);
+        try {
+          playCue(action);
+        } catch {
+          // Without WebAudio the action still goes through.
+        }
+        const [body] = await Promise.all([
+          send(action),
+          reduced.matches ? null : new Promise((done) => setTimeout(done, Number(ms))),
+        ]);
+        if (body !== null) stage.innerHTML = body;
+        pet.classList.remove(reaction);
+        for (const button of buttons) button.disabled = false;
+        // Disabling dropped the focus, which a keyboard tap (detail 0) still needs.
+        if (event.detail === 0) tapped.focus();
+      }
+
+      for (const button of buttons) button.addEventListener("click", tap);
+
+      try {
+        setMuted(localStorage.getItem(STORAGE_KEY) === "1");
+      } catch {
+        // Blocked storage: start unmuted.
+      }
+      mute.addEventListener("click", () => {
+        setMuted(!muted);
+        try {
+          localStorage.setItem(STORAGE_KEY, muted ? "1" : "0");
+        } catch {
+          // Blocked storage: the choice lasts for this visit.
+        }
+      });
+    </script>
+  </body>
+</html>

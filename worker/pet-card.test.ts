@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { THEMES } from "../scripts/hero.ts";
-import { renderPet, stamp } from "./pet-card.ts";
+import { patOnce, renderPet, stamp } from "./pet-card.ts";
 import { initialState, type PetState } from "./pet-state.ts";
 import { NOW } from "./test-helpers.ts";
 
@@ -13,6 +13,19 @@ describe("stamp", () => {
   it("prints the last update in UTC to the minute", () => {
     expect(stamp(Date.parse("2026-12-19T09:05:59Z"))).toBe("updated 2026-12-19 09:05 UTC");
     expect(stamp(null)).toBe("never updated");
+  });
+});
+
+describe("patOnce", () => {
+  it("plays each motion of the pat once, under the scope", () => {
+    const looped = pet({ mood: 80 }).match(/\{animation:\w+ 60000ms /g);
+    const css = patOnce("#x");
+    expect(css.match(/^#x \.[^{]+\{animation:\w+-once \d+ms [^}]+ \d+ms both\}$/gm)).toHaveLength(
+      looped?.length ?? 0,
+    );
+    expect(css.match(/@keyframes \w+-once\{0%\{/g)).toHaveLength(looped?.length ?? 0);
+    expect(css).toContain("#x .rise.h2{animation:rise2-once 1000ms ease 300ms both}");
+    expect(css).not.toContain("infinite");
   });
 });
 
