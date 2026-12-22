@@ -76,6 +76,15 @@ describe("renderHero", () => {
     );
   });
 
+  it("fades the screenshots under a curtain of the background color, once per slot", () => {
+    expect(dark).toContain('"/>\n<div class="curtain"></div>\n</div>');
+    expect(dark).toContain(".curtain{grid-area:1/1;animation:curtain 5s linear infinite}");
+    expect(reelKeyframes(4, THEMES.dark)).toContain(
+      "@keyframes curtain{0%,100%{background-color:#0d0e12}10%,90%{background-color:#0d0e1200}}",
+    );
+    expect(reelKeyframes(4, THEMES.light)).toContain("10%,90%{background-color:#e9e1c900}");
+  });
+
   it("inlines the font and uses each theme's colors", () => {
     expect(dark).toContain("url(data:font/woff2;base64,Zm9udA==)");
     expect(dark).toContain("background:#0d0e12");
@@ -91,7 +100,7 @@ describe("renderHero", () => {
   it("reflows when narrow and stops animating under reduced motion", () => {
     expect(dark).toContain("@media (max-width:500px)");
     expect(dark).toMatch(
-      /@media \(prefers-reduced-motion:reduce\)\{\n\.slide,\.shot\{animation:none\}/,
+      /@media \(prefers-reduced-motion:reduce\)\{\n\.slide,\.shot,\.curtain\{animation:none\}/,
     );
   });
 

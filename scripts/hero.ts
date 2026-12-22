@@ -36,6 +36,7 @@ export function reelKeyframes(count: number, theme: Theme): string {
     `@keyframes reel{0%{visibility:visible}${gone},100%{visibility:hidden}}`,
     `@keyframes fade-text{0%{color:${theme.bg}}${shown},${leaving}{color:${theme.text}}${gone},100%{color:${theme.bg}}}`,
     `@keyframes pip{0%{border-color:${theme.text};background-color:${theme.text}}${gone},100%{border-color:${theme.line};background-color:${theme.bg}}}`,
+    `@keyframes curtain{0%,100%{background-color:${theme.bg}}${percent(FADE_SECONDS, SLOT_SECONDS)},${percent(SLOT_SECONDS - FADE_SECONDS, SLOT_SECONDS)}{background-color:${theme.bg}00}}`,
   ].join("\n");
 }
 
@@ -61,6 +62,7 @@ function style(theme: Theme, count: number, fontBase64: string): string {
 .slide{grid-area:1/1;font-size:22px;line-height:1.25;visibility:hidden;animation:reel ${cycle} steps(1,end) infinite,fade-text ${cycle} linear infinite}
 .shots{grid-area:1/2/3;display:grid;align-self:end;border:2px solid ${theme.line}}
 .shot{grid-area:1/1;display:block;width:${SHOT_WIDTH}px;height:${SHOT_HEIGHT}px;visibility:hidden;animation:reel ${cycle} steps(1,end) infinite}
+.curtain{grid-area:1/1;animation:curtain ${seconds(SLOT_SECONDS)} linear infinite}
 .pips{grid-row:2;display:flex;gap:8px}
 .pip{width:10px;height:10px;border:2px solid ${theme.line};animation:pip ${cycle} steps(1,end) infinite}
 .foot{display:flex;align-items:baseline;gap:0 16px;margin-top:20px;padding-top:18px;border-top:2px dashed ${theme.line};color:${theme.muted};font-size:12px;white-space:nowrap}
@@ -84,7 +86,7 @@ ${reelKeyframes(count, theme)}
 .repo{order:1;flex:0 0 100%;font-size:26px}
 }
 @media (prefers-reduced-motion:reduce){
-.slide,.shot{animation:none}
+.slide,.shot,.curtain{animation:none}
 .slide:first-child,.shot:first-child{visibility:visible}
 .pips{display:none}
 }`;
@@ -140,6 +142,7 @@ ${slides}
 </div>
 <div class="shots">
 ${images}
+<div class="curtain"></div>
 </div>
 </div>
 ${foot(activity, now)}

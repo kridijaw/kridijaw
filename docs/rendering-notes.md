@@ -6,7 +6,7 @@ How GitHub shows the profile's SVGs, as measured on 2026-12-19.
 
 WebKit paints anything inside a `foreignObject` that gets its own render layer without the SVG's viewBox scale: `position: relative/absolute`, `opacity`, `transform` and their animations, and likely overflow clipping. Slides animated with opacity and `translateY` came out unscaled and shifted, and vanished at 390px.
 
-The hero therefore stacks slides in one grid cell, switches them with `visibility` on a `steps()` timeline, fades with `color` keyframes and marks the current slide with one pip per project, filled by `background-color` and `border-color` keyframes on the same `steps()` timeline. `scripts/hero.test.ts` fails the build if any of the risky properties appear in the hero CSS.
+The hero therefore stacks slides in one grid cell, switches them with `visibility` on a `steps()` timeline, fades the titles with `color` keyframes, fades the screenshots under a curtain and marks the current slide with one pip per project, filled by `background-color` and `border-color` keyframes on the same `steps()` timeline. `scripts/hero.test.ts` fails the build if any of the risky properties appear in the hero CSS.
 
 ## Reel screenshots
 
@@ -21,6 +21,8 @@ The sources in `reel/` are captured by hand, because no project's landing URL gi
 - `bahn`: bahn.kridi.dev with `?from=08000207&to=08011160&months=12&threshold=20`.
 
 On 2026-12-22, from a local Worker, the `<img>` elements with data URIs inside the `foreignObject` painted on all five slides in Chromium and WebKit at 846 and 390, light and dark, and on the first slide under reduced motion when WebKit opened the SVG directly. Not checked on the live profile yet. The hero response is 216 KB, about 182 KB of it screenshots.
+
+The screenshots fade through the background colour: a `.curtain` div sits over them in the same grid cell and animates its `background-color` between the theme background and the same colour at zero alpha, once per slot, so the `visibility` switch happens while it is opaque. On 2026-12-22, from local SVG files, the curtain faded in Chromium and WebKit at 846 and 390, light and dark, and stayed clear under reduced motion when WebKit opened the SVG directly. An `opacity` animation on the images made them vanish in WebKit at 390, and `background-image` keyframes crossfaded in Chromium but cut in WebKit. Not checked on the live profile yet.
 
 A one-bit dithered version in the theme colours (77 KB) was tried first and dropped: the projects were hard to recognise.
 
