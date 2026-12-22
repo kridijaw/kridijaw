@@ -5,17 +5,25 @@
   <img alt="kurnik: a reel of featured projects" src="assets/hero-light.svg">
 </picture>
 
-I build web products and release strange little browser games under the label slopmaster-kurnik.
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/intro-dark.svg"><img alt="I build web products and release strange little browser games under the label slopmaster-kurnik." src="assets/intro-light.svg"></picture>
+<br>
+<a href="https://kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-1-dark.svg"><img alt="kridi.dev" src="assets/link-1-light.svg" width="23.455%"></picture></a><a href="https://slopmaster-kurnik.itch.io"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-2-dark.svg"><img alt="itch.io" src="assets/link-2-light.svg" width="19.546%"></picture></a><a href="mailto:hi@kridi.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-3-dark.svg"><img alt="hi@kridi.dev" src="assets/link-3-light.svg" width="23.455%"></picture></a>
+</p>
 
-[kridi.dev](https://kridi.dev/) · [itch.io](https://slopmaster-kurnik.itch.io) · [hi@kridi.dev](mailto:hi@kridi.dev)
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects-dark.svg"><img alt="Projects" src="assets/projects-light.svg"></picture></h2>
 
-## Projects
-
-- [duoprint.design](https://duoprint.design/): A print-on-demand shop with its own design editor
-- [The Slop Machine](https://slopmaster-kurnik.itch.io/slopmachine): A satirical incremental game about running an AI content farm
-- [Rains or Gains](https://gym.kridi.dev/): Does the weather or a holiday change how full the gym is?
-- [claude-tokens](https://github.com/kridijaw/claude-tokens): Claude Code token usage per repo, kept after the transcripts are gone
-- [train-delay-metrics](https://bahn.kridi.dev/): Delay statistics for any Deutsche Bahn train and station, from open data
+<p>
+<a href="https://duoprint.design/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-1-dark.svg"><img alt="duoprint.design: A print-on-demand shop with its own design editor" src="assets/project-1-light.svg"></picture></a>
+<br>
+<a href="https://slopmaster-kurnik.itch.io/slopmachine"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-2-dark.svg"><img alt="The Slop Machine: A satirical incremental game about running an AI content farm" src="assets/project-2-light.svg"></picture></a>
+<br>
+<a href="https://gym.kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-3-dark.svg"><img alt="Rains or Gains: Does the weather or a holiday change how full the gym is?" src="assets/project-3-light.svg"></picture></a>
+<br>
+<a href="https://github.com/kridijaw/claude-tokens"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-4-dark.svg"><img alt="claude-tokens: Claude Code token usage per repo, kept after the transcripts are gone" src="assets/project-4-light.svg"></picture></a>
+<br>
+<a href="https://bahn.kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-5-dark.svg"><img alt="train-delay-metrics: Delay statistics for any Deutsche Bahn train and station, from open data" src="assets/project-5-light.svg"></picture></a>
+</p>
 
 <p>
 <a href="https://gh.kridi.dev/card/activity">

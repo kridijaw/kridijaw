@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Content } from "./content.ts";
-import { escapeMarkdown, renderReadme } from "./readme.ts";
+import { renderReadme } from "./readme.ts";
 
 const content: Content = {
   name: "kridi",
@@ -30,21 +30,27 @@ describe("renderReadme", () => {
     );
   });
 
-  it("follows with the intro, links and project list as Markdown", () => {
-    expect(readme).toContain("I build \\*things\\*.");
-    expect(readme).toContain(
-      "[kridi.dev](https://kridi.dev/) · [hi@kridi.dev](mailto:hi@kridi.dev)",
-    );
-    expect(readme).toContain("- [One](https://one.example/): First one\n");
-    expect(readme).toContain("- [two\\_tool](https://two.example/): Second\n");
+  it("follows with the intro, links, heading and project list as themed images", () => {
+    expect(readme).toContain(`<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/intro-dark.svg"><img alt="I build *things*." src="assets/intro-light.svg"></picture>
+<br>
+<a href="https://kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-1-dark.svg"><img alt="kridi.dev" src="assets/link-1-light.svg" width="23.455%"></picture></a><a href="mailto:hi@kridi.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-2-dark.svg"><img alt="hi@kridi.dev" src="assets/link-2-light.svg" width="23.455%"></picture></a>
+</p>
+
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects-dark.svg"><img alt="Projects" src="assets/projects-light.svg"></picture></h2>
+
+<p>
+<a href="https://one.example/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-1-dark.svg"><img alt="One: First one" src="assets/project-1-light.svg"></picture></a>
+<br>
+<a href="https://two.example/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-2-dark.svg"><img alt="two_tool: Second" src="assets/project-2-light.svg"></picture></a>
+</p>
+`);
     expect(readme).not.toContain("pitch");
   });
 
   it("ends with the activity card, then the pet with a row of action buttons", () => {
-    const tail = readme.slice(readme.indexOf("- [two\\_tool]"));
-    expect(tail).toBe(`- [two\\_tool](https://two.example/): Second
-
-<p>
+    const tail = readme.slice(readme.indexOf('<p>\n<a href="https://gh.kridi.dev/card/activity">'));
+    expect(tail).toBe(`<p>
 <a href="https://gh.kridi.dev/card/activity">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://gh.kridi.dev/card/activity.svg">
@@ -62,13 +68,5 @@ describe("renderReadme", () => {
 <a href="https://gh.kridi.dev/pet/feed"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-feed-dark.svg"><img alt="feed" src="assets/pet-feed-light.svg" width="24.645%"></picture></a><a href="https://gh.kridi.dev/pet/pat"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-pat-dark.svg"><img alt="pat" src="assets/pet-pat-light.svg" width="25.355%"></picture></a><a href="https://gh.kridi.dev/pet/coffee"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-coffee-dark.svg"><img alt="coffee" src="assets/pet-coffee-light.svg" width="25.355%"></picture></a><a href="https://gh.kridi.dev/pet/sleep"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-sleep-dark.svg"><img alt="sleep" src="assets/pet-sleep-light.svg" width="24.645%"></picture></a>
 </p>
 `);
-  });
-});
-
-describe("escapeMarkdown", () => {
-  it("escapes characters Markdown would interpret", () => {
-    expect(escapeMarkdown("a_b *c* [d] <e> `f` #g |h")).toBe(
-      "a\\_b \\*c\\* \\[d\\] \\<e\\> \\`f\\` \\#g \\|h",
-    );
   });
 });

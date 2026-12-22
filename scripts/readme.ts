@@ -1,17 +1,15 @@
 import { ACTIONS } from "../worker/pet-state.ts";
 import { buttonPath, buttonPercent } from "./buttons.ts";
 import { type Content, escapeXml } from "./content.ts";
+import { HEADING, linkPercent, projectAlt, textPath } from "./text.ts";
 
 export const HERO_DARK = "assets/hero-dark.svg";
 export const HERO_LIGHT = "assets/hero-light.svg";
 const WORKER_URL = "https://gh.kridi.dev";
 
-export function escapeMarkdown(value: string): string {
-  return value.replace(/[\\`*_[\]<>#|]/g, "\\$&");
-}
-
-function link(label: string, url: string): string {
-  return `[${escapeMarkdown(label)}](${url})`;
+// One line with no whitespace, so images in a row sit flush.
+function textImage(name: string, alt: string, width = ""): string {
+  return `<picture><source media="(prefers-color-scheme: dark)" srcset="${textPath(name, "dark")}"><img alt="${escapeXml(alt)}" src="${textPath(name, "light")}"${width}></picture>`;
 }
 
 export function heroPicture(content: Content): string {
@@ -30,9 +28,15 @@ function themed(alt: string, url: string): string {
 }
 
 export function renderReadme(content: Content): string {
-  const links = content.links.map((item) => link(item.label, item.url)).join(" · ");
+  const links = content.links
+    .map(
+      (item, i) =>
+        `<a href="${escapeXml(item.url)}">${textImage(`link-${i + 1}`, item.label, ` width="${linkPercent(content.links, i)}"`)}</a>`,
+    )
+    .join("");
   const projects = content.projects.map(
-    (project) => `- ${link(project.title, project.url)}: ${escapeMarkdown(project.blurb)}`,
+    (project, i) =>
+      `<a href="${escapeXml(project.url)}">${textImage(`project-${i + 1}`, projectAlt(project))}</a>`,
   );
   // One line with no whitespace, so the buttons sit flush and fill the row exactly.
   const petButtons = ACTIONS.map(
@@ -43,13 +47,17 @@ export function renderReadme(content: Content): string {
 
 ${heroPicture(content)}
 
-${escapeMarkdown(content.intro)}
-
+<p>
+${textImage("intro", content.intro)}
+<br>
 ${links}
+</p>
 
-## Projects
+<h2>${textImage("projects", HEADING)}</h2>
 
-${projects.join("\n")}
+<p>
+${projects.join("\n<br>\n")}
+</p>
 
 <p>
 <a href="${WORKER_URL}/card/activity">
