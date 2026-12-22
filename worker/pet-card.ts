@@ -77,6 +77,47 @@ const BREATH =
 
 const IDLE = `.eye{animation:blink 6400ms ease-in-out infinite}\n@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}\n${BREATH}`;
 
+// A squash on every beat and a lean to the other side on each, with a note leaving every other beat.
+const BEAT = 1000;
+const NOTE_STILL = ".n0{opacity:1;transform:translate(6px,-14px) rotate(6deg)}";
+const MUSIC = `.breath{animation:beat ${BEAT}ms ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.965)}}
+.lean{animation:sway ${BEAT}ms ease-in-out -${BEAT / 2}ms infinite alternate}
+@keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+.note{animation:note ${BEAT * 4}ms linear infinite}
+.n1{animation-delay:-${BEAT * 2}ms}
+@keyframes note{0%{transform:translate(0,0) scale(.3) rotate(0deg);opacity:0}10%{transform:translate(2px,-5px) scale(1) rotate(-8deg);opacity:1}45%{transform:translate(8px,-20px) scale(1) rotate(8deg);opacity:1}70%,100%{transform:translate(12px,-32px) scale(.85) rotate(-6deg);opacity:0}}`;
+
+// One Z after another on each out-breath, the nearest first.
+const ZS = [0, 1, 2]
+  .map((i) => {
+    const out = 22 + i * 4;
+    const back = 50 + i * 12;
+    return `.z${i}{animation:z${i} 4s ease-in-out infinite}\n@keyframes z${i}{0%,${out}%,${back + 10}%,100%{transform:translate(0,0) scale(1);opacity:1}${out + 15}%{transform:translate(3px,-5px) scale(1);opacity:0}${back}%{transform:translate(-3px,4px) scale(.5);opacity:0}}`;
+  })
+  .join("\n");
+
+const THROB =
+  ".vein{animation:throb 2400ms ease-in-out infinite}\n@keyframes throb{0%,36%,100%{transform:scale(1)}9%{transform:scale(1.3)}18%{transform:scale(1.05)}27%{transform:scale(1.22)}}";
+
+// The glance goes straight down, at the feed button under the chick.
+const GLANCE = [
+  [".look", "look", "translateY(0)", "translateY(3px)"],
+  [".hop", "dip", "scale(1,1)", "scale(1.03,.95)"],
+]
+  .map(
+    ([selector, name, rest, down]) =>
+      `${selector}{animation:${name} 6400ms ease-in-out infinite}\n@keyframes ${name}{0%,38%,68%,100%{transform:${rest}}44%,62%{transform:${down}}}`,
+  )
+  .join("\n");
+
+const DRIP =
+  ".drool{animation:drip 3200ms ease-in infinite}\n@keyframes drip{0%{transform:translateY(0) scale(1,1);opacity:1}45%{transform:translateY(0) scale(.9,1.35);opacity:1}64%{transform:translateY(18px) scale(.8,1.1);opacity:1}70%{transform:translateY(24px) scale(.8,1.1);opacity:0}72%{transform:translateY(0) scale(0,0);opacity:0;animation-timing-function:ease-out}100%{transform:translateY(0) scale(1,1);opacity:1}}";
+
+// The jerk back ends just before the blink.
+const NOD =
+  ".lean{animation:nod 6400ms ease-in-out infinite}\n@keyframes nod{0%,90%,100%{transform:rotate(0deg) translateY(0)}30%{transform:rotate(0deg) translateY(0);animation-timing-function:cubic-bezier(.5,0,.9,.6)}80%{transform:rotate(-6deg) translateY(1px);animation-timing-function:cubic-bezier(.2,.8,.3,1)}84%{transform:rotate(2deg) translateY(-1.5px)}}";
+
 const PAT: Motion[] = [
   {
     selector: ".hop",
@@ -213,28 +254,35 @@ function heartsAt(ms: number): string {
 }
 
 const FLAT = "transform:scale(1.06,.92)";
-const PATTED = `${pat(60000)}\n${BREATH}`;
+const PATTED = `${pat(60000)}\n${MUSIC}`;
 
 type Pose = { still: string; motion: string; hearts: boolean };
 
 const POSES: Record<Mood, Pose> = {
   happy: { still: heartsAt(250), motion: PATTED, hearts: true },
-  content: { still: "", motion: PATTED, hearts: true },
+  content: { still: NOTE_STILL, motion: PATTED, hearts: true },
   asleep: {
     still: `.hop{${FLAT}}`,
-    motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{${FLAT}}to{transform:scale(1.04,.95)}}`,
+    motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{${FLAT}}to{transform:scale(1.04,.95)}}\n${ZS}`,
     hearts: false,
   },
-  hungry: { still: "", motion: IDLE, hearts: false },
-  tired: { still: ".hop{transform:scale(1.02,.97)}", motion: IDLE, hearts: false },
-  grumpy: { still: "", motion: IDLE, hearts: false },
+  hungry: { still: "", motion: `${IDLE}\n${GLANCE}\n${DRIP}`, hearts: false },
+  // The nod pivots near the left foot, so the body does not sink over it.
+  tired: {
+    still: ".hop{transform:scale(1.02,.97)}.lean{transform-origin:78px 124px}",
+    motion: `${IDLE}\n${NOD}`,
+    hearts: false,
+  },
+  grumpy: { still: "", motion: `${IDLE}\n${THROB}`, hearts: false },
 };
 
 const BASE = `.hop,.breath{transform-origin:92px 134px}
 .wing.l{transform-origin:50px 91px}
 .wing.r{transform-origin:134px 91px}
-.eye,.blush,.beak{transform-box:fill-box;transform-origin:center}
-.rise{opacity:0}
+.lean{transform-origin:92px 124px}
+.eye,.blush,.beak,.vein,.z,.note{transform-box:fill-box;transform-origin:center}
+.drool{transform-box:fill-box;transform-origin:50% 0}
+.rise,.note{opacity:0}
 ${HEARTS.map(({ cy }, i) => `.rise.h${i}{transform-origin:${num(HEARTS_X)}px ${num(cy)}px}`).join("")}`;
 
 function style(pose: Pose): string {

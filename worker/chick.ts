@@ -35,12 +35,13 @@ function piped(d: string, color: string, width: number): string {
 type Glint = [dx: number, dy: number, r: number];
 
 function eyes(cy: number, rx: number, ry: number, glints: Glint[]): string {
-  return EYES.map((cx) => {
+  const pair = EYES.map((cx) => {
     const dots = glints.map(
       ([dx, dy, r]) => `<circle cx="${cx + dx}" cy="${cy + dy}" r="${r}" fill="${INK.glint}"/>`,
     );
     return `<g class="eye"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${INK.eye}"/>${dots.join("")}</g>`;
   }).join("");
+  return `<g class="look">${pair}</g>`;
 }
 
 function lidded(): string {
@@ -85,6 +86,19 @@ type Look = {
   body?: string;
 };
 
+// Two eighth notes leaving the right earcup.
+function notes(muted: string): string {
+  return [
+    [149, 44, 1.3],
+    [155, 48, 1],
+  ]
+    .map(
+      ([x, y, scale], i) =>
+        `<g class="note n${i}"><g transform="translate(${x} ${y}) scale(${scale})" stroke="${muted}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="3.4" cy="11" rx="2.6" ry="1.9" fill="${muted}" transform="rotate(-20 3.4 11)"/><path fill="none" d="M6 10.4V1.4Q6.8 4.2 10.2 5.6"/></g></g>`,
+    )
+    .join("");
+}
+
 const WING = wing(45, 102, 24);
 const FEET = feet(15);
 
@@ -98,6 +112,7 @@ const LOOKS: Record<Mood, Look> = {
       ]) +
       blush(0.7) +
       beak("M85 81Q92 77 99 81Q92 93 85 81Z"),
+    marks: notes,
   },
   happy: {
     wing: wing(33, 90, -42),
@@ -110,6 +125,7 @@ const LOOKS: Record<Mood, Look> = {
         "M84 80Q92 76 100 80Q99 93 92 93Q85 93 84 80Z",
         `<path fill="${INK.mouth}" d="M87.5 83Q92 81.5 96.5 83Q96 90 92 90Q88 90 87.5 83Z"/>`,
       ),
+    marks: notes,
   },
   hungry: {
     strand: "M92 26C91 17 98 11 106 15",
@@ -124,7 +140,7 @@ const LOOKS: Record<Mood, Look> = {
         "M83 81Q92 76 101 81Q100 98 92 98Q84 98 83 81Z",
         `<path fill="${INK.mouth}" d="M86.5 84Q92 82 97.5 84Q97 94.5 92 94.5Q87 94.5 86.5 84Z"/><ellipse cx="92" cy="92.6" rx="3" ry="1.7" fill="${INK.tongue}"/>`,
       ) +
-      `<path fill="${INK.drool}" stroke="${LINE}" stroke-width="1.2" stroke-linejoin="round" d="M102 92Q106 99 102 101.5Q98 99 102 92Z"/>`,
+      `<path class="drool" fill="${INK.drool}" stroke="${LINE}" stroke-width="1.2" stroke-linejoin="round" d="M102 92Q106 99 102 101.5Q98 99 102 92Z"/>`,
   },
   tired: {
     wing: wing(47, 110, 4),
@@ -150,11 +166,11 @@ const LOOKS: Record<Mood, Look> = {
       beak("M85 86Q92 78 99 86Q92 89 85 86Z") +
       stroke("M50 94Q44 101 50 108M134 94Q140 101 134 108", LINE, 2.2),
     marks: () =>
-      stroke(
+      `<g class="vein">${stroke(
         "M148 24Q152 28 148 32M160 24Q156 28 160 32M150 22Q154 26 158 22M150 34Q154 30 158 34",
         INK.anger,
         2.2,
-      ),
+      )}</g>`,
   },
   asleep: {
     wing: wing(47, 106, 10),
@@ -172,8 +188,8 @@ const LOOKS: Record<Mood, Look> = {
         ["M171 9.5h5.5l-5.5 5.5h5.5", 1.6],
       ]
         .map(
-          ([d, width]) =>
-            `<path fill="none" stroke="${muted}" stroke-width="${width}" stroke-linejoin="round" d="${d}"/>`,
+          ([d, width], i) =>
+            `<path class="z z${i}" fill="none" stroke="${muted}" stroke-width="${width}" stroke-linejoin="round" d="${d}"/>`,
         )
         .join(""),
   },
@@ -204,12 +220,14 @@ export function chick(mood: Mood, muted: string): string {
   return `<g class="hop">
 <g class="breath">
 ${look.feet ?? FEET}
+<g class="lean">
 <g${look.body ? ` transform="${look.body}"` : ""}>
 ${body(look.wing ?? WING)}
 ${BOWL}
 ${piped(look.strand, INK.hair, 3.4)}
 ${HEADPHONES}
 ${look.face}
+</g>
 </g>
 </g>
 </g>${look.marks ? `\n${look.marks(muted)}` : ""}`;

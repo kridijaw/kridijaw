@@ -63,9 +63,44 @@ describe("renderPet", () => {
       "@keyframes squint{0%,5.435%{transform:scaleY(1)}5.755%{transform:scaleY(.1)}6.289%{transform:scaleY(1)}16.306%{",
     );
     expect(svg.match(/\{transform:scaleY\(\.1\)\}/g)).toHaveLength(9);
-    expect(svg).toContain(".breath{animation:breath 3400ms ease-in-out infinite alternate}");
-    expect(pet()).toContain(".breath{animation:breath");
+    expect(pet({ mood: 10 })).toContain(
+      ".breath{animation:breath 3400ms ease-in-out infinite alternate}",
+    );
     expect(pet({ asleepUntil: NOW + 1 })).not.toContain(".breath{animation");
+  });
+
+  it("bobs to the beat with notes leaving the earcup when happy or content", () => {
+    for (const svg of [pet(), pet({ mood: 80 })]) {
+      expect(svg).toContain(".breath{animation:beat 1000ms ease-in-out infinite}");
+      expect(svg).toContain(".lean{animation:sway 1000ms ease-in-out -500ms infinite alternate}");
+      expect(svg).toContain(
+        ".note{animation:note 4000ms linear infinite}\n.n1{animation-delay:-2000ms}",
+      );
+      expect(svg.match(/class="note n\d"/g)).toHaveLength(2);
+    }
+    expect(pet()).toContain(".n0{opacity:1;transform:");
+    expect(pet({ mood: 80 })).not.toContain(".n0{opacity:1");
+    expect(pet({ hunger: 90 })).not.toContain('class="note');
+  });
+
+  it("moves each other mood's own tell", () => {
+    const asleep = pet({ asleepUntil: NOW + 1 });
+    expect(asleep.match(/class="z z\d"/g)).toHaveLength(3);
+    expect(asleep).toContain(".z0{animation:z0 4s ease-in-out infinite}");
+    expect(asleep).toContain("@keyframes z2{0%,30%,84%,100%{");
+    const grumpy = pet({ mood: 10 });
+    expect(grumpy).toContain('<g class="vein">');
+    expect(grumpy).toContain(".vein{animation:throb 2400ms ease-in-out infinite}");
+    const hungry = pet({ hunger: 90 });
+    expect(hungry).toContain('<g class="look">');
+    expect(hungry).toContain(".look{animation:look 6400ms ease-in-out infinite}");
+    expect(hungry).toContain(".hop{animation:dip 6400ms ease-in-out infinite}");
+    expect(hungry).toContain('<path class="drool"');
+    expect(hungry).toContain(".drool{animation:drip 3200ms ease-in infinite}");
+    const tired = pet({ energy: 10 });
+    expect(tired).toContain(".lean{animation:nod 6400ms ease-in-out infinite}");
+    expect(tired).toContain(".lean{transform-origin:78px 124px}");
+    expect(grumpy).not.toMatch(/animation:(look|dip|drip|nod|z0)/);
   });
 
   it("keeps every animation behind the reduced-motion query", () => {
