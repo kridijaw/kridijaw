@@ -42,7 +42,7 @@ describe("renderPet", () => {
     expect(svg).toContain(
       ".narrow{display:inline}.meters{transform:translate(686px,118px) scale(1.5)}}",
     );
-    expect(pet({}, THEMES.light)).toContain(".slot{fill:#4f4a3f;opacity:.25}");
+    expect(pet({}, THEMES.light)).toContain(".slot,.shadow{fill:#4f4a3f;opacity:0.25}");
   });
 
   it("draws the chick in vector and plays the pat at the end of each loop", () => {
@@ -155,6 +155,23 @@ describe("renderPet", () => {
     const asleep = pet({ asleepUntil: NOW + 1 });
     expect(asleep).not.toContain("V128");
     expect(asleep).toContain('<g transform="translate(0 10)">');
+  });
+
+  it("grounds the chick on a shadow that follows the hop", () => {
+    const happy = pet({ mood: 80 });
+    expect(happy).toContain(
+      '<ellipse class="shadow" cx="92" cy="133" rx="36" ry="5"/>\n<g class="hop">',
+    );
+    expect(happy).toContain(".shadow{animation:cast 60000ms ease infinite}");
+    expect(happy).toContain("@keyframes cast{0%,97.833%{transform:scale(1,1);opacity:0.25;");
+    expect(happy).toContain("{transform:scale(0.733,0.8);opacity:0.145;");
+    expect(pet({ energy: 10 })).toContain('class="shadow" cx="88" cy="133" rx="42"');
+    expect(pet({ asleepUntil: NOW + 1 })).toContain('class="shadow" cx="92" cy="133" rx="50"');
+    expect(pet({ hunger: 90 })).not.toContain("animation:cast");
+  });
+
+  it("shades the underside of the body", () => {
+    expect(pet()).toContain('<path fill="#eeb53a" d="M49.55 100A48 45 0 0 0 134.45 100Q92 128');
   });
 
   it("uses the light theme's ink on paper", () => {

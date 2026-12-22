@@ -40,6 +40,9 @@ type Motion = {
   idle?: Key[];
 };
 type RiseKey = [at: number, y: number, scale: number, opacity: number, ease?: string];
+type HopKey = [at: number, y: number, sx: number, sy: number, deg: number, ease?: string];
+
+const FAINT = 0.25;
 
 function num(value: number): string {
   return String(Math.round(value * 1000) / 1000);
@@ -49,8 +52,25 @@ function px(value: number): string {
   return `${num(value * UNIT)}px`;
 }
 
-function hop(y: number, sx: number, sy: number, deg: number): string {
+const HOP: HopKey[] = [
+  [0, 0, 1, 1, 0, "cubic-bezier(0.7,0,0.9,0.4)"],
+  [10, 0, 1.11, 0.88, 0, "cubic-bezier(0.15,0.8,0.4,1)"],
+  [30, -4.4, 0.94, 1.08, -5, "cubic-bezier(0.5,0,0.9,0.45)"],
+  [46, 0, 1.08, 0.92, 0, "cubic-bezier(0.15,0.8,0.4,1)"],
+  [62, -2.4, 0.97, 1.04, 5, "cubic-bezier(0.5,0,0.9,0.45)"],
+  [78, 0, 1.05, 0.95, 0, "cubic-bezier(0.2,0.75,0.4,1)"],
+  [100, 0, 1, 1, 0],
+];
+const HOP_PEAK = 4.4;
+
+function hop([, y, sx, sy, deg]: HopKey): string {
   return `transform:translateY(${px(y)}) scale(${sx},${sy}) rotate(${deg}deg)`;
+}
+
+// The shadow keeps the body's width on the ground, then shrinks and fades as the chick lifts off.
+function cast([, y, sx]: HopKey): string {
+  const lift = -y / HOP_PEAK;
+  return `transform:scale(${num(sx * (1 - 0.22 * lift))},${num(1 - 0.2 * lift)});opacity:${num(FAINT * (1 - 0.42 * lift))}`;
 }
 
 function rise([, y, scale, opacity]: RiseKey): string {
@@ -124,15 +144,14 @@ const PAT: Motion[] = [
     name: "hop",
     ms: 900,
     ease: "ease",
-    keys: [
-      [0, hop(0, 1, 1, 0), "cubic-bezier(0.7,0,0.9,0.4)"],
-      [10, hop(0, 1.11, 0.88, 0), "cubic-bezier(0.15,0.8,0.4,1)"],
-      [30, hop(-4.4, 0.94, 1.08, -5), "cubic-bezier(0.5,0,0.9,0.45)"],
-      [46, hop(0, 1.08, 0.92, 0), "cubic-bezier(0.15,0.8,0.4,1)"],
-      [62, hop(-2.4, 0.97, 1.04, 5), "cubic-bezier(0.5,0,0.9,0.45)"],
-      [78, hop(0, 1.05, 0.95, 0), "cubic-bezier(0.2,0.75,0.4,1)"],
-      [100, hop(0, 1, 1, 0)],
-    ],
+    keys: HOP.map((key): Key => [key[0], hop(key), key[5]]),
+  },
+  {
+    selector: ".shadow",
+    name: "cast",
+    ms: 900,
+    ease: "ease",
+    keys: HOP.map((key): Key => [key[0], cast(key), key[5]]),
   },
   {
     selector: ".eye",
@@ -280,7 +299,7 @@ const BASE = `.hop,.breath{transform-origin:92px 134px}
 .wing.l{transform-origin:50px 91px}
 .wing.r{transform-origin:134px 91px}
 .lean{transform-origin:92px 124px}
-.eye,.blush,.beak,.vein,.z,.note{transform-box:fill-box;transform-origin:center}
+.eye,.blush,.beak,.vein,.z,.note,.shadow{transform-box:fill-box;transform-origin:center}
 .drool{transform-box:fill-box;transform-origin:50% 0}
 .rise,.note{opacity:0}
 ${HEARTS.map(({ cy }, i) => `.rise.h${i}{transform-origin:${num(HEARTS_X)}px ${num(cy)}px}`).join("")}`;
@@ -379,7 +398,7 @@ export function renderPet({ state, theme, font }: PetCardOptions): string {
 text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 .meta{letter-spacing:1px}
 .narrow{display:none}
-.slot{fill:${theme.muted};opacity:.25}
+.slot,.shadow{fill:${theme.muted};opacity:${FAINT}}
 ${place(WIDE)}
 @media (max-width:500px){.wide{display:none}.narrow{display:inline}${place(NARROW)}}
 ${style(pose)}

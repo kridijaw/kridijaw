@@ -6,6 +6,7 @@ export const CHICK_H = 136;
 export const LINE = "#4a2f0b";
 const INK = {
   yolk: "#ffd75e",
+  shade: "#eeb53a",
   hair: "#d8632a",
   shine: "#f0935c",
   eye: "#1a1208",
@@ -76,6 +77,8 @@ function feet(spread: number): string {
   return piped(d, INK.beak, 3);
 }
 
+type Shadow = [cx: number, rx: number];
+
 type Look = {
   strand: string;
   face: string;
@@ -84,6 +87,7 @@ type Look = {
   feet?: string;
   // Moves everything above the feet.
   body?: string;
+  shadow?: Shadow;
 };
 
 // Two eighth notes leaving the right earcup.
@@ -101,6 +105,7 @@ function notes(muted: string): string {
 
 const WING = wing(45, 102, 24);
 const FEET = feet(15);
+const SHADOW: Shadow = [92, 36];
 
 const LOOKS: Record<Mood, Look> = {
   content: {
@@ -146,6 +151,7 @@ const LOOKS: Record<Mood, Look> = {
     wing: wing(47, 110, 4),
     feet: feet(19),
     body: "translate(92 125) rotate(-8) scale(1.06 .9) translate(-92 -124)",
+    shadow: [88, 42],
     strand: "M92 26C91 17 99 12 107 17C110 20 110 24 107 27",
     face:
       lidded() +
@@ -157,6 +163,7 @@ const LOOKS: Record<Mood, Look> = {
     wing: `<path d="M54 86C42 88 31 96 32 102C33 108 44 112 58 110Z"/>`,
     feet: feet(21),
     body: "translate(92 124) scale(1.05 1.03) translate(-92 -124)",
+    shadow: [92, 42],
     strand: "M92 26L87 17L96 14L91 5",
     face:
       eyes(73.5, 5.4, 6.4, [[1.6, -0.5, 1.5]]) +
@@ -176,6 +183,7 @@ const LOOKS: Record<Mood, Look> = {
     wing: wing(47, 106, 10),
     feet: "",
     body: "translate(0 10)",
+    shadow: [92, 50],
     strand: "M92 26C92 19 100 17 106 23",
     face:
       stroke("M69 72Q75 78 81 72M103 72Q109 78 115 72", INK.eye, 3) +
@@ -205,7 +213,8 @@ ${shapes}
 </g>
 <g fill="${INK.yolk}">
 ${shapes}
-</g>`;
+</g>
+<path fill="${INK.shade}" d="M49.55 100A48 45 0 0 0 134.45 100Q92 128 49.55 100Z"/>`;
 }
 
 const BOWL = `<path fill="${INK.hair}" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round" d="M40 63C38 38 62 24 92 24C122 24 146 38 144 63C128 54 56 54 40 63Z"/>
@@ -217,7 +226,9 @@ const HEADPHONES = `${piped("M46 72C46 39.5 68 28 92 28C116 28 138 39.5 138 72",
 
 export function chick(mood: Mood, muted: string): string {
   const look = LOOKS[mood];
-  return `<g class="hop">
+  const [cx, rx] = look.shadow ?? SHADOW;
+  return `<ellipse class="shadow" cx="${cx}" cy="133" rx="${rx}" ry="5"/>
+<g class="hop">
 <g class="breath">
 ${look.feet ?? FEET}
 <g class="lean">
