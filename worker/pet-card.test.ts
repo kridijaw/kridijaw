@@ -85,6 +85,23 @@ describe("renderPet", () => {
     expect(pet({ energy: 10 })).toContain(".hop{transform:scale(1.02,.97)}");
   });
 
+  it("poses the body for each mood", () => {
+    const feet = "M77 120V128";
+    const wings = 'rx="8" ry="12" transform="rotate(24 45 102)"';
+    expect(pet()).toContain(feet);
+    expect(pet()).toContain(wings);
+    const happy = pet({ mood: 80 });
+    expect(happy).toContain('transform="rotate(-42 33 90)"');
+    expect(happy).not.toContain(wings);
+    expect(pet({ energy: 10 })).toContain("rotate(-3) scale(1.05 .93)");
+    const grumpy = pet({ mood: 10 });
+    expect(grumpy).toContain("M71 120V128");
+    expect(grumpy).not.toContain(wings);
+    const asleep = pet({ asleepUntil: NOW + 1 });
+    expect(asleep).not.toContain("V128");
+    expect(asleep).toContain('<g transform="translate(0 10)">');
+  });
+
   it("uses the light theme's ink on paper", () => {
     const svg = pet({}, THEMES.light);
     expect(svg).toContain('fill="#e9e1c9"');

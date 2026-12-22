@@ -63,7 +63,30 @@ function beak(d: string, inside = ""): string {
   return `<g class="beak"><path fill="${INK.beak}" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round" d="${d}"/>${inside}</g>`;
 }
 
-type Look = { strand: string; face: string; marks?: (muted: string) => string };
+// The left wing; the right one mirrors it.
+function wing(cx: number, cy: number, deg: number): string {
+  return `<ellipse cx="${cx}" cy="${cy}" rx="8" ry="12" transform="rotate(${deg} ${cx} ${cy})"/>`;
+}
+
+function feet(spread: number): string {
+  const d = [92 - spread, 92 + spread]
+    .map((x) => `M${x} 120V128M${x} 128L${x - 7} 132M${x} 128V133M${x} 128L${x + 7} 132`)
+    .join("");
+  return piped(d, INK.beak, 3);
+}
+
+type Look = {
+  strand: string;
+  face: string;
+  marks?: (muted: string) => string;
+  wing?: string;
+  feet?: string;
+  // Moves everything above the feet.
+  body?: string;
+};
+
+const WING = wing(45, 102, 24);
+const FEET = feet(15);
 
 const LOOKS: Record<Mood, Look> = {
   content: {
@@ -77,6 +100,8 @@ const LOOKS: Record<Mood, Look> = {
       beak("M85 81Q92 77 99 81Q92 93 85 81Z"),
   },
   happy: {
+    wing: wing(33, 90, -42),
+    body: "translate(0 -2)",
     strand: "M92 26C88 15 93 4 103 4",
     face:
       stroke("M69 75Q75 65 81 75M103 75Q109 65 115 75", INK.eye, 3) +
@@ -102,6 +127,8 @@ const LOOKS: Record<Mood, Look> = {
       `<path fill="${INK.drool}" stroke="${LINE}" stroke-width="1.2" stroke-linejoin="round" d="M102 92Q106 99 102 101.5Q98 99 102 92Z"/>`,
   },
   tired: {
+    wing: wing(47, 110, 4),
+    body: "translate(92 129) rotate(-3) scale(1.05 .93) translate(-92 -124)",
     strand: "M92 26C91 17 99 12 107 17C110 20 110 24 107 27",
     face:
       lidded() +
@@ -110,13 +137,17 @@ const LOOKS: Record<Mood, Look> = {
       beak("M86 83Q92 80 98 83Q92 91 86 83Z"),
   },
   grumpy: {
+    wing: `<path d="M54 86C42 88 31 96 32 102C33 108 44 112 58 110Z"/>`,
+    feet: feet(21),
+    body: "translate(92 124) scale(1.05 1.03) translate(-92 -124)",
     strand: "M92 26L87 17L96 14L91 5",
     face:
       eyes(73.5, 5.4, 6.4, [[1.6, -0.5, 1.5]]) +
       `<path fill="${INK.yolk}" d="M67 63L83 70V62L67 60ZM117 63L101 70V62L117 60Z"/>` +
       stroke("M67 63L83 70M117 63L101 70", LINE, 3) +
       blush(0.85, INK.flush) +
-      beak("M85 86Q92 78 99 86Q92 89 85 86Z"),
+      beak("M85 86Q92 78 99 86Q92 89 85 86Z") +
+      stroke("M50 94Q44 101 50 108M134 94Q140 101 134 108", LINE, 2.2),
     marks: () =>
       stroke(
         "M148 24Q152 28 148 32M160 24Q156 28 160 32M150 22Q154 26 158 22M150 34Q154 30 158 34",
@@ -125,6 +156,9 @@ const LOOKS: Record<Mood, Look> = {
       ),
   },
   asleep: {
+    wing: wing(47, 106, 10),
+    feet: "",
+    body: "translate(0 10)",
     strand: "M92 26C92 19 100 17 106 23",
     face:
       stroke("M69 72Q75 78 81 72M103 72Q109 78 115 72", INK.eye, 3) +
@@ -144,22 +178,18 @@ const LOOKS: Record<Mood, Look> = {
   },
 };
 
-const FEET = piped(
-  "M77 120V128M77 128L70 132M77 128V133M77 128L84 132M107 120V128M107 128L100 132M107 128V133M107 128L114 132",
-  INK.beak,
-  3,
-);
-
 // Drawn twice, outline then fill, so the wings and the body share one outline.
-const SHAPES = `<g class="wing l"><ellipse cx="45" cy="102" rx="8" ry="12" transform="rotate(24 45 102)"/></g>
-<g class="wing r"><ellipse cx="139" cy="102" rx="8" ry="12" transform="rotate(-24 139 102)"/></g>
+function body(shape: string): string {
+  const shapes = `<g class="wing l">${shape}</g>
+<g class="wing r"><g transform="matrix(-1 0 0 1 184 0)">${shape}</g></g>
 <ellipse cx="92" cy="79" rx="48" ry="45"/>`;
-const BODY = `<g fill="${LINE}" stroke="${LINE}" stroke-width="5">
-${SHAPES}
+  return `<g fill="${LINE}" stroke="${LINE}" stroke-width="5">
+${shapes}
 </g>
 <g fill="${INK.yolk}">
-${SHAPES}
+${shapes}
 </g>`;
+}
 
 const BOWL = `<path fill="${INK.hair}" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round" d="M40 63C38 38 62 24 92 24C122 24 146 38 144 63C128 54 56 54 40 63Z"/>
 ${stroke("M58 44C64 36 74 32 84 31", INK.shine, 1.5)}`;
@@ -172,12 +202,14 @@ export function chick(mood: Mood, muted: string): string {
   const look = LOOKS[mood];
   return `<g class="hop">
 <g class="breath">
-${FEET}
-${BODY}
+${look.feet ?? FEET}
+<g${look.body ? ` transform="${look.body}"` : ""}>
+${body(look.wing ?? WING)}
 ${BOWL}
 ${piped(look.strand, INK.hair, 3.4)}
 ${HEADPHONES}
 ${look.face}
+</g>
 </g>
 </g>${look.marks ? `\n${look.marks(muted)}` : ""}`;
 }
