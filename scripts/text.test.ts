@@ -81,8 +81,8 @@ describe("links", () => {
 
 describe("renderProject", () => {
   const projects = [
-    { title: "Two & Co", blurb: "Second", pitch: "p", url: "https://two.example/" },
-    { title: "train", blurb: "x".repeat(73), pitch: "p", url: "https://t.example/" },
+    { title: "Two & Co", blurb: "Second", shot: "two", url: "https://two.example/" },
+    { title: "train", blurb: "x".repeat(73), shot: "train", url: "https://t.example/" },
   ];
   const short = renderProject(projects, 0, THEMES.dark, FONT);
   const full = renderProject(projects, 1, THEMES.dark, FONT);

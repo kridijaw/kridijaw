@@ -1,6 +1,7 @@
 export type Link = { label: string; url: string };
-export type Project = { title: string; blurb: string; pitch: string; url: string };
+export type Project = { title: string; blurb: string; shot: string; url: string };
 export type Content = { name: string; intro: string; links: Link[]; projects: Project[] };
+export type Shots = { light: string[]; dark: string[] };
 
 function fail(path: string, expected: string): never {
   throw new Error(`content.json: ${path} must be ${expected}`);
@@ -14,6 +15,12 @@ function text(value: unknown, path: string): string {
 function url(value: unknown, path: string): string {
   const raw = text(value, path);
   if (!/^(https:\/\/|mailto:)/.test(raw)) fail(path, "an https: or mailto: URL");
+  return raw;
+}
+
+function slug(value: unknown, path: string): string {
+  const raw = text(value, path);
+  if (!/^[a-z0-9-]+$/.test(raw)) fail(path, "lowercase letters, digits and dashes");
   return raw;
 }
 
@@ -38,10 +45,25 @@ export function parseContent(data: unknown): Content {
     projects: list(root.projects, "projects").map((project, i) => ({
       title: text(project.title, `projects[${i}].title`),
       blurb: text(project.blurb, `projects[${i}].blurb`),
-      pitch: text(project.pitch, `projects[${i}].pitch`),
+      shot: slug(project.shot, `projects[${i}].shot`),
       url: url(project.url, `projects[${i}].url`),
     })),
   };
+}
+
+export function parseShots(data: unknown, content: Content): Shots {
+  const root = (typeof data === "object" && data !== null ? data : {}) as Record<string, unknown>;
+  const pick = (theme: "light" | "dark") => {
+    const images = (root[theme] ?? {}) as Record<string, unknown>;
+    return content.projects.map(({ shot }) => {
+      const image = images[shot];
+      if (typeof image !== "string" || image === "") {
+        throw new Error(`reel.json: ${theme}.${shot} is missing, run npm run reel`);
+      }
+      return image;
+    });
+  };
+  return { light: pick("light"), dark: pick("dark") };
 }
 
 export function escapeXml(value: string): string {

@@ -1,13 +1,14 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { ACTIONS } from "../worker/pet-state.ts";
 import { buttonPath, renderButton } from "./buttons.ts";
-import { parseContent } from "./content.ts";
+import { parseContent, parseShots } from "./content.ts";
 import { THEMES, type Theme } from "./hero.ts";
 import { renderReadme } from "./readme.ts";
 import { renderHeading, renderIntro, renderLink, renderProject, textPath } from "./text.ts";
 
 const root = new URL("../", import.meta.url);
 const content = parseContent(JSON.parse(readFileSync(new URL("content.json", root), "utf8")));
+parseShots(JSON.parse(readFileSync(new URL("reel.json", root), "utf8")), content);
 const font = readFileSync(new URL("fonts/DepartureMono-Regular.woff2", root)).toString("base64");
 
 const texts: [string, (theme: Theme) => string][] = [

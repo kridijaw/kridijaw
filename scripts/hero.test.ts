@@ -14,20 +14,10 @@ const content: Content = {
   intro: "Builds <things> & games.",
   links: [{ label: "kridi.dev", url: "https://kridi.dev/" }],
   projects: [
-    { title: "One", blurb: "First", pitch: "First pitch", url: "https://one.example/" },
-    {
-      title: "Two & Co",
-      blurb: "Second",
-      pitch: "Second pitch",
-      url: "https://github.com/kridijaw/two",
-    },
-    {
-      title: "Three",
-      blurb: "Third",
-      pitch: "Third pitch",
-      url: "https://www.three.example/path/",
-    },
-    { title: "Four", blurb: "Fourth", pitch: "Fourth pitch", url: "https://four.example" },
+    { title: "One", blurb: "First", shot: "one", url: "https://one.example/" },
+    { title: "Two & Co", blurb: "Second", shot: "two", url: "https://github.com/kridijaw/two" },
+    { title: "Three", blurb: "Third", shot: "three", url: "https://www.three.example/path/" },
+    { title: "Four", blurb: "Fourth", shot: "four", url: "https://four.example" },
   ],
 };
 
@@ -42,6 +32,7 @@ function hero(options: Partial<HeroOptions> = {}): string {
     activity: PUSH,
     now: NOW,
     lag: 3,
+    shots: ["T05F", "VFdP", "VEhSRUU=", "Rk9VUg=="],
     ...options,
   });
 }
@@ -51,19 +42,21 @@ const light = hero({ theme: THEMES.light });
 
 describe("reel timeline", () => {
   it("gives each slide one slot of the cycle", () => {
-    expect(slideDelays(4)).toEqual(["0s", "12s", "24s", "36s"]);
+    expect(slideDelays(4)).toEqual(["0s", "5s", "10s", "15s"]);
     expect(reelKeyframes(4, THEMES.dark)).toContain(
       "@keyframes reel{0%{visibility:visible}25%,100%{visibility:hidden}}",
     );
     expect(reelKeyframes(5, THEMES.dark)).toContain(
-      "@keyframes fade-text{0%{color:#0d0e12}0.833%,19.167%{color:#ebe8e2}20%,100%{color:#0d0e12}}",
+      "@keyframes fade-text{0%{color:#0d0e12}2%,18%{color:#ebe8e2}20%,100%{color:#0d0e12}}",
     );
   });
 
   it("runs the whole cycle once per slide count", () => {
-    expect(dark).toContain("animation:reel 48s steps(1,end) infinite");
     expect(dark).toContain(
-      ".slide:nth-child(4),.slide:nth-child(4)>*,.pip:nth-child(4){animation-delay:36s}",
+      "animation:reel 20s steps(1,end) infinite,fade-text 20s linear infinite",
+    );
+    expect(dark).toContain(
+      ".slide:nth-child(4),.shot:nth-child(4),.pip:nth-child(4){animation-delay:15s}",
     );
   });
 });
@@ -71,9 +64,16 @@ describe("reel timeline", () => {
 describe("renderHero", () => {
   it("renders one slide per project with escaped text", () => {
     expect(dark.match(/class="slide"/g)).toHaveLength(4);
-    expect(dark).toContain('<p class="title">Two &amp; Co</p><p class="pitch">Second pitch</p>');
+    expect(dark).toContain('<p class="slide">Two &amp; Co</p>');
     expect(dark).toContain("Builds &lt;things&gt; &amp; games.");
     expect(dark).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)/);
+  });
+
+  it("inlines one screenshot per project, in project order", () => {
+    expect(dark.match(/class="shot"/g)).toHaveLength(4);
+    expect(dark).toContain(
+      '<img class="shot" alt="" src="data:image/png;base64,T05F"/>\n<img class="shot" alt="" src="data:image/png;base64,VFdP"/>',
+    );
   });
 
   it("inlines the font and uses each theme's colors", () => {
@@ -91,7 +91,7 @@ describe("renderHero", () => {
   it("reflows when narrow and stops animating under reduced motion", () => {
     expect(dark).toContain("@media (max-width:500px)");
     expect(dark).toMatch(
-      /@media \(prefers-reduced-motion:reduce\)\{\n\.slide,\.slide>\*\{animation:none\}/,
+      /@media \(prefers-reduced-motion:reduce\)\{\n\.slide,\.shot\{animation:none\}/,
     );
   });
 
@@ -107,7 +107,7 @@ describe("renderHero", () => {
     expect(reelKeyframes(4, THEMES.dark)).toContain(
       "@keyframes pip{0%{border-color:#ebe8e2;background-color:#ebe8e2}25%,100%{border-color:#2b2f3a;background-color:#0d0e12}}",
     );
-    expect(dark).toContain("animation:pip 48s steps(1,end) infinite");
+    expect(dark).toContain("animation:pip 20s steps(1,end) infinite");
   });
 
   it("ends with the latest push as a footer row", () => {

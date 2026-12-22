@@ -10,8 +10,8 @@ const content: Content = {
     { label: "hi@kridi.dev", url: "mailto:hi@kridi.dev" },
   ],
   projects: [
-    { title: "One", blurb: "First one", pitch: "One pitch", url: "https://one.example/" },
-    { title: "two_tool", blurb: "Second", pitch: "Two pitch", url: "https://two.example/" },
+    { title: "One", blurb: "First one", shot: "one", url: "https://one.example/" },
+    { title: "two_tool", blurb: "Second", shot: "two", url: "https://two.example/" },
   ],
 };
 
@@ -45,7 +45,6 @@ describe("renderReadme", () => {
 <a href="https://two.example/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-2-dark.svg"><img alt="two_tool: Second" src="assets/project-2-light.svg"></picture></a>
 </p>
 `);
-    expect(readme).not.toContain("pitch");
   });
 
   it("ends with the pet and a row of action buttons", () => {
