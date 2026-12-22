@@ -72,12 +72,12 @@ describe("apply", () => {
     expect(fed.updated).toBe(NOW);
   });
 
-  it("cleans", () => {
-    expect(stats(apply(start, "clean", NOW))).toEqual({ hunger: 30, energy: 70, mood: 85 });
+  it("pats", () => {
+    expect(stats(apply(start, "pat", NOW))).toEqual({ hunger: 30, energy: 70, mood: 85 });
   });
 
-  it("overclocks, at the cost of hunger", () => {
-    expect(stats(apply(start, "overclock", NOW))).toEqual({ hunger: 45, energy: 100, mood: 60 });
+  it("gives coffee, at the cost of hunger", () => {
+    expect(stats(apply(start, "coffee", NOW))).toEqual({ hunger: 45, energy: 100, mood: 60 });
   });
 
   it("puts it to sleep until SLEEP_MS from now", () => {
@@ -97,7 +97,7 @@ describe("apply", () => {
   });
 
   it("decays up to now before it acts", () => {
-    const later = apply(start, "clean", NOW + 2 * HOUR);
+    const later = apply(start, "pat", NOW + 2 * HOUR);
     expect(stats(later)).toEqual({ hunger: 46, energy: 58, mood: 75 });
     expect(later.at).toBe(NOW + 2 * HOUR);
   });

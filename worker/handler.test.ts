@@ -172,7 +172,7 @@ describe("pet", () => {
     }
   });
 
-  it.each(["feed", "clean", "overclock", "sleep"])(
+  it.each(["feed", "pat", "coffee", "sleep"])(
     "applies %s once and sends the visitor back to the profile",
     async (action) => {
       const pet = memoryPet({ now: NOW });

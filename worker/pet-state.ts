@@ -1,4 +1,4 @@
-export const ACTIONS = ["feed", "clean", "overclock", "sleep"] as const;
+export const ACTIONS = ["feed", "pat", "coffee", "sleep"] as const;
 export type Action = (typeof ACTIONS)[number];
 
 export type PetState = {
@@ -21,8 +21,8 @@ export const ASLEEP: Rates = { hunger: 4, energy: 25, mood: 0 };
 
 export const EFFECTS: Record<Exclude<Action, "sleep">, Rates> = {
   feed: { hunger: -35, energy: 0, mood: 5 },
-  clean: { hunger: 0, energy: 0, mood: 25 },
-  overclock: { hunger: 15, energy: 40, mood: 0 },
+  pat: { hunger: 0, energy: 0, mood: 25 },
+  coffee: { hunger: 15, energy: 40, mood: 0 },
 };
 
 export function isAction(value: string): value is Action {

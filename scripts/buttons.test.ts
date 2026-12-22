@@ -20,8 +20,8 @@ describe("pet buttons", () => {
   });
 
   it("label the button with its action and switch to the narrow face with the cards", () => {
-    const svg = renderButton("overclock", 2, THEMES.dark, "Zm9udA==");
-    expect(svg).toContain('<title id="title">overclock</title>');
+    const svg = renderButton("coffee", 2, THEMES.dark, "Zm9udA==");
+    expect(svg).toContain('<title id="title">coffee</title>');
     expect(svg).toContain("@media (max-width:127px)");
     expect(svg).toContain(`fill="${THEMES.dark.bg}" stroke="${THEMES.dark.line}"`);
   });
