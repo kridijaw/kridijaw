@@ -77,25 +77,44 @@ describe("renderPet", () => {
     expect(svg).toContain("@keyframes hop{0%,97.833%{");
     expect(svg.match(/class="rise h\d"/g)).toHaveLength(3);
     expect(svg).toContain(".wing.l{animation:flapl 60000ms ease-in-out infinite}");
-    expect(pet()).toContain(".eye{animation:squint 60000ms ease-in-out infinite}");
+    expect(pet()).toContain(".open{animation:squint 60000ms step-end infinite}");
+    expect(pet()).toContain(".shut{animation:peek 60000ms step-end infinite}");
+    expect(pet()).toContain(".whip{animation:whip 60000ms ease-in-out infinite}");
   });
 
-  it("blinks about every 6.4s while waiting for the pat and breathes throughout", () => {
-    const svg = pet({ mood: 80 });
-    expect(svg).toContain(
-      "@keyframes squint{0%,5.435%{transform:scaleY(1)}5.755%{transform:scaleY(.1)}6.289%{transform:scaleY(1)}16.306%{",
+  it("blinks with drawn frames, unevenly, and breathes throughout", () => {
+    const content = pet();
+    const squint = content.match(/@keyframes squint\{.+\}/)?.[0] ?? "";
+    const peek = content.match(/@keyframes peek\{.+\}/)?.[0] ?? "";
+    expect(squint).toContain(
+      "{0%{opacity:1}4.833%{opacity:0}5.05%{opacity:1}12.333%{opacity:0}12.55%{opacity:1}12.833%{opacity:0}13.05%{opacity:1}16.306%{opacity:1}",
     );
-    expect(svg.match(/\{transform:scaleY\(\.1\)\}/g)).toHaveLength(9);
-    expect(pet({ mood: 10 })).toContain(
-      ".breath{animation:breath 3400ms ease-in-out infinite alternate}",
-    );
-    expect(pet({ asleepUntil: NOW + 1 })).not.toContain(".breath{animation");
+    expect(squint.match(/\{opacity:0\}/g)).toHaveLength(19);
+    expect(peek.match(/\{opacity:1\}/g)).toHaveLength(19);
+    for (const svg of [pet({ hunger: 90 }), pet({ mood: 10 })]) {
+      expect(svg).toContain(
+        ".open{animation:blink 9700ms step-end infinite}\n@keyframes blink{0%,100%{opacity:1}29.897%{opacity:0}31.237%{opacity:1}",
+      );
+      expect(svg).toContain(
+        ".shut{animation:wink 9700ms step-end infinite}\n@keyframes wink{0%,100%{opacity:0}29.897%{opacity:1}31.237%{opacity:0}",
+      );
+    }
+    expect(pet({ energy: 10 })).toContain(".open{animation:blink 6400ms step-end infinite}");
+    for (const svg of [pet({ hunger: 90 }), pet({ energy: 10 }), pet({ mood: 10 })]) {
+      expect(svg).toContain(
+        ".breath{animation:breath 4300ms step-end infinite}\n@keyframes breath{0%,100%{transform:translateY(0)}55%{transform:translateY(4px)}}",
+      );
+      expect(svg).toContain(".wing,.strand{animation:drag 4300ms step-end infinite}");
+    }
   });
 
-  it("bobs to the beat with notes leaving the earcup when happy or content", () => {
+  it("sways to the music with notes leaving the earcup when happy or content", () => {
     for (const svg of [pet(), pet({ mood: 80 })]) {
-      expect(svg).toContain(".breath{animation:beat 1000ms ease-in-out infinite}");
-      expect(svg).toContain(".lean{animation:sway 1000ms ease-in-out -500ms infinite alternate}");
+      expect(svg).toContain(
+        ".lean{animation:sway 4000ms step-end infinite}\n@keyframes sway{0%,100%{transform:translate(-4px,4px)}4.5%{transform:translate(-4px,0)}",
+      );
+      expect(svg).toContain(".strand{animation:trail 4000ms step-end infinite}");
+      expect(svg).not.toContain(".breath{animation");
       expect(svg).toContain(
         ".note{animation:note 4000ms linear infinite}\n.n1{animation-delay:-2000ms}",
       );
@@ -113,28 +132,64 @@ describe("renderPet", () => {
     expect(asleep).toContain("@keyframes z2{0%,30%,84%,100%{");
     const grumpy = pet({ mood: 10 });
     expect(grumpy).toContain('<g class="vein">');
-    expect(grumpy).toContain(".vein{animation:throb 2400ms ease-in-out infinite}");
+    expect(grumpy).toContain(
+      ".small{animation:throb 2400ms step-end infinite}\n@keyframes throb{0%,100%{opacity:1}9%{opacity:0}18%{opacity:1}27%{opacity:0}36%{opacity:1}}",
+    );
+    expect(grumpy).toContain(".big{animation:swell 2400ms step-end infinite}");
+    expect(grumpy).toContain(
+      ".foot.r{animation:tap 3100ms step-end infinite}\n@keyframes tap{0%,100%{transform:translateY(0)}58%{transform:translateY(-4px)}62%{transform:translateY(0)}68%{transform:translateY(-4px)}72%{transform:translateY(0)}}",
+    );
     const hungry = pet({ hunger: 90 });
     expect(hungry).toContain('<g class="look">');
-    expect(hungry).toContain(".look{animation:look 6400ms ease-in-out infinite}");
-    expect(hungry).toContain(".hop{animation:dip 6400ms ease-in-out infinite}");
+    expect(hungry).toContain(".look{animation:look 8300ms step-end infinite}");
+    expect(hungry).toContain(
+      ".lean{animation:dip 8300ms step-end infinite}\n@keyframes dip{0%,100%{transform:translateY(0)}36.145%{transform:translateY(4px)}56.627%{transform:translateY(0)}73.494%{transform:translateY(4px)}78.313%{transform:translateY(0)}}",
+    );
+    expect(hungry).not.toContain(".hop{animation");
     expect(hungry).toContain('<path class="drool"');
     expect(hungry).toContain(".drool{animation:drip 3200ms ease-in infinite}");
-    const tired = pet({ energy: 10 });
-    expect(tired).toContain(".lean{animation:nod 6400ms ease-in-out infinite}");
-    expect(tired).toContain(".lean{transform-origin:78px 124px}");
+    expect(pet({ energy: 10 })).toContain(
+      ".lean{animation:nod 6400ms step-end infinite}\n@keyframes nod{0%,100%{transform:translateY(0)}60%{transform:translateY(4px)}80%{transform:translateY(-4px)}84%{transform:translateY(0)}}",
+    );
     expect(grumpy).not.toMatch(/animation:(look|dip|drip|nod|z0)/);
+  });
+
+  it("keeps the idle motion on the pixel grid", () => {
+    const smooth = /^(hop|cast|flap[lr]|blush|beak|whip|rise\d|drift\d|note|z\d|drip)$/;
+    const moods: Partial<PetState>[] = [
+      {},
+      { mood: 80 },
+      { hunger: 90 },
+      { energy: 10 },
+      { mood: 10 },
+      { asleepUntil: NOW + 1 },
+    ];
+    for (const mood of moods) {
+      const stepped = [
+        ...pet(mood).matchAll(/@keyframes (\w+)\{((?:[^{}]+\{[^{}]*\})+)\}/g),
+      ].filter(([, name]) => !smooth.test(name));
+      expect(stepped.length).toBeGreaterThan(1);
+      for (const [, , css] of stepped) {
+        expect(css).not.toMatch(/(rotate|scale[XY]?)\(/);
+        for (const [, args] of css.matchAll(/translate[XY]?\(([^)]*)\)/g))
+          for (const value of args.split(",")) {
+            expect(value).toMatch(/^(0|-?\d+px)$/);
+            expect(Math.abs(Number.parseInt(value, 10) % 4)).toBe(0);
+          }
+      }
+    }
   });
 
   it("sets the marks that leave the chick in the card's font", () => {
     expect(pet({ asleepUntil: NOW + 1 })).toContain(
       '<text class="z z0" x="143" y="46" font-size="33" fill="#a9adb7">z</text>',
     );
-    expect(pet()).toContain('<text class="note n0" x="148" y="60" font-size="22"');
+    expect(pet()).toContain('<text class="note n0" x="36" y="60" font-size="22"');
+    expect(pet().match(/class="note[^>]+text-anchor="end"/g)).toHaveLength(2);
     expect(pet({ mood: 80 })).toContain(
       '<text class="rise h0" x="156" y="62" font-size="44" fill="#e5819b" text-anchor="middle">♥</text>',
     );
-    expect(pet()).toContain(".n0{opacity:1;transform:translate(6px,-14px)}");
+    expect(pet()).toContain(".n0{opacity:1;transform:translate(-6px,-14px)}");
   });
 
   it("keeps every animation behind the reduced-motion query", () => {
@@ -147,12 +202,13 @@ describe("renderPet", () => {
 
   it("picks a pose for each mood", () => {
     const asleep = pet({ asleepUntil: NOW + 1 });
-    expect(asleep).toContain(".hop{animation:breathe 2s ease-in-out infinite alternate}");
-    expect(asleep).toContain("@keyframes breathe{from{transform:scale(1,1)}to{");
+    expect(asleep).toContain(".breath{animation:breathe 4000ms step-end infinite}");
+    expect(asleep).toContain(".wing,.strand{animation:doze 4000ms step-end infinite}");
+    expect(asleep).not.toContain(".hop{animation");
     expect(asleep).not.toContain('class="eye"');
     expect(asleep).not.toContain('class="rise');
     const hungry = pet({ hunger: 90 });
-    expect(hungry).toContain(".eye{animation:blink 6400ms ease-in-out infinite}");
+    expect(hungry).toContain(".open{animation:blink 9700ms step-end infinite}");
     expect(hungry).toContain(".breath{animation:breath");
     expect(hungry).not.toContain('class="rise');
     expect(hungry).toContain(">HUNGRY<");
@@ -169,6 +225,25 @@ describe("renderPet", () => {
     ].map((svg) => svg.slice(svg.indexOf('<g class="hop">'), svg.indexOf("</svg>")));
     expect(new Set(faces).size).toBe(6);
     expect(pet({ mood: 80 })).not.toContain('class="eye"');
+  });
+
+  it("draws the hidden frames of the eyes and the beak", () => {
+    const count = (svg: string, name: string) => svg.split(`<g class="${name}">`).length - 1;
+    const awake = [pet(), pet({ hunger: 90 }), pet({ energy: 10 }), pet({ mood: 10 })];
+    for (const svg of awake) {
+      const eyes = svg.split('<g class="eye">').slice(1);
+      expect(eyes).toHaveLength(2);
+      for (const eye of eyes)
+        for (const frame of ["open", "shut", "wide"]) expect(count(eye, frame)).toBe(1);
+    }
+    const asleep = pet({ asleepUntil: NOW + 1 });
+    for (const svg of [...awake, pet({ mood: 80 }), asleep]) {
+      for (const frame of ["rest", "gape", "chomp"]) expect(count(svg, frame)).toBe(1);
+      const [still] = svg.split("@media (prefers-reduced-motion:no-preference){");
+      expect(still).toContain(".shut,.eye .wide,.gape,.chomp,.big{opacity:0}");
+      expect(still).not.toMatch(/[,\n]\.wide[^{]*\{opacity:0/);
+    }
+    expect(asleep).not.toContain('class="foot');
   });
 
   it("keeps every still pose on the pixel grid", () => {

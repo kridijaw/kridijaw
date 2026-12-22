@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { THEMES } from "../scripts/hero.ts";
 import { PROFILE } from "./handler.ts";
 import { renderPetPage, renderStage } from "./pet-page.ts";
-import { props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
-import { ACTIONS, type Action, initialState, type PetState } from "./pet-state.ts";
+import { CUT_MS, LAND_MS, props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
+import { ACTIONS, type Action, initialState, type Mood, type PetState } from "./pet-state.ts";
 import { NOW } from "./test-helpers.ts";
 
 const template = readFileSync(new URL("./pet.html", import.meta.url), "utf8");
@@ -31,7 +31,7 @@ describe("renderStage", () => {
     expect(stage).not.toContain("<html");
   });
 
-  it.each([
+  it.each<[Mood, Partial<PetState>]>([
     ["happy", { mood: 80 }],
     ["content", {}],
     ["asleep", { asleepUntil: NOW + 1 }],
@@ -40,10 +40,11 @@ describe("renderStage", () => {
     ["grumpy", { mood: 10 }],
   ])("draws the %s chick with its hearts", (mood, overrides) => {
     const stage = renderStage(pet(overrides));
+    expect(stage).toContain(`<svg class="chick ${mood}" `);
     expect(stage).toContain(`aria-label="The chick is ${mood}."`);
     expect(stage).toContain(`<p class="mood">${mood.toUpperCase()}</p>`);
     expect(stage.match(/class="rise h\d"/g)).toHaveLength(3);
-    expect(stage).toContain(props());
+    expect(stage).toContain(props(mood));
   });
 });
 
@@ -70,6 +71,11 @@ describe("renderPetPage", () => {
     const cues = JSON.parse(json ?? "");
     expect(Object.keys(cues).sort()).toEqual([...ACTIONS].sort());
     expect(cues).toEqual(REACTIONS);
+  });
+
+  it("times the cut and the landing like their styles", () => {
+    expect(template).toContain(`const CUT_MS = ${CUT_MS};`);
+    expect(template).toContain(`const LAND_MS = ${LAND_MS};`);
   });
 
   it("has one mute button", () => {

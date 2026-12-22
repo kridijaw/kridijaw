@@ -9,13 +9,13 @@ export function renderStage(state: PetState): string {
   const mood = moodOf(state, state.at);
   const gauge = `viewBox="0 0 ${METERS_W} ${METERS_H}"`;
   return `<p class="stamp">${stamp(state.updated).toUpperCase()}</p>
-<svg class="chick" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible" role="img" aria-label="The chick is ${mood}.">
+<svg class="chick ${mood}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible" role="img" aria-label="The chick is ${mood}.">
 <style>
 ${poseStyle(mood)}
 </style>
 ${chick(mood, "currentColor")}
 ${HEART_MARKUP}
-${props()}
+${props(mood)}
 </svg>
 <p class="mood">${mood.toUpperCase()}</p>
 <svg class="gauge dark" ${gauge}>${meters(state, "dark", "meter-d")}</svg>

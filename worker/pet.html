@@ -126,9 +126,16 @@
       const cues = JSON.parse(document.getElementById("cues").textContent);
       const mute = document.getElementById("mute");
       const STORAGE_KEY = "pet-muted";
+      const CUT_MS = 90;
+      const LAND_MS = 240;
+      const TICK_MS = 70;
       let muted = false;
       let context;
       let master;
+
+      function wait(ms) {
+        return new Promise((done) => setTimeout(done, ms));
+      }
 
       function setMuted(value) {
         muted = value;
@@ -175,7 +182,42 @@
         }
       }
 
+      function levels() {
+        return [...stage.querySelectorAll("clipPath rect")];
+      }
+
+      function levelOf(rect) {
+        return Number(rect.getAttribute("y"));
+      }
+
+      async function tick(rect, from) {
+        const to = levelOf(rect);
+        for (let y = from; y !== to; y += Math.sign(to - y)) {
+          rect.setAttribute("y", y);
+          await wait(TICK_MS);
+        }
+        rect.setAttribute("y", to);
+      }
+
+      async function land() {
+        pet.classList.add("land");
+        await wait(LAND_MS);
+        pet.classList.remove("land");
+        // The landing replaced the hop loop, which restarts behind the rest of the pat loop.
+        const [hop, cast] = [
+          [".hop", "hop"],
+          [".shadow", "cast"],
+        ].map(([selector, name]) =>
+          stage
+            .querySelector(selector)
+            .getAnimations()
+            .find((animation) => animation.animationName === name),
+        );
+        if (hop && cast) hop.startTime = cast.startTime;
+      }
+
       async function tap(event) {
+        pet.classList.remove("land");
         const tapped = event.currentTarget;
         for (const button of buttons) {
           button.classList.remove("primed");
@@ -191,10 +233,25 @@
         }
         const [body] = await Promise.all([
           send(action),
-          reduced.matches ? null : new Promise((done) => setTimeout(done, Number(ms))),
+          reduced.matches ? null : wait(Number(ms)),
         ]);
-        if (body !== null) stage.innerHTML = body;
-        pet.classList.remove(reaction);
+        const animate = !reduced.matches;
+        const template = document.createElement("template");
+        template.innerHTML = body ?? "";
+        // An answer from in front of the Worker has no stage and counts as a failed POST.
+        const mood = template.content.querySelector(".mood");
+        const changed = mood?.textContent !== stage.querySelector(".mood").textContent;
+        if (mood) {
+          if (changed && animate) {
+            pet.classList.add("cut");
+            await wait(CUT_MS);
+          }
+          const old = levels().map(levelOf);
+          stage.replaceChildren(template.content);
+          if (animate) for (const [i, rect] of levels().entries()) tick(rect, old[i]);
+        }
+        pet.classList.remove(reaction, "cut");
+        if (changed && animate) land();
         for (const button of buttons) button.disabled = false;
         // Disabling dropped the focus, which a keyboard tap (detail 0) still needs.
         if (event.detail === 0) tapped.focus();

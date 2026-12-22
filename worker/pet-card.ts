@@ -33,7 +33,7 @@ export type Motion = {
   ease: string;
   keys: Key[];
   delay?: number;
-  // Keys in ms that repeat about every IDLE_EVERY ms while waiting for the pat.
+  // Keys in ms that repeat about every BLINK_EVERY ms while waiting for the pat.
   idle?: Key[];
 };
 type RiseKey = [at: number, y: number, scale: number, opacity: number, ease?: string];
@@ -51,7 +51,7 @@ function px(value: number): string {
   return `${num(value * UNIT)}px`;
 }
 
-const HOP: HopKey[] = [
+export const HOP: HopKey[] = [
   [0, 0, 1, 1, 0, "cubic-bezier(0.7,0,0.9,0.4)"],
   [10, 0, 1.11, 0.88, 0, "cubic-bezier(0.15,0.8,0.4,1)"],
   [30, -4.4, 0.94, 1.08, -5, "cubic-bezier(0.5,0,0.9,0.45)"],
@@ -83,29 +83,84 @@ const RISE: RiseKey[] = [
   [100, -24, 0.72, 0],
 ];
 
-// The game blinks every 6.4s.
-const IDLE_EVERY = 6400;
-const BLINK: Key[] = [
-  [0, "transform:scaleY(1)"],
-  [192, "transform:scaleY(.1)"],
-  [512, "transform:scaleY(1)"],
-];
+export type Span = [from: number, to: number];
 
-const BREATH =
-  ".breath{animation:breath 3400ms ease-in-out infinite alternate}\n@keyframes breath{from{transform:scale(1,1)}to{transform:scale(1.015,.98)}}";
+// Holds `hit` inside each span and `rest` outside them.
+export function held(spans: Span[], rest: string, hit: string): Key[] {
+  return [
+    [0, rest],
+    ...spans.flatMap(([from, to]): Key[] => [
+      [from, hit],
+      [to, rest],
+    ]),
+  ];
+}
 
-const IDLE = `.eye{animation:blink 6400ms ease-in-out infinite}\n@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}\n${BREATH}`;
+function share(spans: Span[], cycle: number): Span[] {
+  return spans.map(([from, to]): Span => [(from / cycle) * 100, (to / cycle) * 100]);
+}
 
-// A squash on every beat and a lean to the other side on each, with a note leaving every other beat.
-const BEAT = 1000;
-const NOTE_STILL = ".n0{opacity:1;transform:translate(6px,-14px)}";
-const MUSIC = `.breath{animation:beat ${BEAT}ms ease-in-out infinite}
-@keyframes beat{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.965)}}
-.lean{animation:sway ${BEAT}ms ease-in-out -${BEAT / 2}ms infinite alternate}
-@keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
-.note{animation:note ${BEAT * 4}ms linear infinite}
-.n1{animation-delay:-${BEAT * 2}ms}
-@keyframes note{0%{transform:translate(0,0) scale(.3);opacity:0}10%{transform:translate(2px,-5px) scale(1);opacity:1}45%{transform:translate(8px,-20px) scale(1);opacity:1}70%,100%{transform:translate(12px,-32px) scale(.85);opacity:0}}`;
+// An idle loop of held poses, its keys in % of the cycle.
+function steps(selector: string, name: string, cycle: number, keys: Key[]): string {
+  const frames = keys.map(([at, style]) => `${at === 0 ? "0%,100%" : `${num(at)}%`}{${style}}`);
+  return `${selector}{animation:${name} ${cycle}ms step-end infinite}\n@keyframes ${name}{${frames.join("")}}`;
+}
+
+export const SHOWN = "opacity:1";
+export const HIDDEN = "opacity:0";
+export const LEVEL = "transform:translateY(0)";
+export const DOWN = "transform:translateY(4px)";
+export const UP = "transform:translateY(-4px)";
+
+const BLINK_EVERY = 9700;
+const BLINKS = [2900, 7400, 7700];
+const SHUT_MS = 130;
+
+function shut(at: number[]): Span[] {
+  return at.map((from): Span => [from, from + SHUT_MS]);
+}
+
+function blink(cycle: number, at: number[]): string {
+  const spans = share(shut(at), cycle);
+  return `${steps(".open", "blink", cycle, held(spans, SHOWN, HIDDEN))}\n${steps(".shut", "wink", cycle, held(spans, HIDDEN, SHOWN))}`;
+}
+
+// The wings and the strand stay where they were for a moment when the body moves.
+const BREATH = `${steps(".breath", "breath", 4300, [
+  [0, LEVEL],
+  [55, DOWN],
+])}
+${steps(".wing,.strand", "drag", 4300, [
+  [0, DOWN],
+  [3.5, LEVEL],
+  [55, UP],
+  [58.5, LEVEL],
+])}`;
+
+const NOTE_STILL = ".n0{opacity:1;transform:translate(-6px,-14px)}";
+const MUSIC = `${steps(".lean", "sway", 4000, [
+  [0, "transform:translate(-4px,4px)"],
+  [4.5, "transform:translate(-4px,0)"],
+  [25, "transform:translate(0,4px)"],
+  [29.5, "transform:translate(0,0)"],
+  [50, "transform:translate(4px,4px)"],
+  [54.5, "transform:translate(4px,0)"],
+  [75, "transform:translate(0,4px)"],
+  [79.5, "transform:translate(0,0)"],
+])}
+${steps(".strand", "trail", 4000, [
+  [0, "transform:translateX(4px)"],
+  [3, "transform:translateX(0)"],
+  [25, "transform:translateX(-4px)"],
+  [28, "transform:translateX(0)"],
+  [50, "transform:translateX(-4px)"],
+  [53, "transform:translateX(0)"],
+  [75, "transform:translateX(4px)"],
+  [78, "transform:translateX(0)"],
+])}
+.note{animation:note 4000ms linear infinite}
+.n1{animation-delay:-2000ms}
+@keyframes note{0%{transform:translate(0,0) scale(.3);opacity:0}10%{transform:translate(-2px,-5px) scale(1);opacity:1}45%{transform:translate(-8px,-20px) scale(1);opacity:1}70%,100%{transform:translate(-12px,-32px) scale(.85);opacity:0}}`;
 
 // One Z after another on each out-breath, the nearest first.
 const ZS = [0, 1, 2]
@@ -116,26 +171,56 @@ const ZS = [0, 1, 2]
   })
   .join("\n");
 
-const THROB =
-  ".vein{animation:throb 2400ms ease-in-out infinite}\n@keyframes throb{0%,36%,100%{transform:scale(1)}9%{transform:scale(1.3)}18%{transform:scale(1.05)}27%{transform:scale(1.22)}}";
+const PULSES: Span[] = [
+  [9, 18],
+  [27, 36],
+];
+const THROB = `${steps(".small", "throb", 2400, held(PULSES, SHOWN, HIDDEN))}
+${steps(".big", "swell", 2400, held(PULSES, HIDDEN, SHOWN))}`;
+
+const TAPS: Span[] = [
+  [58, 62],
+  [68, 72],
+];
+const TAP = steps(".foot.r", "tap", 3100, held(TAPS, LEVEL, UP));
 
 // The glance goes straight down, at the feed button under the chick.
+const GLANCES: Span[] = [
+  [3000, 4700],
+  [6100, 6500],
+];
 const GLANCE = [
-  [".look", "look", "translateY(0)", "translateY(3px)"],
-  [".hop", "dip", "scale(1,1)", "scale(1.03,.95)"],
+  [".look", "look"],
+  [".lean", "dip"],
 ]
-  .map(
-    ([selector, name, rest, down]) =>
-      `${selector}{animation:${name} 6400ms ease-in-out infinite}\n@keyframes ${name}{0%,38%,68%,100%{transform:${rest}}44%,62%{transform:${down}}}`,
-  )
+  .map(([selector, name]) => steps(selector, name, 8300, held(share(GLANCES, 8300), LEVEL, DOWN)))
   .join("\n");
 
 const DRIP =
   ".drool{animation:drip 3200ms ease-in infinite}\n@keyframes drip{0%{transform:translateY(0) scale(1,1);opacity:1}45%{transform:translateY(0) scale(.9,1.35);opacity:1}64%{transform:translateY(18px) scale(.8,1.1);opacity:1}70%{transform:translateY(24px) scale(.8,1.1);opacity:0}72%{transform:translateY(0) scale(0,0);opacity:0;animation-timing-function:ease-out}100%{transform:translateY(0) scale(1,1);opacity:1}}";
 
-// The jerk back ends just before the blink.
-const NOD =
-  ".lean{animation:nod 6400ms ease-in-out infinite}\n@keyframes nod{0%,90%,100%{transform:rotate(0deg) translateY(0)}30%{transform:rotate(0deg) translateY(0);animation-timing-function:cubic-bezier(.5,0,.9,.6)}80%{transform:rotate(-6deg) translateY(1px);animation-timing-function:cubic-bezier(.2,.8,.3,1)}84%{transform:rotate(2deg) translateY(-1.5px)}}";
+// The jerk back ends just before the double blink.
+const NOD = steps(".lean", "nod", 6400, [
+  [0, LEVEL],
+  [60, DOWN],
+  [80, UP],
+  [84, LEVEL],
+]);
+
+const DOZE = `${steps(".breath", "breathe", 4000, [
+  [0, UP],
+  [22, LEVEL],
+  [60, UP],
+])}
+${steps(".wing,.strand", "doze", 4000, [
+  [0, LEVEL],
+  [22, UP],
+  [25.75, LEVEL],
+  [60, DOWN],
+  [63.75, LEVEL],
+])}`;
+
+const SQUINT: Span[] = [[12, 84]];
 
 const PAT: Motion[] = [
   {
@@ -153,18 +238,20 @@ const PAT: Motion[] = [
     keys: HOP.map((key): Key => [key[0], cast(key), key[5]]),
   },
   {
-    selector: ".eye",
+    selector: ".open",
     name: "squint",
     ms: 900,
-    ease: "ease-in-out",
-    idle: BLINK,
-    keys: [
-      [0, "transform:scaleY(1)"],
-      [12, "transform:scaleY(.2)"],
-      [64, "transform:scaleY(.2)"],
-      [84, "transform:scaleY(1)"],
-      [100, "transform:scaleY(1)"],
-    ],
+    ease: "step-end",
+    idle: held(shut(BLINKS), SHOWN, HIDDEN),
+    keys: [...held(SQUINT, SHOWN, HIDDEN), [100, SHOWN]],
+  },
+  {
+    selector: ".shut",
+    name: "peek",
+    ms: 900,
+    ease: "step-end",
+    idle: held(shut(BLINKS), HIDDEN, SHOWN),
+    keys: [...held(SQUINT, HIDDEN, SHOWN), [100, HIDDEN]],
   },
   {
     selector: ".blush",
@@ -179,7 +266,7 @@ const PAT: Motion[] = [
     ],
   },
   {
-    selector: ".beak",
+    selector: ".rest",
     name: "beak",
     ms: 900,
     ease: "ease-out",
@@ -205,6 +292,16 @@ const PAT: Motion[] = [
       }),
     }),
   ),
+  {
+    selector: ".whip",
+    name: "whip",
+    ms: 900,
+    ease: "ease-in-out",
+    keys: [0, 10, 26, 42, 58, 74, 90, 100].map((at, i): Key => {
+      const deg = [0, 0, 12, -9, 10, -6, 3, 0][i];
+      return [at, `transform:rotate(${deg}deg)`];
+    }),
+  },
   ...HEARTS.flatMap(({ vx, delay }, i): Motion[] => [
     {
       selector: `.drift.h${i}`,
@@ -236,16 +333,16 @@ function percent(ms: number, cycle: number): string {
 function keyframes({ name, ms, delay = 0, keys, idle = [] }: Motion, cycle: number): string {
   const wait = cycle - PAT_LEAD;
   const start = wait + delay;
-  const slots = Math.max(1, Math.round(wait / IDLE_EVERY));
+  const slots = Math.max(1, Math.round(wait / BLINK_EVERY));
   const timed = [
-    ...Array.from({ length: slots }, (_, slot) => ((slot + 0.5) * wait) / slots).flatMap((from) =>
+    ...Array.from({ length: slots }, (_, slot) => (slot * wait) / slots).flatMap((from) =>
       idle.map(([at, style, ease]): Key => [from + at, style, ease]),
     ),
     ...keys.map(([at, style, ease]): Key => [start + (ms * at) / 100, style, ease]),
   ];
   const frames = timed.map(([at, style, ease], i) => {
     let selector = percent(at, cycle);
-    if (i === 0) selector = `0%,${selector}`;
+    if (i === 0 && at > 0) selector = `0%,${selector}`;
     if (i === timed.length - 1 && selector !== "100%") selector = `${selector},100%`;
     return `${selector}{${style}${ease ? `;animation-timing-function:${ease}` : ""}}`;
   });
@@ -293,26 +390,34 @@ const POSES: Record<Mood, Pose> = {
   content: { still: NOTE_STILL, motion: PATTED, hearts: true },
   asleep: {
     still: "",
-    motion: `.hop{animation:breathe 2s ease-in-out infinite alternate}\n@keyframes breathe{from{transform:scale(1,1)}to{transform:scale(.98,1.03)}}\n${ZS}`,
+    motion: `${DOZE}\n${ZS}`,
     hearts: false,
   },
-  hungry: { still: "", motion: `${IDLE}\n${GLANCE}\n${DRIP}`, hearts: false },
-  // The nod pivots near the left foot, so the body does not sink over it.
+  hungry: {
+    still: "",
+    motion: `${blink(BLINK_EVERY, BLINKS)}\n${BREATH}\n${GLANCE}\n${DRIP}`,
+    hearts: false,
+  },
   tired: {
-    still: ".lean{transform-origin:78px 124px}",
-    motion: `${IDLE}\n${NOD}`,
+    still: "",
+    motion: `${blink(6400, [2300, 5890, 6190])}\n${BREATH}\n${NOD}`,
     hearts: false,
   },
-  grumpy: { still: "", motion: `${IDLE}\n${THROB}`, hearts: false },
+  grumpy: {
+    still: "",
+    motion: `${blink(BLINK_EVERY, BLINKS)}\n${BREATH}\n${THROB}\n${TAP}`,
+    hearts: false,
+  },
 };
 
-const BASE = `.hop,.breath{transform-origin:92px 134px}
+const BASE = `.hop{transform-origin:92px 134px}
 .wing.l{transform-origin:50px 91px}
 .wing.r{transform-origin:134px 91px}
-.lean{transform-origin:92px 124px}
-.eye,.blush,.beak,.vein,.z,.note,.shadow{transform-box:fill-box;transform-origin:center}
+.whip{transform-origin:90px 28px}
+.blush,.rest,.z,.note,.shadow{transform-box:fill-box;transform-origin:center}
 .drool{transform-box:fill-box;transform-origin:50% 0}
 .rise,.note{opacity:0}
+.shut,.eye .wide,.gape,.chomp,.big{opacity:0}
 ${HEARTS.map(({ cy }, i) => `.rise.h${i}{transform-origin:${num(HEARTS_X)}px ${num(cy)}px}`).join("")}`;
 
 export function poseStyle(mood: Mood): string {

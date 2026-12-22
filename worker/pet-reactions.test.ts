@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { MOUTH } from "./chick.ts";
 import { poseStyle } from "./pet-card.ts";
-import { PECKS, props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
+import { CUT_MS, LAND_MS, PECKS, props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
 import { ACTIONS, type Mood } from "./pet-state.ts";
 
 const MOODS: Mood[] = ["asleep", "hungry", "tired", "grumpy", "happy", "content"];
@@ -47,8 +48,48 @@ describe("reactionStyle", () => {
     const [still, motion] = reactionStyle().split("@media (prefers-reduced-motion:no-preference){");
     expect(still).not.toContain("animation");
     const rules = motion.split("\n").filter((line) => line.includes("{animation:"));
-    for (const rule of rules) expect(rule).toMatch(/^#pet\.react-(feed|pat|coffee|sleep) /);
+    for (const rule of rules)
+      expect(rule).toMatch(/^#pet\.(react-(feed|pat|coffee|sleep)|cut|land) /);
     expect(rules).toHaveLength(names(motion).length);
+  });
+
+  it("cuts and lands a changed mood only behind the reduced-motion query", () => {
+    const [still, motion] = reactionStyle().split("@media (prefers-reduced-motion:no-preference){");
+    for (const rule of [
+      `#pet.cut .hop{animation:cut-once ${CUT_MS}ms ease-in 0ms both}`,
+      `#pet.land .hop{animation:land-once ${LAND_MS}ms ease-out 0ms both}`,
+      "#pet.land .mood{animation:word-once 160ms step-end 0ms both}",
+    ]) {
+      expect(still).not.toContain(rule);
+      expect(motion).toContain(rule);
+    }
+  });
+
+  it("pauses the idle loops and leaves them to the poses", () => {
+    const [still, motion] = reactionStyle().split("@media (prefers-reduced-motion:no-preference){");
+    const pause =
+      "#pet:is(.react-feed,.react-pat,.react-coffee,.react-sleep) :is(.lean,.breath){animation-play-state:paused}";
+    expect(still).not.toContain(pause);
+    expect(motion).toContain(pause);
+    expect(motion).not.toMatch(/\.(lean|breath)\b[^{]*\{animation:/);
+  });
+
+  it("drops each seed onto the beak 50 ms before its peck", () => {
+    for (const [i, peck] of PECKS.entries()) {
+      const css = reactionStyle();
+      expect(css).toContain(
+        `#pet.react-feed .seed${i}{animation:seed${i}-once ${peck}ms ease-in-out 0ms both}`,
+      );
+      const frames = css.match(new RegExp(`@keyframes seed${i}-once\\{(.+)\\}`))?.[1] ?? "";
+      const keys = [...frames.matchAll(/([\d.]+)%\{([^}]*)\}/g)].map(([, at, style]) => ({
+        ms: Math.round((Number(at) / 100) * peck),
+        style,
+      }));
+      expect(keys.map((key) => key.ms)).toEqual([0, peck - 300, peck - 50, peck]);
+      expect(keys[1].style).toContain("transform:translateY(-104px);opacity:1");
+      expect(keys[2].style).toContain("transform:translateY(0);opacity:1");
+      expect(keys[3].style).toContain("transform:translateY(0);opacity:0");
+    }
   });
 
   it("shares no keyframe name with the poses", () => {
@@ -60,10 +101,14 @@ describe("reactionStyle", () => {
 });
 
 describe("props", () => {
-  it("draws seeds, a cup and three letters on the chick's grid", () => {
-    const svg = props();
+  it.each(MOODS)("draws the %s look's seeds, cups and letters on the chick's grid", (mood) => {
+    const svg = props(mood);
     expect(svg.match(/class="prop seed\d"/g)).toHaveLength(3);
     expect(svg.match(/class="prop cup"/g)).toHaveLength(1);
+    expect(svg.match(/class="prop sip"/g)).toHaveLength(1);
+    expect(Number(svg.match(/class="prop seed0"><path[^>]* d="M\d+ (\d+)/)?.[1])).toBe(
+      (MOUTH[mood] - 3) * 4,
+    );
     expect(svg.match(/fill="currentColor">z</g)).toHaveLength(3);
     const paths = [...svg.matchAll(/ d="([^"]+)"/g)].map((match) => match[1]);
     expect(paths.length).toBeGreaterThan(3);
@@ -74,7 +119,9 @@ describe("props", () => {
   });
 
   it("hides every prop at rest and reuses no pose class", () => {
-    const classes = [...props().matchAll(/class="([^"]+)"/g)].map((match) => match[1].split(" "));
+    const classes = [...props("content").matchAll(/class="([^"]+)"/g)].map((match) =>
+      match[1].split(" "),
+    );
     expect(reactionStyle()).toContain(".prop{opacity:0;");
     for (const each of classes) {
       expect(each).toContain("prop");

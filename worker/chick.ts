@@ -100,10 +100,31 @@ const BODY =
     ),
   ) + paint(at(14, 10, "...ii", ".ii..", "i...."));
 
+// The row where each mood's beak starts, with the look's sink.
+export const MOUTH: Record<Mood, number> = {
+  content: 20,
+  happy: 20,
+  hungry: 20,
+  grumpy: 21,
+  tired: 22,
+  asleep: 23,
+};
+
 const EYES = [17, 26];
 
-function eyes(y: number, rows: string[], xs = EYES): string {
-  const pair = xs.map((x) => `<g class="eye">${paint(at(x, y, ...rows))}</g>`).join("");
+const WIDE_EYE = [".eee.", "ewwwe", "ewewe", "ewwwe", ".eee."];
+
+function eyes(y: number, rows: string[], wideY: number, shut = "eee", xs = EYES): string {
+  const inset = (WIDE_EYE[0].length - rows[0].length) / 2;
+  const pair = xs
+    .map(
+      (x) => `<g class="eye">
+<g class="open">${paint(at(x, y, ...rows))}</g>
+<g class="shut">${paint(at(x, 18, shut))}</g>
+<g class="wide">${paint(at(x - inset, wideY, ...WIDE_EYE))}</g>
+</g>`,
+    )
+    .join("");
   return `<g class="look">${pair}</g>`;
 }
 
@@ -127,12 +148,17 @@ function blush(opacity: number, color = BLUSH, width = 3, height = 1): string {
 }
 
 function beak(y: number, ...rows: string[]): string {
-  return `<g class="beak">${paint(at(21, y, ...rows))}</g>`;
+  return `<g class="beak">
+<g class="rest">${paint(at(21, y, ...rows))}</g>
+<g class="gape">${paint(at(21, y, "bbbb", "bmmb", "bmmb", ".bb."))}</g>
+<g class="chomp">${paint(at(21, y, "bbbb", ".bb."))}</g>
+</g>`;
 }
 
 function feet(spread: number): string {
   const rows = [".#o#.", ".#o#.", "#ooo#", "#####"];
-  return paint(at(17 - spread, 30, ...rows)) + paint(at(24 + spread, 30, ...rows));
+  return `<g class="foot l">${paint(at(17 - spread, 30, ...rows))}</g>
+<g class="foot r">${paint(at(24 + spread, 30, ...rows))}</g>`;
 }
 
 function shadow(from: number, to: number): string {
@@ -153,15 +179,15 @@ type Look = {
   shadow?: string;
 };
 
-// Two eighth notes leaving the right earcup, set in the card's font on its 11px grid.
+// Two eighth notes leaving the left earcup, set in the card's font on its 11px grid.
 function notes(muted: string): string {
   return [
-    [148, 22],
-    [155, 11],
+    [36, 22],
+    [29, 11],
   ]
     .map(
       ([x, size], i) =>
-        `<text class="note n${i}" x="${x}" y="60" font-size="${size}" fill="${muted}">♪</text>`,
+        `<text class="note n${i}" x="${x}" y="60" font-size="${size}" fill="${muted}" text-anchor="end">♪</text>`,
     )
     .join("");
 }
@@ -174,7 +200,7 @@ const SHADOW = shadow(14, 31);
 const LOOKS: Record<Mood, Look> = {
   content: {
     strand: at(21, 1, "..###.", ".#hhh#", "#hh##.", "#h#...", "#h#...", "###..."),
-    face: eyes(16, ["eew", "eee", "eee", "eee"]) + blush(0.7) + beak(20, "bbbb", ".bb."),
+    face: eyes(16, ["eew", "eee", "eee", "eee"], 15) + blush(0.7) + beak(20, "bbbb", ".bb."),
     marks: notes,
   },
   happy: {
@@ -199,7 +225,7 @@ const LOOKS: Record<Mood, Look> = {
   hungry: {
     strand: at(21, 2, "..###.", ".#hhh#", "#hh##.", "#h#...", "###..."),
     face:
-      eyes(16, ["eew", "eee", "eee", "wee"]) +
+      eyes(16, ["eew", "eee", "eee", "wee"], 15) +
       blush(0.7) +
       beak(20, "bbbb", "bmmb", "bttb", ".bb.") +
       `<path class="drool" fill="${INKS.d[0]}" d="${trace(at(25, 22, "d", "d"), "d")}"/>`,
@@ -211,9 +237,7 @@ const LOOKS: Record<Mood, Look> = {
     shadow: shadow(12, 33),
     strand: at(21, 3, "..####.", ".#hhhh#", "#hh##h#", "###.###"),
     face:
-      [16, 25]
-        .map((x) => `<g class="eye">${paint(at(x, 17, "#####", ".eew.", ".eee."))}</g>`)
-        .join("") +
+      eyes(17, ["#####", ".eew.", ".eee."], 15, "#####", [16, 25]) +
       both(20, ["ggg"]) +
       blush(0.4) +
       beak(21, "bbbb", ".bb."),
@@ -224,12 +248,15 @@ const LOOKS: Record<Mood, Look> = {
     shadow: shadow(12, 33),
     strand: at(21, 0, ".#....", "#h#...", ".#h##.", "##hh#.", "#h##..", ".#h#..", ".###.."),
     face:
-      eyes(17, ["eee", "eee", "eee"]) +
+      eyes(17, ["eee", "eee", "eee"], 17) +
       brows(16, 16, ["##..", "..##"]) +
       blush(0.85, FLUSH) +
       beak(21, ".bb.", "bbbb"),
     marks: () =>
-      `<g class="vein">${paint(at(37, 4, ".a.a.", "aa.aa", ".....", "aa.aa", ".a.a."))}</g>`,
+      `<g class="vein">
+<g class="small">${paint(at(37, 4, ".a.a.", "aa.aa", ".....", "aa.aa", ".a.a."))}</g>
+<g class="big">${paint(at(36, 3, "..a.a..", "..a.a..", "aaa.aaa", ".......", "aaa.aaa", "..a.a..", "..a.a.."))}</g>
+</g>`,
   },
   asleep: {
     wing: DROOP,
@@ -257,15 +284,17 @@ export function chick(mood: Mood, muted: string): string {
   const wing = paint(look.wing ?? WING);
   return `${look.shadow ?? SHADOW}
 <g class="hop">
-<g class="breath">
 ${look.feet ?? FEET}
+<g class="breath">
+<g class="tilt">
 <g class="lean">
 <g${look.sink ? ` transform="translate(0 ${look.sink * PX})"` : ""}>
 <g class="wing l">${wing}</g>
 <g class="wing r"><g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${wing}</g></g>
-${paint(look.strand)}
+<g class="strand"><g class="whip">${paint(look.strand)}</g></g>
 ${BODY}
 ${look.face}
+</g>
 </g>
 </g>
 </g>
