@@ -59,8 +59,25 @@ In the README since 2026-12-19: both render on github.com/kridijaw in Chromium a
 
 Both follow the color scheme like the hero: the README wraps each in a `<picture>` whose dark source is the plain URL and whose fallback `<img>` adds `?theme=light`. On 2026-12-19 the live profile showed the light cards in light mode and the dark ones in dark mode, in Chromium and WebKit at 1280 and 390.
 
-Click test: `/pet/feed` answered 302, and the pet's Camo URL went from "NEVER UPDATED" to "UPDATED 2026-12-19 14:24 UTC" on the first poll, about a second later, so the lag can be far below the minute measured above.
+Click test on 2026-12-19, when a GET on `/pet/feed` still fed the pet and answered 302 (see "Pet page" for what it does now): the pet's Camo URL went from "NEVER UPDATED" to "UPDATED 2026-12-19 14:24 UTC" on the first poll, about a second later, so the lag can be far below the minute measured above.
 
 ## Pet buttons
 
 The pet's actions are four static SVG buttons in one line under the pet, each an `<img>` with a percentage `width`. GitHub's markdown API keeps those widths and the `<p>` wrappers, so the buttons scale with the card and the row spans it exactly. With no whitespace between the links, the row did not wrap in Chromium or WebKit at 800 or 390 in a local copy of the README page. GitHub also wraps each `<picture>` in a `themed-picture` element. On 2026-12-19 the live profile showed the row flush with the pet card, unwrapped, in Chromium and WebKit at 1280 and 390, light and dark.
+
+## Pet page
+
+The four buttons link to `/pet/<action>`. A GET there serves an HTML page with the chick, its mood, the meters and four real buttons, the linked one pulsing, and no longer changes the pet. A POST to the same path performs the action and answers with the new stage, which the page swaps in. The POST needs `Sec-Fetch-Site: same-origin` and gets a 403 without it. The limit is 20 POSTs per minute per IP. Above it the answer is a 429 with the unchanged pet.
+
+A tap plays a sound and a reaction of 1.3 to 1.6 s. Under reduced motion the reaction is left out and the sound stays. The mute button keeps its state in `localStorage`.
+
+`npm run shots:pet` opens the page from `wrangler dev` in Chromium and WebKit at 1280 and 390, light and dark, and saves one screenshot at rest and one halfway through the reaction. After each tap it fails unless the POST answered 200, the stage was replaced, the console is free of errors and the page created one oscillator per tone of the cue. One more run per engine mutes the page, reloads it and fails unless the button still reads "sound off" and a tap creates no oscillator. It keeps the page from reaching the speakers, so it does not show that a cue is audible. A run sends 10 POSTs, so leave a minute between runs.
+
+On 2026-12-22, from a local Worker:
+
+- Requests with curl: GET 200, POST without the header 403, POST with it 200, and 429 once the limit was reached.
+- Page: `npm run shots:pet` passed in Chromium and WebKit at 1280 and 390, light and dark. At 390 and 360 the four buttons stayed in one row and nothing overflowed.
+- Reactions: all four showed in both engines. With reduced motion emulated, none ran and the buttons unlocked as soon as the POST was answered.
+- Sound: each cue created its oscillators in both engines, and none while muted, also after a reload. With the output silenced, the `AudioContext` was running and the cues peaked at about 0.15 of full scale. Nobody has listened to them yet.
+
+Not checked on the live profile yet.
