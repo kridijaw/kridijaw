@@ -20,9 +20,9 @@
 <br>
 <a href="https://gym.kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-3-dark.svg"><img alt="Rains or Gains: Does the weather or a holiday change how full the gym is?" src="assets/project-3-light.svg"></picture></a>
 <br>
-<a href="https://github.com/kridijaw/claude-tokens"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-4-dark.svg"><img alt="claude-tokens: Claude Code token usage per repo, kept after the transcripts are gone" src="assets/project-4-light.svg"></picture></a>
+<a href="https://github.com/kridijaw/claude-tokens"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-4-dark.svg"><img alt="claude-tokens: Claude Code token usage per repo, kept after the logs are gone" src="assets/project-4-light.svg"></picture></a>
 <br>
-<a href="https://bahn.kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-5-dark.svg"><img alt="train-delay-metrics: Delay statistics for any Deutsche Bahn train and station, from open data" src="assets/project-5-light.svg"></picture></a>
+<a href="https://bahn.kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-5-dark.svg"><img alt="train-delay-metrics: Open-data delay stats for any Deutsche Bahn train and station" src="assets/project-5-light.svg"></picture></a>
 </p>
 
 <p>

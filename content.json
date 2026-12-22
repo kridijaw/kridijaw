@@ -27,13 +27,13 @@
     },
     {
       "title": "claude-tokens",
-      "blurb": "Claude Code token usage per repo, kept after the transcripts are gone",
+      "blurb": "Claude Code token usage per repo, kept after the logs are gone",
       "pitch": "Every Claude Code token you spent, still counted after the logs are gone",
       "url": "https://github.com/kridijaw/claude-tokens"
     },
     {
       "title": "train-delay-metrics",
-      "blurb": "Delay statistics for any Deutsche Bahn train and station, from open data",
+      "blurb": "Open-data delay stats for any Deutsche Bahn train and station",
       "pitch": "How late your Deutsche Bahn train usually runs",
       "url": "https://bahn.kridi.dev/"
     }
