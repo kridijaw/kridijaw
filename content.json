@@ -1,6 +1,6 @@
 {
   "name": "kurnik",
-  "intro": "I build web products for clients and for myself, and release strange little browser games under the label slopmaster-kurnik.",
+  "intro": "I build web products and release strange little browser games under the label slopmaster-kurnik.",
   "links": [
     { "label": "kridi.dev", "url": "https://kridi.dev/" },
     { "label": "itch.io", "url": "https://slopmaster-kurnik.itch.io" },
@@ -9,7 +9,7 @@
   "projects": [
     {
       "title": "duoprint.design",
-      "blurb": "Print-on-demand shop with built-in design editor",
+      "blurb": "A print-on-demand shop with its own design editor",
       "pitch": "Design it in the browser, then have it printed and shipped",
       "url": "https://duoprint.design/"
     },

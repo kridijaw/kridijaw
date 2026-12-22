@@ -5,13 +5,13 @@
   <img alt="kurnik: a reel of featured projects" src="assets/hero-light.svg">
 </picture>
 
-I build web products for clients and for myself, and release strange little browser games under the label slopmaster-kurnik.
+I build web products and release strange little browser games under the label slopmaster-kurnik.
 
 [kridi.dev](https://kridi.dev/) · [itch.io](https://slopmaster-kurnik.itch.io) · [hi@kridi.dev](mailto:hi@kridi.dev)
 
 ## Projects
 
-- [duoprint.design](https://duoprint.design/): Print-on-demand shop with built-in design editor
+- [duoprint.design](https://duoprint.design/): A print-on-demand shop with its own design editor
 - [The Slop Machine](https://slopmaster-kurnik.itch.io/slopmachine): A satirical incremental game about running an AI content farm
 - [Rains or Gains](https://gym.kridi.dev/): Does the weather or a holiday change how full the gym is?
 - [claude-tokens](https://github.com/kridijaw/claude-tokens): Claude Code token usage per repo, kept after the transcripts are gone
