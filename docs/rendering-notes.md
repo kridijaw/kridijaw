@@ -65,7 +65,7 @@ Click test on 2026-12-19, when a GET on `/pet/feed` still fed the pet and answer
 
 One sprite pixel of the chick is 4 units, on the card and on the page.
 
-- On the grid: every idle motion of the body, eyes, beak, feet, strand, wings and vein. It uses `step-end` timing, translations in multiples of 4px and drawn frames switched by `opacity`, never `rotate()` or `scale()`. In the reactions `.tilt`, the pupils, the strand's bob, the folding wings, the cup and the drawn frames step the same way, and the shadow widens in one step when the chick falls asleep.
+- On the grid: every idle motion of the body, eyes, beak, feet, strand, wings and vein. It uses `step-end` timing, translations in multiples of 4px and drawn frames switched by `opacity`, never `rotate()` or `scale()`. The one exception is the mirror of the side view, a stepped `scaleX(-1)`. In the reactions `.tilt`, the pupils, the strand's bob, the folding wings, the cup and the drawn frames step the same way, and the shadow widens in one step when the chick falls asleep.
 - Smooth: the pat, the squashes and the jump on `.hop` with its shadow, the strand whip and the wing flaps in reactions, the falling feed seeds, the vein's fade on a sleep tap, the marks set in the font (notes, Zs, hearts, snore letters) and the drool.
 
 Each group in `chick()` has one job:
@@ -75,9 +75,24 @@ Each group in `chick()` has one job:
 - `.tilt`: reactions.
 - `.lean`: the mood's idle gesture (sway, nod, dip). Reactions pause `.lean` and `.breath` and never animate them.
 
+The card wraps the chick in four more groups for the roam:
+
+- `.roam`: the chick's place on the card.
+- `.front`: the front view with its hearts and notes, shown at a stop.
+- `.side`: the side view from `worker/chick-side.ts`, shown during a walk.
+- `.turn`: mirrors the side view when the chick walks left.
+
 The drawn frames are `open`, `shut` and `wide` for the eyes, `rest`, `gape` and `chomp` for the beak, `small` and `big` for the vein. The happy and asleep looks draw their eyes without frames. The card carries `wide`, `gape` and `chomp` too, but only the page shows them. The rule that hides the wide eyes selects `.eye .wide`, because the card's wide layout is a `.wide` group too.
 
 The notes leave from the left earcup and the hearts from the right, so they never meet.
+
+On the card the happy, content, hungry and tired looks roam. Grumpy and asleep stay at home, and the page has no roam. The chick walks in side view and stands in front view, where its idle motion and the pat play as before. The first walk opens the loop, because the loop restarts on every load. `worker/pet-roam.ts` holds the routes:
+
+- Stops, in units from home: 0, 192 and 384 on the wide layout, 0, 96 and 184 on the narrow one. Tired only goes to the middle stop.
+- A frame moves the chick 8 units. It lasts 100 ms for happy, 150 ms for content and hungry, 300 ms for tired.
+- The feet alternate between `stride` and `pass`. On `pass` the body rises 8 units for happy and 4 for the others.
+
+The narrow layout swaps every roam loop by `animation-name`, the walk cycle included. Crossing 500px restarts the loops whose name changes, and an `<img>` can cross it while it loads. While `stride`, `pass` and `gait` kept their names, the feet ran out of step with the position. One image URL shown on both sides of 500px on the same page restarts all the time and never leaves home.
 
 `npm run frames:pet` renders the motion without a Worker and writes PNGs to `.shots/frames` (`--out` changes the folder, `--only` takes the start of a name):
 
@@ -85,9 +100,23 @@ The notes leave from the left earcup and the hearts from the right, so they neve
 - `idle-<mood>`: the first 9.7 s of the idle loops, a frame every 100 ms.
 - `loop-pat-<mood>`: the pat at the end of the 60 s loop, for happy and content.
 - `rest`: all six looks without animation.
-- `cards-chromium` and `cards-webkit`: the six cards in both themes, loaded through `<img>`. The script fails if two shots a second apart are equal.
+- `side`: the front view of each walker beside its side view on `stride`, on `pass` and mirrored, in both themes.
+- `roam-<mood>` and `roam-narrow-<mood>`: the card along its route, on the wide and the narrow layout. The script fails if the chick is off its position, in the wrong view or less than 12 units from the timestamp.
+- `roam-webkit-<mood>` and `roam-webkit-narrow-<mood>`: the same from WebKit.
+- `cards-chromium` and `cards-webkit`: the six cards in both themes and a narrow column in dark, loaded through `<img>`, after 1.6 s. The script fails if two shots a second apart are equal.
+- `cards-chromium-late` and `cards-webkit-late`: the same cards after 5 s.
 
-The strips and `rest` come from Chromium only.
+The reaction, idle and pat strips, `rest` and `side` come from Chromium only.
+
+On 2026-12-23, with the roam added:
+
+- Roam strips: all 16 passed in Chromium and WebKit, wide and narrow. The first frame is already in side view, the feet alternate, the chick faces the way it walks, and it stands in front view at every stop. The pat of happy and content plays at home.
+- Room beside a full timestamp, over the whole loop in 50 ms steps: happy comes closest, 26 units on wide and 28 on narrow in Chromium, one more each in WebKit. The strips sample that rest while the sway leans left, where wide reads 34.
+- Cards inside `<img>`: all 18 drew and animated in both engines. After 5 s content stood at the middle stop and happy at the far one, on wide and narrow.
+- Feet against position inside `<img>`, on the light happy, content and tired cards at 846px, eight loads each: Chromium showed no mismatch. In WebKit content and tired showed none, and happy was out of step in 3 loads, for at most 2 % of the shots. The cause of that rest is not known.
+- The dark content card grew from 45.6 KB to 51.2 KB.
+
+Not checked on the live profile yet.
 
 ## Pet page
 
