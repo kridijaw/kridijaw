@@ -1,7 +1,7 @@
 import type { Mood } from "./pet-state.ts";
 
 // One pixel of the chick, in the card's units.
-const PX = 4;
+export const PX = 4;
 const COLS = 46;
 export const CHICK_W = COLS * PX;
 export const CHICK_H = 34 * PX;
@@ -26,7 +26,7 @@ const INKS: Record<string, [color: string, on?: string]> = {
   d: ["#9bd8ff"],
   a: ["#e5534b"],
 };
-const BLUSH = "#ff7d5c";
+export const BLUSH = "#ff7d5c";
 const FLUSH = "#ff5c4a";
 
 // One string per row and one character per pixel; "." is empty.
@@ -161,7 +161,7 @@ function feet(spread: number): string {
 <g class="foot r">${paint(at(24 + spread, 30, ...rows))}</g>`;
 }
 
-function shadow(from: number, to: number): string {
+export function shadow(from: number, to: number): string {
   const wide = "x".repeat(to - from + 1);
   const narrow = `..${wide.slice(4)}`;
   return `<path class="shadow" d="${trace(at(from, 32, narrow, wide, narrow), "x")}"/>`;
@@ -279,6 +279,10 @@ const LOOKS: Record<Mood, Look> = {
   },
 };
 
+export function strand(mood: Mood): string {
+  return paint(LOOKS[mood].strand);
+}
+
 export function chick(mood: Mood, muted: string): string {
   const look = LOOKS[mood];
   const wing = paint(look.wing ?? WING);
@@ -291,7 +295,7 @@ ${look.feet ?? FEET}
 <g${look.sink ? ` transform="translate(0 ${look.sink * PX})"` : ""}>
 <g class="wing l">${wing}</g>
 <g class="wing r"><g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${wing}</g></g>
-<g class="strand"><g class="whip">${paint(look.strand)}</g></g>
+<g class="strand"><g class="whip">${strand(mood)}</g></g>
 ${BODY}
 ${look.face}
 </g>
