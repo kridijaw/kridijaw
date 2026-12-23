@@ -29,6 +29,7 @@ export type Deps = {
   pet: PetStore;
   petLimit: (key: string) => Promise<boolean>;
   now: number;
+  seed: number;
   timeoutMs?: number;
 };
 
@@ -45,7 +46,8 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
   if (url.pathname === PET_PATH) {
     if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
     const state = await deps.pet.view();
-    return svg(request, renderPet({ state, theme: themeOf(url), font: deps.font }));
+    const { font, seed } = deps;
+    return svg(request, renderPet({ state, theme: themeOf(url), font, seed }));
   }
   if (url.pathname === PET_PAGE_PATH) {
     if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });

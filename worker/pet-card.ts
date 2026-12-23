@@ -3,6 +3,7 @@ import { CHICK_H, CHICK_W, chick } from "./chick.ts";
 import { isWalker, sideChick } from "./chick-side.ts";
 import { METERS_W, meters } from "./meters.ts";
 import { roamStyle } from "./pet-roam.ts";
+import { PAT_LEAD, script } from "./pet-script.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
 
 export const PET_WIDTH = 846;
@@ -12,8 +13,6 @@ const CREATURE_X = 8;
 const GROUND = PET_HEIGHT - 14;
 // The pat is slopmachine's, sized in CSS px on a 43.3px-wide creature, so 1px there is this many units.
 const UNIT = CHICK_W / 43.3;
-// The hearts outlast the 900ms pat by 400ms, so the pat starts this long before each loop ends.
-export const PAT_LEAD = 1300;
 
 const HEART_INK = "#e5819b";
 // The hearts leave from above the right earcup.
@@ -331,17 +330,30 @@ function percent(ms: number, cycle: number): string {
   return `${num((ms / cycle) * 100)}%`;
 }
 
+export type Pats = { cycle: number; starts: number[] };
+const ONE_PAT: Pats = { cycle: 60000, starts: [60000 - PAT_LEAD] };
+
+function idleKeys(idle: Key[], from: number, to: number): Key[] {
+  const gap = to - from;
+  const slots = Math.round(gap / BLINK_EVERY);
+  return Array.from({ length: slots }, (_, slot) => from + (slot * gap) / slots)
+    .flatMap((start) => idle.map(([at, style, ease]): Key => [start + at, style, ease]))
+    .filter(([at]) => at < to);
+}
+
 // Holds the first key until the motion starts and the last one to the end of the loop.
-function keyframes({ name, ms, delay = 0, keys, idle = [] }: Motion, cycle: number): string {
-  const wait = cycle - PAT_LEAD;
-  const start = wait + delay;
-  const slots = Math.max(1, Math.round(wait / BLINK_EVERY));
+function keyframes(
+  { name, ms, delay = 0, keys, idle = [] }: Motion,
+  { cycle, starts }: Pats,
+): string {
   const timed = [
-    ...Array.from({ length: slots }, (_, slot) => (slot * wait) / slots).flatMap((from) =>
-      idle.map(([at, style, ease]): Key => [from + at, style, ease]),
-    ),
-    ...keys.map(([at, style, ease]): Key => [start + (ms * at) / 100, style, ease]),
+    ...starts.flatMap((start, i) => [
+      ...idleKeys(idle, i === 0 ? 0 : starts[i - 1] + PAT_LEAD, start),
+      ...keys.map(([at, style, ease]): Key => [start + delay + (ms * at) / 100, style, ease]),
+    ]),
+    ...idleKeys(idle, starts.length === 0 ? 0 : starts[starts.length - 1] + PAT_LEAD, cycle),
   ];
+  if (timed.length === 0) return "";
   const frames = timed.map(([at, style, ease], i) => {
     let selector = percent(at, cycle);
     if (i === 0 && at > 0) selector = `0%,${selector}`;
@@ -351,11 +363,12 @@ function keyframes({ name, ms, delay = 0, keys, idle = [] }: Motion, cycle: numb
   return `@keyframes ${name}{${frames.join("")}}`;
 }
 
-function pat(cycle: number): string {
-  return PAT.map(
-    (motion) =>
-      `${motion.selector}{animation:${motion.name} ${cycle}ms ${motion.ease} infinite}\n${keyframes(motion, cycle)}`,
-  ).join("\n");
+function pat(pats: Pats): string {
+  return PAT.flatMap((motion) => {
+    const frames = keyframes(motion, pats);
+    if (!frames) return [];
+    return `${motion.selector}{animation:${motion.name} ${pats.cycle}ms ${motion.ease} infinite}\n${frames}`;
+  }).join("\n");
 }
 
 // Plays a motion once, only under `scope`.
@@ -383,13 +396,11 @@ function heartsAt(ms: number): string {
   }).join("");
 }
 
-const PATTED = `${pat(60000)}\n${MUSIC}`;
-
 type Pose = { still: string; motion: string; hearts: boolean };
 
 const POSES: Record<Mood, Pose> = {
-  happy: { still: heartsAt(250), motion: PATTED, hearts: true },
-  content: { still: NOTE_STILL, motion: PATTED, hearts: true },
+  happy: { still: heartsAt(250), motion: MUSIC, hearts: true },
+  content: { still: NOTE_STILL, motion: MUSIC, hearts: true },
   asleep: {
     still: "",
     motion: `${DOZE}\n${ZS}`,
@@ -422,11 +433,10 @@ const BASE = `.hop{transform-origin:92px 134px}
 .shut,.eye .wide,.gape,.chomp,.big{opacity:0}
 ${HEARTS.map(({ cy }, i) => `.rise.h${i}{transform-origin:${num(HEARTS_X)}px ${num(cy)}px}`).join("")}`;
 
-export function poseStyle(mood: Mood): string {
-  const pose = POSES[mood];
-  const motion =
-    pose.motion && `\n@media (prefers-reduced-motion:no-preference){\n${pose.motion}\n}`;
-  return `${BASE}\n${pose.still}${motion}`;
+export function poseStyle(mood: Mood, pats: Pats = ONE_PAT): string {
+  const { still, motion, hearts } = POSES[mood];
+  const moves = hearts ? `${pat(pats)}\n${motion}` : motion;
+  return `${BASE}\n${still}\n@media (prefers-reduced-motion:no-preference){\n${moves}\n}`;
 }
 
 export const HEART_MARKUP = HEARTS.map(
@@ -439,7 +449,7 @@ function creature(mood: Mood, pose: Pose, theme: Theme): string {
   const hearts = pose.hearts ? `\n${HEART_MARKUP}` : "";
   const front = `${chick(mood, theme.muted)}${hearts}`;
   const views = isWalker(mood)
-    ? `<g class="front">\n${front}\n</g>\n<g class="side"><g class="turn">${sideChick(mood)}</g></g>`
+    ? `<g class="front">\n${front}\n</g>\n<g class="turn">${sideChick(mood)}</g>`
     : front;
   const nested = `<svg x="${CREATURE_X}" y="${y}" width="${CHICK_W}" height="${CHICK_H}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible">
 ${views}
@@ -451,11 +461,12 @@ ${isWalker(mood) ? `<g class="roam">\n${nested}\n</g>` : nested}
 </g>`;
 }
 
-function cardStyle(mood: Mood): string {
-  const roam = roamStyle(mood);
-  if (!roam) return poseStyle(mood);
+function cardStyle(mood: Mood, seed: number): string {
+  if (!isWalker(mood)) return poseStyle(mood);
+  const acts = script(mood, seed);
+  const roam = roamStyle(acts);
   return `${roam.still}
-${poseStyle(mood)}
+${poseStyle(mood, { cycle: acts.cycle, starts: acts.pats })}
 @media (prefers-reduced-motion:no-preference){
 ${roam.wide}
 }
@@ -519,9 +530,9 @@ function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): strin
 </g>`;
 }
 
-export type PetCardOptions = { state: PetState; theme: Theme; font: string };
+export type PetCardOptions = { state: PetState; theme: Theme; font: string; seed: number };
 
-export function renderPet({ state, theme, font }: PetCardOptions): string {
+export function renderPet({ state, theme, font, seed }: PetCardOptions): string {
   const mood = moodOf(state, state.at);
   const pose = POSES[mood];
   const when = stamp(state.updated);
@@ -537,7 +548,7 @@ text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 .slot{opacity:${EMPTY}}
 ${place(WIDE)}
 @media (max-width:500px){.wide{display:none}.narrow{display:inline}${place(NARROW)}}
-${cardStyle(mood)}
+${cardStyle(mood, seed)}
 </style>
 ${layer(WIDE, theme, state, mood)}
 ${layer(NARROW, theme, state, mood)}

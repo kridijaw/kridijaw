@@ -29,6 +29,7 @@ function deps(overrides: Partial<Deps> = {}): Deps {
     pet: memoryPet({ now: NOW }),
     petLimit: async () => true,
     now: NOW,
+    seed: 1,
     timeoutMs: 20,
     ...overrides,
   };
@@ -182,6 +183,18 @@ describe("pet", () => {
     const etag = response.headers.get("ETag") ?? "";
     const again = await handle(new Request(PET, { headers: { "If-None-Match": etag } }), deps());
     expect(again.status).toBe(304);
+  });
+
+  it("draws another roam for another seed", async () => {
+    const [one, two] = await Promise.all(
+      [1, 2].map((seed) => handle(new Request(PET), deps({ seed }))),
+    );
+    const etag = one.headers.get("ETag") ?? "";
+    expect(two.headers.get("ETag")).not.toBe(etag);
+    expect(await two.text()).not.toBe(await one.text());
+    const ask = () => new Request(PET, { headers: { "If-None-Match": etag } });
+    expect((await handle(ask(), deps({ seed: 1 }))).status).toBe(304);
+    expect((await handle(ask(), deps({ seed: 2 }))).status).toBe(200);
   });
 
   it("draws the light theme when asked and the dark one otherwise", async () => {

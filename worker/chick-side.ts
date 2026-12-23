@@ -8,6 +8,14 @@ export function isWalker(mood: Mood): mood is Walker {
   return (WALKERS as readonly Mood[]).includes(mood);
 }
 
+export type SideView = "walk" | "dash" | "skip" | "stand" | "bow";
+export const VIEWS: Record<Walker, readonly SideView[]> = {
+  happy: ["walk", "dash", "skip", "stand"],
+  content: ["walk", "stand", "bow"],
+  hungry: ["walk", "dash", "stand", "bow"],
+  tired: ["walk", "stand"],
+};
+
 // How far the body rises on `pass`, in the card's units.
 export const LIFT: Record<Walker, number> = { happy: 8, content: 4, hungry: 4, tired: 4 };
 
@@ -82,15 +90,59 @@ const FACES: Record<Walker, string> = {
     paint(at(34, 21, "bbbbb", "bbbb.")),
 };
 
+const BOW =
+  paint(
+    at(
+      10,
+      7,
+      "...........############.......",
+      ".........##hhhhhhh#ccc###.....",
+      ".......##hhhhhhhhh#ccc#hh##...",
+      "......#hhhhhhhhhh#ccc#hhhhh#..",
+      ".....#h###hhhhhhh#ccc#hhhhhh#.",
+      ".....###yy##hhhh#ccc#hhhhhhh#.",
+      "....#yyyyyyy##hh#ccc#hhhhhhhh#",
+      "....#yyyyyyyyy##ccc#hhhhhhhhh#",
+      "....#yyyyyyyyyy#ccc#hhhhhhhhh#",
+      "....#yyyyyyyyy#ccc##hhhhhhhhh#",
+      "....#yyyyyyyykkkkkyy##hhhhhhh#",
+      "....#yyyyyyykkkkkkkyyy##hhhhh#",
+      "###.#yyyyyyykklllkkyyyyy##hhh#",
+      "#yy##yyyyyyykklllkkyyyyyyy##h#",
+      ".#yyyyyyyyyykklllkkyyyyyyyyy##",
+      "..###yyyyyyykkkkkkkyyyyyyyyyy#",
+      "....#yyyyyyyykkkkkyyyyyyyyyyy#",
+      "....#yyyyyyyyyyyyyyyyyyyyyyy#.",
+      ".....#yyyyyyyyyyyyyyyyyyyyy#..",
+      ".....#yyyyyyyyyyyyyyyyyyyyy#..",
+      "......#yyyyyyyyyyyyyyyyyyyy#..",
+      ".......#ssssyyyyyyyyyyssss#...",
+      "........#ssssssssssssssss#....",
+      ".........##ssssssssssss##.....",
+      "...........############.......",
+    ),
+  ) +
+  paint(at(19, 9, "..iii", "ii...")) +
+  paint(at(16, 22, ...WING)) +
+  paint(at(33, 22, "eee")) +
+  paint(at(35, 27, ".bb..", "bbbb.", "bbbb.", ".bbbb", "..bbb", "....b"));
+
 export function sideChick(mood: Walker): string {
-  return `${shadow(14, 31)}
-<g class="stride">${STRIDE}</g>
+  const profile = `<use href="#side-${mood}"/>`;
+  const gait = `<g class="stride">${STRIDE}</g>
 <g class="pass">${PASS}</g>
-<g class="gait">
-<g${mood === "tired" ? ` transform="translate(0 ${PX})"` : ""}>
+<g class="gait">${profile}</g>`;
+  const views: Record<SideView, string> = {
+    walk: gait,
+    dash: gait,
+    skip: `<g class="bounce">${STRIDE}${profile}</g>`,
+    stand: `${STRIDE}${profile}`,
+    bow: `${STRIDE}${BOW}<g transform="translate(${8 * PX} ${PX})">${strand(mood)}</g>`,
+  };
+  return `<defs><g id="side-${mood}"${mood === "tired" ? ` transform="translate(0 ${PX})"` : ""}>
 ${strand(mood)}
 ${BODY}
 ${FACES[mood]}
-</g>
-</g>`;
+</g></defs>
+${VIEWS[mood].map((view) => `<g class="${view}">${shadow(14, 31)}${views[view]}</g>`).join("\n")}`;
 }

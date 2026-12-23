@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWalker, sideChick, WALKERS } from "./chick-side.ts";
+import { isWalker, sideChick, VIEWS, WALKERS } from "./chick-side.ts";
 
 const FRONT_CLASSES =
   "hop breath tilt lean wing strand whip eye open shut wide look blush beak rest gape chomp foot vein small big note drool rise drift".split(
@@ -12,6 +12,12 @@ describe("WALKERS", () => {
     expect(WALKERS.every(isWalker)).toBe(true);
     expect(isWalker("grumpy")).toBe(false);
     expect(isWalker("asleep")).toBe(false);
+  });
+});
+
+describe("VIEWS", () => {
+  it("lets only content and hungry bow", () => {
+    expect(WALKERS.filter((mood) => VIEWS[mood].includes("bow"))).toEqual(["content", "hungry"]);
   });
 });
 
@@ -28,11 +34,24 @@ describe("sideChick", () => {
     }
   });
 
-  it.each(WALKERS)("gives %s one of each walk group", (mood) => {
+  it.each(WALKERS)("gives %s one group per view", (mood) => {
     const svg = sideChick(mood);
-    for (const name of ["stride", "pass", "gait"]) {
-      expect(svg.split(`<g class="${name}">`)).toHaveLength(2);
+    const count = (name: string) => svg.split(`<g class="${name}">`).length - 1;
+    for (const view of ["walk", "dash", "skip", "stand", "bow"] as const) {
+      expect(count(view)).toBe(VIEWS[mood].includes(view) ? 1 : 0);
     }
+    expect(svg.match(/<g class="\w+"><path class="shadow"/g)).toHaveLength(VIEWS[mood].length);
+    expect(svg.match(/class="shadow"/g)).toHaveLength(VIEWS[mood].length);
+    const gaits = VIEWS[mood].filter((view) => view === "walk" || view === "dash");
+    for (const name of ["stride", "pass", "gait"]) expect(count(name)).toBe(gaits.length);
+    expect(count("bounce")).toBe(mood === "happy" ? 1 : 0);
+  });
+
+  it.each(WALKERS)("draws the profile of %s once for every view but the bow", (mood) => {
+    const svg = sideChick(mood);
+    expect(svg.split(`id="side-${mood}"`)).toHaveLength(2);
+    const upright = VIEWS[mood].filter((view) => view !== "bow");
+    expect(svg.split(`<use href="#side-${mood}"/>`)).toHaveLength(upright.length + 1);
   });
 
   it.each(WALKERS)("keeps the front view's classes off %s", (mood) => {

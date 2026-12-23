@@ -3,11 +3,12 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Browser, type BrowserType, chromium, type Page, webkit } from "playwright";
 import { CHICK_H, CHICK_W, chick } from "../worker/chick.ts";
-import { LIFT, sideChick, WALKERS, type Walker } from "../worker/chick-side.ts";
+import { isWalker, LIFT, sideChick, VIEWS, WALKERS, type Walker } from "../worker/chick-side.ts";
 import { PET_WIDTH, renderPet } from "../worker/pet-card.ts";
 import { renderPetPage, renderStage } from "../worker/pet-page.ts";
 import { REACTIONS } from "../worker/pet-reactions.ts";
-import { type RoamLayout, route, STRIDE, walks } from "../worker/pet-roam.ts";
+import { type RoamLayout, STRIDE, type Stage, stages, type View } from "../worker/pet-roam.ts";
+import { FAR, GAITS, isMove, type Script, script } from "../worker/pet-script.ts";
 import {
   ACTIONS,
   type Action,
@@ -89,6 +90,7 @@ const ROAM_PAGES = {
 const UPDATED = Date.parse("2026-12-19T11:30:00Z");
 // In the card's units.
 const CLEARANCE = 12;
+const HIGHEST: Record<Walker, number> = { happy: FAR, content: FAR, hungry: FAR, tired: 12 };
 
 function wanted(name: string): boolean {
   return name.startsWith(values.only);
@@ -173,7 +175,7 @@ async function shootRest(browser: Browser): Promise<void> {
 
 async function shootSide(browser: Browser): Promise<void> {
   const page = await browser.newPage({
-    viewport: { width: 2400, height: 1200 },
+    viewport: { width: 3600, height: 1200 },
     deviceScaleFactor: 1,
   });
   const cell = (name: string, content: string) =>
@@ -186,6 +188,9 @@ async function shootSide(browser: Browser): Promise<void> {
         cell("on-stride", side),
         cell("on-pass", side),
         cell("on-pass", `<g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${side}</g>`),
+        cell("on-stand", side),
+        ...(VIEWS[mood].includes("bow") ? [cell("on-bow", side)] : []),
+        ...(VIEWS[mood].includes("skip") ? [cell("on-air", side)] : []),
       ].join("")}</div>`;
     });
     return `<section style="background:${bg};--muted:${muted}">${rows.join("")}</section>`;
@@ -196,48 +201,161 @@ section{padding:24px}
 .row{display:flex;gap:24px;padding:24px 0}
 .shut,.eye .wide,.gape,.chomp,.big,.rise,.note{opacity:0}
 .shadow{fill:var(--muted);opacity:.25}
+.walk,.dash,.skip,.stand,.bow{opacity:0}
+.on-stride .walk,.on-pass .walk,.on-stand .stand,.on-bow .bow,.on-air .skip{opacity:1}
 .on-stride .pass,.on-pass .stride{opacity:0}
 .on-pass .gait{transform:translateY(var(--lift))}
+.on-air .bounce{transform:translateY(-12px)}
 </style>${sheets.join("")}`);
   save("side", await page.locator("body").screenshot());
   await page.close();
 }
 
-type Sample = { time: number; x: number; walking: boolean };
-
-function roamSamples(mood: Walker, layout: RoamLayout): Sample[] {
-  const { frame, cycle } = route(mood);
-  const list = walks(mood, layout);
-  const samples = list.flatMap(({ from, to, start, end, frames }, i): Sample[] => {
-    const step = Math.sign(to - from) * STRIDE;
-    const next = list[i + 1]?.start ?? cycle;
-    return [
-      ...[0, 1, 2, 3, Math.floor(frames / 2), frames - 1].map((k) => ({
-        time: start + k * frame,
-        x: from + k * step,
-        walking: true,
-      })),
-      { time: end, x: to, walking: false },
-      { time: (end + next) / 2, x: to, walking: false },
-    ];
-  });
-  if (mood === "happy" || mood === "content") {
-    samples.push({ time: cycle - 650, x: 0, walking: false });
-  }
-  return samples;
+function firstSeed(mood: Walker, fits: (acts: Script) => boolean): number {
+  let seed = 1;
+  while (!fits(script(mood, seed))) seed++;
+  return seed;
 }
 
-async function shootRoam(browser: Browser, { name, mood, layout }: Roam): Promise<void> {
+function startOf({ beats }: Script): number {
+  const [first] = beats;
+  return isMove(first) ? first.from : first.at;
+}
+
+function showcase(mood: Walker): number {
+  const acts = [...Object.keys(GAITS[mood]), "rest", "halt", "look"];
+  if (VIEWS[mood].includes("bow")) acts.push("peck");
+  const hasPat = mood === "happy" || mood === "content";
+  // A seed gives moods of the same reach the same start, so each mood passes over the starts before it.
+  const taken = WALKERS.slice(0, WALKERS.indexOf(mood)).map((other) =>
+    startOf(script(other, showcase(other))),
+  );
+  return firstSeed(mood, (one) => {
+    const kinds = new Set<string>(one.beats.map(({ kind }) => kind));
+    const [pat] = one.pats;
+    const patAway = one.beats.some(
+      (beat) => !isMove(beat) && beat.at > 0 && beat.start < pat && pat < beat.end,
+    );
+    return (
+      acts.every((act) => kinds.has(act)) && (!hasPat || patAway) && !taken.includes(startOf(one))
+    );
+  });
+}
+
+const STRIP_STAGES = 8;
+
+type Sample = Pick<Stage, "view" | "faces"> & { time: number; x: number };
+
+function stageSamples({ start, end, view, from, to, faces }: Stage): Sample[] {
+  const frames = Math.abs(to - from) / STRIDE;
+  if (frames === 0) return [{ time: (start + end) / 2, x: to, view, faces }];
+  const picks = new Set([0, 1, 2, 3, Math.floor(frames / 2), frames - 1]);
+  return [...picks]
+    .filter((k) => k < frames)
+    .sort((a, b) => a - b)
+    .map((k) => ({
+      time: start + (k * (end - start)) / frames,
+      x: from + k * faces * STRIDE,
+      view,
+      faces,
+    }));
+}
+
+function patSamples(list: Stage[], pats: number[], after: number[]): Sample[] {
+  return pats.flatMap((pat) =>
+    after.map((ms): Sample => {
+      const time = pat + ms;
+      const { to, faces } = list.find(({ end }) => time < end) as Stage;
+      return { time, x: to, view: "front", faces };
+    }),
+  );
+}
+
+function stripSamples(acts: Script, layout: RoamLayout): Sample[] {
+  const list = stages(acts, layout);
+  // A narrow pause starts before its beat does, so a stage belongs to the beat it ends in.
+  const beatOf = (stage: Stage) => acts.beats.findIndex(({ end }) => stage.end <= end);
+  const firsts = new Set(
+    acts.beats.map(({ kind }) => acts.beats.findIndex((beat) => beat.kind === kind)),
+  );
+  return [
+    ...list
+      .filter((stage, i) => i < STRIP_STAGES || firsts.has(beatOf(stage)))
+      .flatMap(stageSamples),
+    ...patSamples(list, acts.pats.slice(0, 1), [250, 650, 1000]),
+  ];
+}
+
+type Seen = { x: number; faces: number; shown: View[]; solid: View[]; gap: number };
+
+// Runs in the page. With `times` it takes the one card there through them, without it reads every card as it is.
+function readCards({
+  layout,
+  views,
+  times,
+}: {
+  layout: RoamLayout;
+  views: View[];
+  times?: number[];
+}): Seen[] {
+  const figures = [...document.querySelectorAll("figure")];
+  const read = (figure: Element): Seen => {
+    const find = (selector: string) => figure.querySelector(selector) as Element;
+    const roam = find(".roam");
+    return {
+      x: new DOMMatrix(getComputedStyle(roam).transform).e,
+      faces: new DOMMatrix(getComputedStyle(find(".turn")).transform).a,
+      shown: views.filter((view) => getComputedStyle(find(`.${view}`)).opacity !== "0"),
+      solid: views.filter((view) => getComputedStyle(find(`.${view}`)).opacity === "1"),
+      gap:
+        find(`.${layout} .meta`).getBoundingClientRect().left - roam.getBoundingClientRect().right,
+    };
+  };
+  if (!times) return figures.map(read);
+  const animations = document.getAnimations();
+  for (const animation of animations) animation.pause();
+  return times.map((time) => {
+    for (const animation of animations) animation.currentTime = time + 0.5;
+    return read(figures[0]);
+  });
+}
+
+// Returns the smallest gap to the timestamp, in the card's units.
+function checkSamples(name: string, layout: RoamLayout, samples: Sample[], seen: Seen[]): number {
+  const gaps = samples.map(({ time, x, view, faces }, i) => {
+    const at = seen[i];
+    const fail = (what: string) => {
+      throw new Error(`${name} at ${time} ms: ${what}`);
+    };
+    if (at.x !== x) fail(`the chick is at ${at.x}, not ${x}`);
+    if (at.shown.join() !== view || at.solid.join() !== view) {
+      fail(`it shows ${at.shown.join(" and ") || "nothing"}, not ${view} alone`);
+    }
+    if (view !== "front" && at.faces !== faces) fail(`it faces ${at.faces}, not ${faces}`);
+    const gap = at.gap / (ROAM_PAGES[layout].card / PET_WIDTH);
+    if (gap < CLEARANCE) fail(`the chick is ${gap} units from the timestamp`);
+    return gap;
+  });
+  return Math.min(...gaps);
+}
+
+async function openCards(
+  browser: Browser,
+  mood: Walker,
+  layout: RoamLayout,
+  seed: number,
+  captions: string[],
+): Promise<Page> {
   const { width, columns, card } = ROAM_PAGES[layout];
-  const samples = roamSamples(mood, layout);
   const page = await browser.newPage({ viewport: { width, height: 1200 }, deviceScaleFactor: 1 });
   const svg = renderPet({
     state: { ...STATES[mood], updated: UPDATED },
     theme: THEMES.dark,
     font,
+    seed,
   });
-  const figures = samples.map(
-    ({ time }) => `<figure>${svg}<figcaption>${time}</figcaption></figure>`,
+  const figures = captions.map(
+    (caption) => `<figure>${svg}<figcaption>${caption}</figcaption></figure>`,
   );
   await page.setContent(`<!doctype html><style>
 body{display:grid;grid-template-columns:repeat(${columns},${card}px);gap:16px;width:max-content;margin:0;padding:16px}
@@ -245,6 +363,15 @@ figure{margin:0;text-align:center}
 figure>svg{display:block;width:${card}px;height:auto}
 figcaption{margin-top:4px;font:16px/1 monospace}
 </style>${figures.join("")}`);
+  return page;
+}
+
+async function shootRoam(browser: Browser, { name, mood, layout }: Roam): Promise<void> {
+  const { width } = ROAM_PAGES[layout];
+  const seed = showcase(mood);
+  const samples = stripSamples(script(mood, seed), layout);
+  const captions = samples.map(({ time, view }) => `${time} ${view}`);
+  const page = await openCards(browser, mood, layout, seed, captions);
   // Chromium resizes a too short viewport for the shot, which flips the width query and restarts the roam.
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.setViewportSize({ width, height });
@@ -263,36 +390,52 @@ figcaption{margin-top:4px;font:16px/1 monospace}
   );
   save(name, await page.locator("body").screenshot());
   // Read after the shot, so the checks cover what it shows.
-  const seen = await page.evaluate(
-    (layout) =>
-      [...document.querySelectorAll("figure")].map((figure) => {
-        const find = (selector: string) => figure.querySelector(selector) as Element;
-        const roam = find(".roam");
-        return {
-          x: new DOMMatrix(getComputedStyle(roam).transform).e,
-          side: getComputedStyle(find(".side")).opacity,
-          front: getComputedStyle(find(".front")).opacity,
-          gap:
-            find(`.${layout} .meta`).getBoundingClientRect().left -
-            roam.getBoundingClientRect().right,
-        };
-      }),
+  const seen = await page.evaluate(readCards, {
     layout,
-  );
+    views: ["front", ...VIEWS[mood]] as View[],
+  });
   await page.close();
-  for (const [i, { time, x, walking }] of samples.entries()) {
-    const at = seen[i];
-    const fail = (what: string) => {
-      throw new Error(`${name} at ${time} ms: ${what}`);
-    };
-    if (at.x !== x) fail(`the chick is at ${at.x}, not ${x}`);
-    if (at.side !== (walking ? "1" : "0") || at.front !== (walking ? "0" : "1")) {
-      fail(
-        `side opacity ${at.side} and front ${at.front} while ${walking ? "walking" : "resting"}`,
-      );
+  checkSamples(name, layout, samples, seen);
+}
+
+async function checkRoam(
+  browser: Browser,
+  name: string,
+  mood: Walker,
+  layout: RoamLayout,
+  seed: number,
+): Promise<number> {
+  const acts = script(mood, seed);
+  const list = stages(acts, layout);
+  const samples = [...list.flatMap(stageSamples), ...patSamples(list, acts.pats, [650])];
+  const page = await openCards(browser, mood, layout, seed, [""]);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const seen = await page.evaluate(readCards, {
+    layout,
+    views: ["front", ...VIEWS[mood]] as View[],
+    times: samples.map(({ time }) => time),
+  });
+  await page.close();
+  return checkSamples(`${name} with seed ${seed}`, layout, samples, seen);
+}
+
+async function shootRoams(browser: Browser, prefix: string): Promise<void> {
+  const closest: Partial<Record<RoamLayout, number>> = {};
+  for (const roam of roams(prefix)) {
+    await shootRoam(browser, roam);
+    const { name, mood, layout } = roam;
+    const farthest = firstSeed(mood, ({ beats }) =>
+      beats.some((beat) => (isMove(beat) ? beat.to : beat.at) === HIGHEST[mood]),
+    );
+    for (const seed of new Set([1, 2, 3, 4, 5, farthest])) {
+      const gap = await checkRoam(browser, name, mood, layout, seed);
+      closest[layout] = Math.min(closest[layout] ?? gap, gap);
     }
-    const gap = at.gap / (card / PET_WIDTH);
-    if (gap < CLEARANCE) fail(`the chick is ${gap} units from the timestamp`);
+  }
+  for (const [layout, gap] of Object.entries(closest)) {
+    console.log(`${prefix} ${layout}: ${gap} units to the timestamp at the closest`);
   }
 }
 
@@ -302,8 +445,9 @@ async function shootCards(browser: Browser, name: string): Promise<void> {
     deviceScaleFactor: 1,
   });
   const cards = MOODS.flatMap((mood) => {
+    const seed = isWalker(mood) ? showcase(mood) : 1;
     const [dark, light] = [THEMES.dark, THEMES.light].map((theme) =>
-      renderPet({ state: STATES[mood], theme, font }),
+      renderPet({ state: STATES[mood], theme, font, seed }),
     );
     const src = (svg: string) =>
       `src="data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}"`;
@@ -344,13 +488,12 @@ await use(chromium, async (browser) => {
   for (const strip of STRIPS) if (wanted(strip.name)) await shootStrip(browser, strip);
   if (wanted("rest")) await shootRest(browser);
   if (wanted("side")) await shootSide(browser);
-  for (const roam of roams("roam")) await shootRoam(browser, roam);
+  await shootRoams(browser, "roam");
   if (wanted("cards-chromium")) await shootCards(browser, "cards-chromium");
 });
-const webkitRoams = roams("roam-webkit");
-if (webkitRoams.length > 0 || wanted("cards-webkit")) {
+if (roams("roam-webkit").length > 0 || wanted("cards-webkit")) {
   await use(webkit, async (browser) => {
-    for (const roam of webkitRoams) await shootRoam(browser, roam);
+    await shootRoams(browser, "roam-webkit");
     if (wanted("cards-webkit")) await shootCards(browser, "cards-webkit");
   });
 }

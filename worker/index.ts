@@ -37,6 +37,7 @@ export default {
       pet: { view: () => pet.view(), act: (action) => pet.act(action) },
       petLimit: async (key) => (await env.PET_LIMIT.limit({ key })).success,
       now: Date.now(),
+      seed: crypto.getRandomValues(new Uint32Array(1))[0],
     });
   },
 } satisfies ExportedHandler<Env>;

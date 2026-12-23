@@ -53,6 +53,8 @@ describe("renderPetPage", () => {
     for (const html of [renderStage(pet()), page()])
       for (const part of ['class="roam"', 'class="side"', "animation:roam"])
         expect(html).not.toContain(part);
+    for (const part of ['class="turn"', 'class="stand"', "<use"])
+      expect(renderStage(pet())).not.toContain(part);
   });
 
   it("offers every action", () => {

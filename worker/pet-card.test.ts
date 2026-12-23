@@ -1,12 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { THEMES } from "../scripts/hero.ts";
-import { patOnce, renderPet, stamp } from "./pet-card.ts";
-import { initialState, type PetState } from "./pet-state.ts";
+import { WALKERS } from "./chick-side.ts";
+import { patOnce, poseStyle, renderPet, stamp } from "./pet-card.ts";
+import { initialState, type Mood, type PetState } from "./pet-state.ts";
 import { NOW } from "./test-helpers.ts";
 
-function pet(overrides: Partial<PetState> = {}, theme = THEMES.dark) {
+const MOODS: Record<Mood, Partial<PetState>> = {
+  content: {},
+  happy: { mood: 80 },
+  hungry: { hunger: 90 },
+  tired: { energy: 10 },
+  grumpy: { mood: 10 },
+  asleep: { asleepUntil: NOW + 1 },
+};
+
+function pet(overrides: Partial<PetState> = {}, theme = THEMES.dark, seed = 1) {
   const state = { ...initialState(NOW), ...overrides };
-  return renderPet({ state, theme, font: "Zm9udA==" });
+  return renderPet({ state, theme, font: "Zm9udA==", seed });
 }
 
 describe("stamp", () => {
@@ -18,9 +28,7 @@ describe("stamp", () => {
 
 describe("patOnce", () => {
   it("plays each motion of the pat once, under the scope", () => {
-    const looped = pet({ mood: 80 }).match(
-      /\{animation:(?!(?:roam|front|side|turn) )\w+ 60000ms /g,
-    );
+    const looped = poseStyle("happy").match(/\{animation:\w+ 60000ms /g);
     const css = patOnce("#x");
     expect(css.match(/^#x \.[^{]+\{animation:\w+-once \d+ms [^}]+ \d+ms both\}$/gm)).toHaveLength(
       looped?.length ?? 0,
@@ -68,24 +76,23 @@ describe("renderPet", () => {
     expect(pet({}, THEMES.light)).toContain('<path fill="#d6577a" d="M1 0h2v1h-2zM4 0h2v1h-2z');
   });
 
-  it("draws the chick in pixels and plays the pat at the end of each loop", () => {
+  it("draws the chick in pixels and plays the pat on the script's cycle", () => {
     const svg = pet({ mood: 80 });
     expect(svg).toContain("base64,Zm9udA==");
     expect(svg).not.toMatch(/<(image|ellipse|circle)/);
     for (const [, d] of svg.matchAll(/ d="([^"]+)"/g))
       expect(d).toMatch(/^(M\d+ \d+h\d+v\d+h-\d+z)+$/);
     expect(svg).toContain('viewBox="0 0 184 136" overflow="visible"');
-    expect(svg).toContain(".hop{animation:hop 60000ms ease infinite}");
-    expect(svg).toContain("@keyframes hop{0%,97.833%{");
+    expect(svg).toContain(".hop{animation:hop 180000ms ease infinite}");
     expect(svg.match(/class="rise h\d"/g)).toHaveLength(3);
-    expect(svg).toContain(".wing.l{animation:flapl 60000ms ease-in-out infinite}");
-    expect(pet()).toContain(".open{animation:squint 60000ms step-end infinite}");
-    expect(pet()).toContain(".shut{animation:peek 60000ms step-end infinite}");
-    expect(pet()).toContain(".whip{animation:whip 60000ms ease-in-out infinite}");
+    expect(svg).toContain(".wing.l{animation:flapl 180000ms ease-in-out infinite}");
+    expect(pet()).toContain(".open{animation:squint 180000ms step-end infinite}");
+    expect(pet()).toContain(".shut{animation:peek 180000ms step-end infinite}");
+    expect(pet()).toContain(".whip{animation:whip 180000ms ease-in-out infinite}");
   });
 
   it("blinks with drawn frames, unevenly, and breathes throughout", () => {
-    const content = pet();
+    const content = poseStyle("content");
     const squint = content.match(/@keyframes squint\{.+\}/)?.[0] ?? "";
     const peek = content.match(/@keyframes peek\{.+\}/)?.[0] ?? "";
     expect(squint).toContain(
@@ -158,41 +165,38 @@ describe("renderPet", () => {
 
   it("keeps the idle motion on the pixel grid", () => {
     const smooth = /^(hop|cast|flap[lr]|blush|beak|whip|rise\d|drift\d|note|z\d|drip)$/;
-    const moods: Partial<PetState>[] = [
-      {},
-      { mood: 80 },
-      { hunger: 90 },
-      { energy: 10 },
-      { mood: 10 },
-      { asleepUntil: NOW + 1 },
-    ];
-    for (const mood of moods) {
-      const stepped = [
-        ...pet(mood).matchAll(/@keyframes (\w+)\{((?:[^{}]+\{[^{}]*\})+)\}/g),
-      ].filter(([, name]) => !smooth.test(name));
-      expect(stepped.length).toBeGreaterThan(1);
-      if (mood === moods[0])
-        expect(stepped.map(([, name]) => name)).toEqual(
-          expect.arrayContaining([
-            "roam",
-            "roamnarrow",
-            "turn",
-            "front",
-            "side",
-            "stride",
-            "pass",
-            "gait",
-          ]),
-        );
-      for (const [, , css] of stepped) {
-        expect(css).not.toContain("rotate(");
-        for (const [call] of css.matchAll(/scale\w*\([^)]*\)/g))
-          expect(call).toMatch(/^scaleX\(-?1\)$/);
-        for (const [, args] of css.matchAll(/translate[XY]?\(([^)]*)\)/g))
-          for (const value of args.split(",")) {
-            expect(value).toMatch(/^(0|-?\d+px)$/);
-            expect(Math.abs(Number.parseInt(value, 10) % 4)).toBe(0);
-          }
+    for (const [mood, overrides] of Object.entries(MOODS)) {
+      for (let seed = 0; seed < 10; seed++) {
+        const stepped = [
+          ...pet(overrides, THEMES.dark, seed).matchAll(
+            /@keyframes (\w+)\{((?:[^{}]+\{[^{}]*\})+)\}/g,
+          ),
+        ].filter(([, name]) => !smooth.test(name));
+        expect(stepped.length).toBeGreaterThan(1);
+        if (mood === "content")
+          expect(stepped.map(([, name]) => name)).toEqual(
+            expect.arrayContaining([
+              "roam",
+              "roamnarrow",
+              "turn",
+              "front",
+              "walk",
+              "stand",
+              "stride",
+              "pass",
+              "gait",
+            ]),
+          );
+        for (const [, , css] of stepped) {
+          expect(css).not.toContain("rotate(");
+          for (const [call] of css.matchAll(/scale\w*\([^)]*\)/g))
+            expect(call).toMatch(/^scaleX\(-?1\)$/);
+          for (const [, args] of css.matchAll(/translate[XY]?\(([^)]*)\)/g))
+            for (const value of args.split(",")) {
+              expect(value).toMatch(/^(0|-?\d+px)$/);
+              expect(Math.abs(Number.parseInt(value, 10) % 4)).toBe(0);
+            }
+        }
       }
     }
   });
@@ -219,34 +223,51 @@ describe("renderPet", () => {
 
   it("puts both views of a walker in a roam group", () => {
     const count = (svg: string, part: string) => svg.split(part).length - 1;
-    for (const svg of [pet({ mood: 80 }), pet(), pet({ hunger: 90 }), pet({ energy: 10 })]) {
-      for (const group of [
-        '<g class="roam">',
-        '<g class="front">',
-        '<g class="side"><g class="turn">',
-      ])
-        expect(count(svg, group)).toBe(1);
+    for (const mood of WALKERS) {
+      const svg = pet(MOODS[mood]);
+      for (const group of ["roam", "front", "turn"])
+        expect(count(svg, `<g class="${group}">`)).toBe(1);
+      expect(svg).not.toContain('class="side"');
       expect(svg).toContain(".roam{animation:roam ");
     }
-    for (const svg of [pet({ mood: 10 }), pet({ asleepUntil: NOW + 1 })])
-      for (const part of ['class="roam"', 'class="front"', 'class="side"', "roam"])
-        expect(svg).not.toContain(part);
+    for (const mood of ["grumpy", "asleep"] as const)
+      for (const part of ['class="roam"', 'class="front"', 'class="turn"', "roam"])
+        expect(pet(MOODS[mood])).not.toContain(part);
   });
 
-  it("roams only without reduced motion, on its own route when narrow", () => {
-    for (const svg of [pet({ mood: 80 }), pet(), pet({ hunger: 90 }), pet({ energy: 10 })]) {
+  it.each([
+    ["happy", ".walk,.dash,.skip,.stand,.pass"],
+    ["content", ".walk,.stand,.bow,.pass"],
+    ["hungry", ".walk,.dash,.stand,.bow,.pass"],
+    ["tired", ".walk,.stand,.pass"],
+  ] as const)(
+    "roams %s only without reduced motion, on its own route when narrow",
+    (mood, hidden) => {
+      const svg = pet(MOODS[mood]);
       const [still] = svg.split("@media (prefers-reduced-motion:no-preference){");
-      expect(still).toContain(".side,.pass{opacity:0}");
+      expect(still).toContain(`\n${hidden}{opacity:0}`);
       expect(still).toContain(".turn{transform-origin:92px 0}");
       expect(still).not.toContain("animation");
       const [before, narrow] = svg.split(
         "@media (prefers-reduced-motion:no-preference) and (max-width:500px){",
       );
-      for (const name of ["roamnarrow", "frontnarrow", "sidenarrow", "turnnarrow"]) {
+      for (const name of ["roamnarrow", "frontnarrow", "turnnarrow", "walknarrow"]) {
         expect(before).not.toContain(name);
         expect(narrow).toContain(`@keyframes ${name}{`);
       }
+    },
+  );
+
+  it("draws a walker differently for each seed and the others alike", () => {
+    for (const [mood, overrides] of Object.entries(MOODS)) {
+      const same = pet(overrides, THEMES.dark, 1) === pet(overrides, THEMES.dark, 2);
+      expect(same).toBe(mood === "grumpy" || mood === "asleep");
     }
+  });
+
+  it.each(WALKERS)("keeps every card of %s small", (mood) => {
+    for (let seed = 0; seed < 50; seed++)
+      expect(pet(MOODS[mood], THEMES.dark, seed).length).toBeLessThan(64000);
   });
 
   it("picks a pose for each mood", () => {
@@ -327,9 +348,10 @@ describe("renderPet", () => {
     expect(happy).toContain(
       '<path class="shadow" d="M64 128h56v4h-56zM56 132h72v4h-72zM64 136h56v4h-56z"/>\n<g class="hop">',
     );
-    expect(happy).toContain(".shadow{animation:cast 60000ms ease infinite}");
-    expect(happy).toContain("@keyframes cast{0%,97.833%{transform:scale(1,1);opacity:0.25;");
-    expect(happy).toContain("{transform:scale(0.733,0.8);opacity:0.145;");
+    const style = poseStyle("happy");
+    expect(style).toContain(".shadow{animation:cast 60000ms ease infinite}");
+    expect(style).toContain("@keyframes cast{0%,97.833%{transform:scale(1,1);opacity:0.25;");
+    expect(style).toContain("{transform:scale(0.733,0.8);opacity:0.145;");
     expect(pet({ energy: 10 })).toContain("M48 132h88v4h-88z");
     expect(pet({ asleepUntil: NOW + 1 })).toContain("M40 132h104v4h-104z");
     expect(pet({ hunger: 90 })).not.toContain("animation:cast");
@@ -347,5 +369,56 @@ describe("renderPet", () => {
 
   it("avoids what breaks SVG in WebKit", () => {
     expect(pet()).not.toMatch(/foreignObject|backdrop-filter|perspective|3d\(/);
+  });
+});
+
+describe("poseStyle", () => {
+  it("plays one pat at the end of 60 s by default", () => {
+    const page = poseStyle("happy");
+    expect(page).toContain(".hop{animation:hop 60000ms ease infinite}");
+    expect(page).toContain("@keyframes hop{0%,97.833%{");
+    expect(page).toContain(".wing.l{animation:flapl 60000ms ease-in-out infinite}");
+    const content = poseStyle("content");
+    expect(content).toContain(".open{animation:squint 60000ms step-end infinite}");
+    expect(content).toContain(".shut{animation:peek 60000ms step-end infinite}");
+    expect(content).toContain(".whip{animation:whip 60000ms ease-in-out infinite}");
+  });
+
+  const style = poseStyle("happy", { cycle: 180000, starts: [10000, 100000] });
+  const blocks = new Map(
+    [...style.matchAll(/@keyframes (\w+)\{((?:[^{}]*\{[^{}]*\})*)\}/g)].map(
+      ([, name, body]): [string, string] => [name, body],
+    ),
+  );
+
+  it("plays the pat at every start", () => {
+    expect(style).toContain(".hop{animation:hop 180000ms ease infinite}");
+    expect(style).toContain("@keyframes hop{0%,5.556%{");
+    const keys = [...(blocks.get("hop") ?? "").matchAll(/[^{}]+\{/g)].map(([key]) => key);
+    expect(keys).toContain("55.556%{");
+    expect(keys.at(-1)).toBe("56.056%,100%{");
+  });
+
+  it("blinks between the pats", () => {
+    expect(blocks.get("squint")?.match(/\{opacity:0\}/g)).toHaveLength(56);
+    expect(blocks.get("peek")?.match(/\{opacity:1\}/g)).toHaveLength(56);
+  });
+
+  it("keeps the keys of every loop in order", () => {
+    expect(blocks.size).toBe(style.split("@keyframes ").length - 1);
+    for (const body of blocks.values()) {
+      const at = [...body.matchAll(/(?:^|\})([\d.]+)%/g)].map((match) => Number(match[1]));
+      expect(at).toEqual(at.toSorted((a, b) => a - b));
+    }
+  });
+
+  it("only blinks without a pat", () => {
+    const calm = poseStyle("happy", { cycle: 180000, starts: [] });
+    expect(calm).not.toContain(".hop{animation");
+    expect(calm).toContain(".open{animation:squint 180000ms step-end infinite}");
+  });
+
+  it("leaves a mood without hearts alone", () => {
+    expect(poseStyle("hungry", { cycle: 180000, starts: [10000] })).toBe(poseStyle("hungry"));
   });
 });
