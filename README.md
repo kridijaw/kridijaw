@@ -8,7 +8,7 @@
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/intro-dark.svg"><img alt="I build web products and release strange little browser games under the label slopmaster-kurnik." src="assets/intro-light.svg"></picture>
 <br>
-<a href="https://kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-1-dark.svg"><img alt="kridi.dev" src="assets/link-1-light.svg" width="33.333%"></picture></a><a href="https://slopmaster-kurnik.itch.io"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-2-dark.svg"><img alt="itch.io" src="assets/link-2-light.svg" width="33.333%"></picture></a><a href="mailto:hi@kridi.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-3-dark.svg"><img alt="hi@kridi.dev" src="assets/link-3-light.svg" width="33.333%"></picture></a>
+<a href="https://kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-1-dark.svg"><img alt="kridi.dev" src="assets/link-1-light.svg" width="21.501%"></picture></a><a href="https://slopmaster-kurnik.itch.io"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-2-dark.svg"><img alt="itch.io" src="assets/link-2-light.svg" width="19.095%"></picture></a><a href="mailto:hi@kridi.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-3-dark.svg"><img alt="hi@kridi.dev" src="assets/link-3-light.svg" width="23.455%"></picture></a>
 </p>
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects-dark.svg"><img alt="Projects" src="assets/projects-light.svg"></picture></h2>

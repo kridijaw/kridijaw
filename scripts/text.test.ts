@@ -3,6 +3,7 @@ import type { Link } from "./content.ts";
 import { THEMES, WIDTH } from "./hero.ts";
 import {
   linkPercent,
+  linkWidth,
   renderHeading,
   renderIntro,
   renderLink,
@@ -57,24 +58,14 @@ describe("renderHeading", () => {
 });
 
 describe("links", () => {
-  it("spread from edge to edge with equal gaps on both layouts", () => {
-    const starts = links.map((_, i) =>
-      [...renderLink(links, i, THEMES.dark, FONT).matchAll(/<text x="([^"]+)"/g)].map(
-        (match) => Number(match[1]) + (i * WIDTH) / links.length,
-      ),
-    );
-    for (const [layout, size] of [16, 26].entries()) {
-      const x = starts.map((item) => item[layout]);
-      const end = (i: number) => x[i] + links[i].label.length * size * 0.636;
-      expect(x[0]).toBe(0);
-      expect(x[1] - end(0)).toBeCloseTo(x[2] - end(1), 2);
-      expect(end(2)).toBeCloseTo(WIDTH, 2);
-    }
-  });
-
-  it("never add up to more than the line", () => {
-    expect(linkPercent(links)).toBe("33.333%");
-    expect(linkPercent([...links, ...links])).toBe("16.666%");
+  it("leave equal gaps on the wide layout and at least two characters on the narrow one", () => {
+    const gap = (index: number, size: number) =>
+      linkWidth(links, index) - links[index].label.length * size * 0.636;
+    expect(gap(0, 16)).toBeCloseTo(gap(1, 16), 6);
+    expect(gap(0, 26)).toBeCloseTo(2 * 26 * 0.636, 6);
+    expect(gap(1, 26)).toBeGreaterThan(gap(0, 26));
+    expect(linkWidth(links, 2)).toBeCloseTo(12 * 26 * 0.636, 6);
+    expect(linkPercent(links, 1)).toBe("19.095%");
   });
 
   it("draw only the label, in the accent color", () => {
@@ -82,7 +73,7 @@ describe("links", () => {
     expect(first).toContain(
       `fill="${THEMES.dark.accent}" dominant-baseline="central">kridi.dev</text>`,
     );
-    expect(first).toContain("@media (max-width:167px)");
+    expect(first).toContain("@media (max-width:108px)");
   });
 
   it("reject labels that do not fit one row", () => {
