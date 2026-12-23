@@ -61,10 +61,6 @@ Both follow the color scheme like the hero: the README wraps each in a `<picture
 
 Click test on 2026-12-19, when a GET on `/pet/feed` still fed the pet and answered 302 (see "Pet page" for what it does now): the pet's Camo URL went from "NEVER UPDATED" to "UPDATED 2026-12-19 14:24 UTC" on the first poll, about a second later, so the lag can be far below the minute measured above.
 
-## Pet buttons
-
-The pet's actions are four static SVG buttons in one line under the pet, each an `<img>` with a percentage `width`. GitHub's markdown API keeps those widths and the `<p>` wrappers, so the buttons scale with the card and the row spans it exactly. With no whitespace between the links, the row did not wrap in Chromium or WebKit at 800 or 390 in a local copy of the README page. GitHub also wraps each `<picture>` in a `themed-picture` element. On 2026-12-19 the live profile showed the row flush with the pet card, unwrapped, in Chromium and WebKit at 1280 and 390, light and dark.
-
 ## Pet motion
 
 One sprite pixel of the chick is 4 units, on the card and on the page.
@@ -95,7 +91,7 @@ The strips and `rest` come from Chromium only.
 
 ## Pet page
 
-The four buttons link to `/pet/<action>`. A GET there serves an HTML page with the chick, its mood, the meters and four real buttons, the linked one pulsing, and no longer changes the pet. A POST to the same path performs the action and answers with the new stage, which the page swaps in. The POST needs `Sec-Fetch-Site: same-origin` and gets a 403 without it. The limit is 20 POSTs per minute per IP. Above it the answer is a 429 with the unchanged pet.
+The pet card links to `/pet`, an HTML page with the chick, its mood, the meters and four buttons. A GET on `/pet/<action>`, where the README linked before, serves the same page and does not change the pet. A POST to `/pet/<action>` performs the action and answers with the new stage, which the page swaps in. The POST needs `Sec-Fetch-Site: same-origin` and gets a 403 without it. The limit is 20 POSTs per minute per IP. Above it the answer is a 429 with the unchanged pet.
 
 A tap plays a sound and a reaction of 1.3 to 1.6 s. The pat is the card's own, and the other three are:
 

@@ -47,16 +47,14 @@ describe("renderReadme", () => {
 `);
   });
 
-  it("ends with the pet and a row of action buttons", () => {
+  it("ends with the pet linking to its page", () => {
     expect(readme).not.toContain("card/activity");
-    const tail = readme.slice(readme.lastIndexOf("<p>\n<picture>"));
+    const tail = readme.slice(readme.lastIndexOf("<p>"));
     expect(tail).toBe(`<p>
-<picture>
+<a href="https://gh.kridi.dev/pet"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://gh.kridi.dev/pet.svg">
   <img alt="Pet" src="https://gh.kridi.dev/pet.svg?theme=light">
-</picture>
-<br>
-<a href="https://gh.kridi.dev/pet/feed"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-feed-dark.svg"><img alt="feed" src="assets/pet-feed-light.svg" width="24.645%"></picture></a><a href="https://gh.kridi.dev/pet/pat"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-pat-dark.svg"><img alt="pat" src="assets/pet-pat-light.svg" width="25.355%"></picture></a><a href="https://gh.kridi.dev/pet/coffee"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-coffee-dark.svg"><img alt="coffee" src="assets/pet-coffee-light.svg" width="25.355%"></picture></a><a href="https://gh.kridi.dev/pet/sleep"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/pet-sleep-dark.svg"><img alt="sleep" src="assets/pet-sleep-light.svg" width="24.645%"></picture></a>
+</picture></a>
 </p>
 `);
   });

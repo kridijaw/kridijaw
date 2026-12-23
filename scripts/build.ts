@@ -1,6 +1,4 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { ACTIONS } from "../worker/pet-state.ts";
-import { buttonPath, renderButton } from "./buttons.ts";
 import { parseContent, parseShots } from "./content.ts";
 import { THEMES, type Theme } from "./hero.ts";
 import { renderReadme } from "./readme.ts";
@@ -29,12 +27,6 @@ const outputs: [string, string][] = [
     (["light", "dark"] as const).map((theme): [string, string] => [
       textPath(name, theme),
       render(THEMES[theme]),
-    ]),
-  ),
-  ...ACTIONS.flatMap((action, i) =>
-    (["light", "dark"] as const).map((theme): [string, string] => [
-      buttonPath(action, theme),
-      renderButton(action, i, THEMES[theme], font),
     ]),
   ),
   ["README.md", renderReadme(content)],
