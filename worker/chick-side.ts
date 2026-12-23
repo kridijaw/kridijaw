@@ -62,7 +62,7 @@ const FACES: Record<Walker, string> = {
     paint(at(12, 20, ...WING)) +
     paint(at(28, 17, ".eee.", "e...e")) +
     blush(0.95, 4, 2) +
-    paint(at(34, 20, "bbbbb", "bmmb.", ".bb..")),
+    paint(at(34, 20, "bbbbb", "bbbb.")),
   content:
     paint(at(12, 22, ...WING)) +
     paint(at(29, 16, "eew", "eee", "eee", "eee")) +
@@ -72,7 +72,8 @@ const FACES: Record<Walker, string> = {
     paint(at(12, 22, ...WING)) +
     paint(at(29, 16, "eew", "eee", "eee", "wee")) +
     blush(0.7) +
-    paint(at(34, 20, "bbbbb", "bmmb.", "bttb.", ".bb..")),
+    paint(at(34, 20, "bbbbb", "bbbb.")) +
+    paint(at(37, 22, "d", "d")),
   tired:
     paint(at(12, 23, ...DROOP)) +
     paint(at(28, 17, "#####", ".eew.", ".eee.")) +
