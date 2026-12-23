@@ -1,6 +1,8 @@
 import { THEMES, type Theme } from "../scripts/hero.ts";
 import { CHICK_H, CHICK_W, chick } from "./chick.ts";
+import { isWalker, sideChick } from "./chick-side.ts";
 import { METERS_W, meters } from "./meters.ts";
+import { roamStyle } from "./pet-roam.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
 
 export const PET_WIDTH = 846;
@@ -11,7 +13,7 @@ const GROUND = PET_HEIGHT - 14;
 // The pat is slopmachine's, sized in CSS px on a 43.3px-wide creature, so 1px there is this many units.
 const UNIT = CHICK_W / 43.3;
 // The hearts outlast the 900ms pat by 400ms, so the pat starts this long before each loop ends.
-const PAT_LEAD = 1300;
+export const PAT_LEAD = 1300;
 
 const HEART_INK = "#e5819b";
 // The hearts leave from above the right earcup.
@@ -435,13 +437,31 @@ export const HEART_MARKUP = HEARTS.map(
 function creature(mood: Mood, pose: Pose, theme: Theme): string {
   const y = GROUND - CHICK_H;
   const hearts = pose.hearts ? `\n${HEART_MARKUP}` : "";
+  const front = `${chick(mood, theme.muted)}${hearts}`;
+  const views = isWalker(mood)
+    ? `<g class="front">\n${front}\n</g>\n<g class="side"><g class="turn">${sideChick(mood)}</g></g>`
+    : front;
+  const nested = `<svg x="${CREATURE_X}" y="${y}" width="${CHICK_W}" height="${CHICK_H}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible">
+${views}
+</svg>`;
   // Clipped inside the thicker border, so rising hearts slip under it.
   return `<clipPath id="pen"><rect y="4" width="${PET_WIDTH}" height="${PET_HEIGHT - 8}"/></clipPath>
 <g clip-path="url(#pen)">
-<svg x="${CREATURE_X}" y="${y}" width="${CHICK_W}" height="${CHICK_H}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible">
-${chick(mood, theme.muted)}${hearts}
-</svg>
+${isWalker(mood) ? `<g class="roam">\n${nested}\n</g>` : nested}
 </g>`;
+}
+
+function cardStyle(mood: Mood): string {
+  const roam = roamStyle(mood);
+  if (!roam) return poseStyle(mood);
+  return `${roam.still}
+${poseStyle(mood)}
+@media (prefers-reduced-motion:no-preference){
+${roam.wide}
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:500px){
+${roam.narrow}
+}`;
 }
 
 export function stamp(updated: number | null): string {
@@ -517,7 +537,7 @@ text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 .slot{opacity:${EMPTY}}
 ${place(WIDE)}
 @media (max-width:500px){.wide{display:none}.narrow{display:inline}${place(NARROW)}}
-${poseStyle(mood)}
+${cardStyle(mood)}
 </style>
 ${layer(WIDE, theme, state, mood)}
 ${layer(NARROW, theme, state, mood)}

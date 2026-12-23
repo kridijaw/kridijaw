@@ -18,7 +18,9 @@ describe("stamp", () => {
 
 describe("patOnce", () => {
   it("plays each motion of the pat once, under the scope", () => {
-    const looped = pet({ mood: 80 }).match(/\{animation:\w+ 60000ms /g);
+    const looped = pet({ mood: 80 }).match(
+      /\{animation:(?!(?:roam|front|side|turn) )\w+ 60000ms /g,
+    );
     const css = patOnce("#x");
     expect(css.match(/^#x \.[^{]+\{animation:\w+-once \d+ms [^}]+ \d+ms both\}$/gm)).toHaveLength(
       looped?.length ?? 0,
@@ -169,8 +171,23 @@ describe("renderPet", () => {
         ...pet(mood).matchAll(/@keyframes (\w+)\{((?:[^{}]+\{[^{}]*\})+)\}/g),
       ].filter(([, name]) => !smooth.test(name));
       expect(stepped.length).toBeGreaterThan(1);
+      if (mood === moods[0])
+        expect(stepped.map(([, name]) => name)).toEqual(
+          expect.arrayContaining([
+            "roam",
+            "roamnarrow",
+            "turn",
+            "front",
+            "side",
+            "stride",
+            "pass",
+            "gait",
+          ]),
+        );
       for (const [, , css] of stepped) {
-        expect(css).not.toMatch(/(rotate|scale[XY]?)\(/);
+        expect(css).not.toContain("rotate(");
+        for (const [call] of css.matchAll(/scale\w*\([^)]*\)/g))
+          expect(call).toMatch(/^scaleX\(-?1\)$/);
         for (const [, args] of css.matchAll(/translate[XY]?\(([^)]*)\)/g))
           for (const value of args.split(",")) {
             expect(value).toMatch(/^(0|-?\d+px)$/);
@@ -198,6 +215,38 @@ describe("renderPet", () => {
     expect(still).not.toContain("animation");
     expect(motion).toContain("animation:");
     expect(still).toContain(".rise.h0{transform:");
+  });
+
+  it("puts both views of a walker in a roam group", () => {
+    const count = (svg: string, part: string) => svg.split(part).length - 1;
+    for (const svg of [pet({ mood: 80 }), pet(), pet({ hunger: 90 }), pet({ energy: 10 })]) {
+      for (const group of [
+        '<g class="roam">',
+        '<g class="front">',
+        '<g class="side"><g class="turn">',
+      ])
+        expect(count(svg, group)).toBe(1);
+      expect(svg).toContain(".roam{animation:roam ");
+    }
+    for (const svg of [pet({ mood: 10 }), pet({ asleepUntil: NOW + 1 })])
+      for (const part of ['class="roam"', 'class="front"', 'class="side"', "roam"])
+        expect(svg).not.toContain(part);
+  });
+
+  it("roams only without reduced motion, on its own route when narrow", () => {
+    for (const svg of [pet({ mood: 80 }), pet(), pet({ hunger: 90 }), pet({ energy: 10 })]) {
+      const [still] = svg.split("@media (prefers-reduced-motion:no-preference){");
+      expect(still).toContain(".side,.pass{opacity:0}");
+      expect(still).toContain(".turn{transform-origin:92px 0}");
+      expect(still).not.toContain("animation");
+      const [before, narrow] = svg.split(
+        "@media (prefers-reduced-motion:no-preference) and (max-width:500px){",
+      );
+      for (const name of ["roamnarrow", "frontnarrow", "sidenarrow", "turnnarrow"]) {
+        expect(before).not.toContain(name);
+        expect(narrow).toContain(`@keyframes ${name}{`);
+      }
+    }
   });
 
   it("picks a pose for each mood", () => {

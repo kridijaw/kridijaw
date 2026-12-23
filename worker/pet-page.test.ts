@@ -49,6 +49,12 @@ describe("renderStage", () => {
 });
 
 describe("renderPetPage", () => {
+  it("keeps the chick at home on the page", () => {
+    for (const html of [renderStage(pet()), page()])
+      for (const part of ['class="roam"', 'class="side"', "animation:roam"])
+        expect(html).not.toContain(part);
+  });
+
   it("offers every action", () => {
     const html = page();
     for (const action of ACTIONS) expect(html).toContain(`data-action="${action}"`);
