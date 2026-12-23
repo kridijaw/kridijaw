@@ -165,9 +165,15 @@ A tap plays a sound and a reaction of 1.3 to 1.6 s. The pat is the card's own, a
 
 The `.lean` and `.breath` loops pause during a reaction. A stage with the same mood is swapped in silently when the reaction ends. A changed mood arrives behind a squash: 90 ms down on the old look, the swap, 240 ms back up on the new one. A failed POST, or an answer without a stage, ends in the same 240 ms. The meters then step to their new level, one row every 70 ms.
 
-Under reduced motion the reaction, the squash and the ticking are left out and the sound stays. The mute button keeps its state in `localStorage`.
+Each cue is a list of tones in `worker/pet-reactions.ts`, synthesized in the page: a triangle, a narrow pulse or band-passed noise, each with its own gain, attack and pitch slide. The tones follow the drawn motion: a crunch per chomp and a gulp for feed, chirps for the pat, a slurp, a squeak on the jump and a tick per jitter for coffee, and a yawn, three falling notes and a snore per letter for sleep. An asleep chick gets one breath in and out instead. Each tap shifts its cue by up to a semitone either way.
 
-`npm run shots:pet` opens the page from `wrangler dev` in Chromium and WebKit at 1280 and 390, light and dark, and saves one screenshot at rest and one halfway through the reaction. After each tap it fails unless the POST answered 200, the stage was replaced, the console is free of errors and the page created one oscillator per tone of the cue. One more run per engine mutes the page, reloads it and fails unless the button still reads "sound off" and a tap creates no oscillator. It keeps the page from reaching the speakers, so it does not show that a cue is audible. A run sends 10 POSTs, so leave a minute between runs.
+A changed mood lands with a short motif of its own, except asleep, since the sleep cue already ends in snores. The meters tick once per row of the one that moves most, rising in pitch as it fills and falling as it drains.
+
+`npm run sounds:pet` writes the page with its POSTs answered locally to `.shots/pet-sounds.html` (`--out` changes the folder), to listen to the cues without a Worker, the rate limit or a change to the pet. Each tap there lands on the next of the six moods, whatever the action.
+
+Under reduced motion the reaction, the squash and the ticking are left out. The cue and the motif stay, the ticks go with the ticking. The mute button keeps its state in `localStorage`.
+
+`npm run shots:pet` opens the page from `wrangler dev` in Chromium and WebKit at 1280 and 390, light and dark, and saves one screenshot at rest and one halfway through the reaction. After each tap it fails unless the POST answered 200, the stage was replaced, the console is free of errors and the page created one sound source per tone of the cue, the motif and the ticks. One more run per engine mutes the page, reloads it and fails unless the button still reads "sound off" and a tap creates no sound source. It keeps the page from reaching the speakers, so it does not show that a cue is audible. A run sends 10 POSTs, so leave a minute between runs.
 
 On 2026-12-22, from a local Worker, with the first version of the reactions:
 
