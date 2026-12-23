@@ -200,18 +200,21 @@ describe("pet", () => {
     return { act: vi.spyOn(pet, "act"), petLimit, shared: deps({ pet, petLimit }) };
   }
 
-  it.each(ACTIONS)("serves the page with %s primed and does not act on GET", async (action) => {
-    const { act, petLimit, shared } = watched();
-    const response = await handle(new Request(`https://gh.kridi.dev/pet/${action}`), shared);
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    const body = await response.text();
-    expect(body).toContain(`data-action="${action}" class="primed"`);
-    expect(body).toContain("NEVER UPDATED");
-    expect(act).not.toHaveBeenCalled();
-    expect(petLimit).not.toHaveBeenCalled();
-  });
+  it.each(["", ...ACTIONS.map((action) => `/${action}`)])(
+    "serves the page on GET /pet%s and does not act",
+    async (path) => {
+      const { act, petLimit, shared } = watched();
+      const response = await handle(new Request(`https://gh.kridi.dev/pet${path}`), shared);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      const body = await response.text();
+      for (const action of ACTIONS) expect(body).toContain(`data-action="${action}"`);
+      expect(body).toContain("NEVER UPDATED");
+      expect(act).not.toHaveBeenCalled();
+      expect(petLimit).not.toHaveBeenCalled();
+    },
+  );
 
   it("has no body for HEAD on an action and does not act", async () => {
     const { act, petLimit, shared } = watched();
@@ -268,6 +271,8 @@ describe("pet", () => {
     expect(put.headers.get("Allow")).toBe("GET, HEAD, POST");
     expect((await handle(new Request("https://gh.kridi.dev/pet/pet"), shared)).status).toBe(404);
     expect((await handle(new Request(PET, { method: "POST" }), shared)).status).toBe(405);
+    const page = new Request("https://gh.kridi.dev/pet", { method: "POST" });
+    expect((await handle(page, shared)).status).toBe(405);
     expect(act).not.toHaveBeenCalled();
   });
 });

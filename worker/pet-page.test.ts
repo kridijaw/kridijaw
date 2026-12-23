@@ -4,7 +4,7 @@ import { THEMES } from "../scripts/hero.ts";
 import { PROFILE } from "./handler.ts";
 import { renderPetPage, renderStage } from "./pet-page.ts";
 import { CUT_MS, LAND_MS, props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
-import { ACTIONS, type Action, initialState, type Mood, type PetState } from "./pet-state.ts";
+import { ACTIONS, initialState, type Mood, type PetState } from "./pet-state.ts";
 import { NOW } from "./test-helpers.ts";
 
 const template = readFileSync(new URL("./pet.html", import.meta.url), "utf8");
@@ -13,8 +13,8 @@ function pet(overrides: Partial<PetState> = {}): PetState {
   return { ...initialState(NOW), ...overrides };
 }
 
-function page(primed: Action = "feed", font = "Zm9udA==") {
-  return renderPetPage({ template, state: pet(), primed, font });
+function page(font = "Zm9udA==") {
+  return renderPetPage({ template, state: pet(), font });
 }
 
 describe("renderStage", () => {
@@ -49,14 +49,10 @@ describe("renderStage", () => {
 });
 
 describe("renderPetPage", () => {
-  it.each(ACTIONS)("offers every action and primes %s", (primed) => {
-    const html = page(primed);
+  it("offers every action", () => {
+    const html = page();
     for (const action of ACTIONS) expect(html).toContain(`data-action="${action}"`);
     expect(html.match(/<button [^>]*data-action=/g)).toHaveLength(ACTIONS.length);
-    expect(html.match(/class="primed"/g)).toHaveLength(1);
-    expect(html).toContain(
-      `data-action="${primed}" class="primed" data-ms="${REACTIONS[primed].ms}">${primed}</button>`,
-    );
   });
 
   it("times each button and carries the reactions once", () => {
@@ -95,15 +91,15 @@ describe("renderPetPage", () => {
   });
 
   it("fills every placeholder and inserts the text as it is", () => {
-    const html = page("feed", "$&$'");
+    const html = page("$&$'");
     expect(html).toContain("base64,$&$')");
     for (const placeholder of ["/*style*/", "<!--stage-->", "<!--actions-->", "<!--cues-->"])
       expect(html).not.toContain(placeholder);
   });
 
   it("throws on a template without placeholders", () => {
-    expect(() =>
-      renderPetPage({ template: "<html></html>", state: pet(), primed: "feed", font: "" }),
-    ).toThrow("/*style*/");
+    expect(() => renderPetPage({ template: "<html></html>", state: pet(), font: "" })).toThrow(
+      "/*style*/",
+    );
   });
 });

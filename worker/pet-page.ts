@@ -40,8 +40,8 @@ ${properties(THEMES.light)}
 ${reactionStyle()}`;
 }
 
-function button(action: Action, primed: boolean): string {
-  return `<button type="button" data-action="${action}"${primed ? ' class="primed"' : ""} data-ms="${REACTIONS[action].ms}">${action}</button>`;
+function button(action: Action): string {
+  return `<button type="button" data-action="${action}" data-ms="${REACTIONS[action].ms}">${action}</button>`;
 }
 
 function fill(template: string, parts: Record<string, string>): string {
@@ -51,13 +51,13 @@ function fill(template: string, parts: Record<string, string>): string {
   }, template);
 }
 
-export type PetPageOptions = { template: string; state: PetState; primed: Action; font: string };
+export type PetPageOptions = { template: string; state: PetState; font: string };
 
-export function renderPetPage({ template, state, primed, font }: PetPageOptions): string {
+export function renderPetPage({ template, state, font }: PetPageOptions): string {
   return fill(template, {
     "/*style*/": pageStyle(font),
     "<!--stage-->": renderStage(state),
-    "<!--actions-->": ACTIONS.map((action) => button(action, action === primed)).join("\n"),
+    "<!--actions-->": ACTIONS.map(button).join("\n"),
     "<!--cues-->": `<script type="application/json" id="cues">${JSON.stringify(REACTIONS)}</script>`,
   });
 }

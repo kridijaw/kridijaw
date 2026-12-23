@@ -84,7 +84,7 @@ async function openPet(browser: Browser, mood: Mood): Promise<Page> {
     viewport: { width: 2700, height: 1200 },
     deviceScaleFactor: 1,
   });
-  await page.setContent(renderPetPage({ template, state: STATES[mood], primed: "feed", font }));
+  await page.setContent(renderPetPage({ template, state: STATES[mood], font }));
   await page.addStyleTag({ content: GRID });
   return page;
 }

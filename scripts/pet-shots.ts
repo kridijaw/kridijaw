@@ -41,7 +41,7 @@ function countSilently(): void {
   });
 }
 
-async function open(browser: Browser, { width, colorScheme, action }: Run) {
+async function open(browser: Browser, { width, colorScheme }: Omit<Run, "action">) {
   const page = await browser.newPage({
     viewport: { width, height: 740 },
     deviceScaleFactor: 2,
@@ -53,14 +53,14 @@ async function open(browser: Browser, { width, colorScheme, action }: Run) {
   });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(countSilently);
-  await page.goto(new URL(`/pet/${action}`, values.url).href);
+  await page.goto(new URL("/pet", values.url).href);
   await page.evaluate(() => document.fonts.ready);
   return { page, errors };
 }
 
-async function tap(page: Page, during?: () => Promise<unknown>): Promise<void> {
+async function tap(page: Page, action: Action, during?: () => Promise<unknown>): Promise<void> {
   const answer = page.waitForResponse((response) => response.request().method() === "POST");
-  await page.locator("button.primed").click();
+  await page.locator(`[data-action="${action}"]`).click();
   await during?.();
   const status = (await answer).status();
   await page.waitForFunction(() => !document.querySelector("[data-action]:disabled"));
@@ -76,7 +76,7 @@ async function shoot(browser: Browser, run: Run): Promise<void> {
   console.log(path);
 
   await page.locator(".stamp").evaluate((stamp) => stamp.setAttribute("data-before", ""));
-  await tap(page, async () => {
+  await tap(page, action, async () => {
     await page.waitForTimeout(REACTIONS[action].ms / 2);
     await page.screenshot({ path: path.replace(/\.png$/, "-react.png"), fullPage: true });
   });
@@ -97,13 +97,12 @@ async function checkMuted(browser: Browser, name: string): Promise<void> {
     name,
     width: 390,
     colorScheme: "dark",
-    action: "feed",
   });
   await page.locator("#mute").click();
   await page.reload();
   const label = await page.locator("#mute").innerText();
   if (label !== "sound off") throw new Error(`${name}: mute reads ${label} after a reload`);
-  await tap(page);
+  await tap(page, "feed");
   const played = await page.evaluate(() => window.oscillators);
   if (played !== 0) throw new Error(`${name}: ${played} oscillators while muted`);
   if (errors.length) throw new Error(`${name} muted: ${errors.join("; ")}`);

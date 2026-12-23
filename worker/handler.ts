@@ -10,6 +10,7 @@ export const HERO_PATH = "/hero.svg";
 export const CARD_LINK_PATH = "/card/activity";
 export const LAG_PATH = "/card/lag";
 export const PET_PATH = "/pet.svg";
+export const PET_PAGE_PATH = "/pet";
 export const PROFILE = `https://github.com/${USER}`;
 
 export type Counter = { read(): Promise<number>; bump(): Promise<number> };
@@ -46,9 +47,13 @@ export async function handle(request: Request, deps: Deps): Promise<Response> {
     const state = await deps.pet.view();
     return svg(request, renderPet({ state, theme: themeOf(url), font: deps.font }));
   }
+  if (url.pathname === PET_PAGE_PATH) {
+    if (!readOnly(request)) return text(405, "Method not allowed", { Allow: "GET, HEAD" });
+    return petPage(request, deps);
+  }
   const action = url.pathname.match(/^\/pet\/([a-z]+)$/)?.[1];
   if (action !== undefined && isAction(action)) {
-    if (readOnly(request)) return petPage(request, action, deps);
+    if (readOnly(request)) return petPage(request, deps);
     if (request.method === "POST") return petAction(request, action, deps);
     return text(405, "Method not allowed", { Allow: "GET, HEAD, POST" });
   }
@@ -85,9 +90,9 @@ async function cardLink(deps: Deps): Promise<Response> {
   return redirect(snapshot.push ? `https://github.com/${snapshot.push.repo}` : PROFILE);
 }
 
-async function petPage(request: Request, action: Action, deps: Deps): Promise<Response> {
+async function petPage(request: Request, deps: Deps): Promise<Response> {
   const state = await deps.pet.view();
-  const body = renderPetPage({ template: deps.page, state, primed: action, font: deps.font });
+  const body = renderPetPage({ template: deps.page, state, font: deps.font });
   return html(200, request.method === "HEAD" ? null : body);
 }
 
