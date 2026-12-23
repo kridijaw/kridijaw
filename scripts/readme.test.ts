@@ -34,7 +34,7 @@ describe("renderReadme", () => {
     expect(readme).toContain(`<p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/intro-dark.svg"><img alt="I build *things*." src="assets/intro-light.svg"></picture>
 <br>
-<a href="https://kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-1-dark.svg"><img alt="kridi.dev" src="assets/link-1-light.svg" width="23.455%"></picture></a><a href="mailto:hi@kridi.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-2-dark.svg"><img alt="hi@kridi.dev" src="assets/link-2-light.svg" width="23.455%"></picture></a>
+<a href="https://kridi.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-1-dark.svg"><img alt="kridi.dev" src="assets/link-1-light.svg" width="50%"></picture></a><a href="mailto:hi@kridi.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/link-2-dark.svg"><img alt="hi@kridi.dev" src="assets/link-2-light.svg" width="50%"></picture></a>
 </p>
 
 <h2><picture><source media="(prefers-color-scheme: dark)" srcset="assets/projects-dark.svg"><img alt="Projects" src="assets/projects-light.svg"></picture></h2>

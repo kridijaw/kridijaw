@@ -19,7 +19,7 @@ export function renderReadme(content: Content): string {
   const links = content.links
     .map(
       (item, i) =>
-        `<a href="${escapeXml(item.url)}">${textImage(`link-${i + 1}`, item.label, ` width="${linkPercent(content.links, i)}"`)}</a>`,
+        `<a href="${escapeXml(item.url)}">${textImage(`link-${i + 1}`, item.label, ` width="${linkPercent(content.links)}"`)}</a>`,
     )
     .join("");
   const projects = content.projects.map(

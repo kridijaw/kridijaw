@@ -10,7 +10,6 @@ const WIDE: Layout = { name: "wide", size: 16, line: 22, pad: 11 };
 const NARROW: Layout = { name: "narrow", size: 26, line: 33, pad: 0 };
 const HEADING_WIDE: Layout = { name: "wide", size: 22, line: 28, pad: 12 };
 const HEADING_NARROW: Layout = { name: "narrow", size: 33, line: 40, pad: 0 };
-const SEPARATOR_CHARS = 3;
 const COLUMN_GAP_CHARS = 2;
 
 export const HEADING = "Projects";
@@ -90,35 +89,33 @@ export function renderHeading(theme: Theme, font: string): string {
   return image(WIDTH, HEADING, font, layers);
 }
 
-function isLast(links: Link[], index: number): boolean {
-  return index === links.length - 1;
+// Rounded down, because a row of images over 100% wide would wrap.
+export function linkPercent(links: Link[]): string {
+  return `${Math.floor(100_000 / links.length) / 1000}%`;
 }
 
-// Each image is as wide as its narrow label plus separator, so the row also fits on a phone.
-export function linkWidth(links: Link[], index: number): number {
-  const separator = isLast(links, index) ? 0 : SEPARATOR_CHARS;
-  return chars(links[index].label.length + separator, NARROW);
-}
-
-export function linkPercent(links: Link[], index: number): string {
-  return `${round((linkWidth(links, index) / WIDTH) * 100)}%`;
-}
-
-function linkLayer(links: Link[], index: number, layout: Layout, theme: Theme): Layer {
-  const { label } = links[index];
-  const end = chars(label.length, layout);
-  const dot = (end + linkWidth(links, index) - chars(1, layout)) / 2;
-  const separator = isLast(links, index)
-    ? ""
-    : `<tspan x="${round(dot)}" fill="${theme.text}">·</tspan>`;
-  return [layout, [{ x: 0, body: escapeXml(label) + separator, fill: theme.accent }]];
+// The images are equal slices of the line, and each label sits where justifying the whole line puts it.
+function linkX(links: Link[], index: number, layout: Layout): number {
+  const width = (items: Link[]) =>
+    chars(
+      items.reduce((sum, item) => sum + item.label.length, 0),
+      layout,
+    );
+  const gap = (WIDTH - width(links)) / Math.max(1, links.length - 1);
+  const slice = WIDTH / links.length;
+  const x = width(links.slice(0, index)) + index * (gap - slice);
+  if (x < -0.001 || x + width([links[index]]) > slice + 0.001)
+    throw new Error("content.json: the link labels are too long for one row");
+  return x;
 }
 
 export function renderLink(links: Link[], index: number, theme: Theme, font: string): string {
-  const total = links.reduce((sum, _, i) => sum + linkWidth(links, i), 0);
-  if (total > WIDTH) throw new Error("content.json: the link labels are too long for one row");
-  const layers = [WIDE, NARROW].map((layout) => linkLayer(links, index, layout, theme));
-  return image(linkWidth(links, index), links[index].label, font, layers);
+  const { label } = links[index];
+  const layers = [WIDE, NARROW].map((layout): Layer => {
+    const x = linkX(links, index, layout);
+    return [layout, [{ x, body: escapeXml(label), fill: theme.accent }]];
+  });
+  return image(WIDTH / links.length, label, font, layers);
 }
 
 export function projectAlt(project: Project): string {

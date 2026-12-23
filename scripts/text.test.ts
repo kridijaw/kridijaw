@@ -3,7 +3,6 @@ import type { Link } from "./content.ts";
 import { THEMES, WIDTH } from "./hero.ts";
 import {
   linkPercent,
-  linkWidth,
   renderHeading,
   renderIntro,
   renderLink,
@@ -58,19 +57,32 @@ describe("renderHeading", () => {
 });
 
 describe("links", () => {
-  it("give each image room for its narrow label and separator", () => {
-    expect(linkWidth(links, 0)).toBeCloseTo(12 * 26 * 0.636, 6);
-    expect(linkWidth(links, 2)).toBeCloseTo(12 * 26 * 0.636, 6);
-    expect(linkPercent(links, 1)).toBe("19.546%");
+  it("spread from edge to edge with equal gaps on both layouts", () => {
+    const starts = links.map((_, i) =>
+      [...renderLink(links, i, THEMES.dark, FONT).matchAll(/<text x="([^"]+)"/g)].map(
+        (match) => Number(match[1]) + (i * WIDTH) / links.length,
+      ),
+    );
+    for (const [layout, size] of [16, 26].entries()) {
+      const x = starts.map((item) => item[layout]);
+      const end = (i: number) => x[i] + links[i].label.length * size * 0.636;
+      expect(x[0]).toBe(0);
+      expect(x[1] - end(0)).toBeCloseTo(x[2] - end(1), 2);
+      expect(end(2)).toBeCloseTo(WIDTH, 2);
+    }
   });
 
-  it("draw the label in the accent color with a separator after all but the last", () => {
+  it("never add up to more than the line", () => {
+    expect(linkPercent(links)).toBe("33.333%");
+    expect(linkPercent([...links, ...links])).toBe("16.666%");
+  });
+
+  it("draw only the label, in the accent color", () => {
     const first = renderLink(links, 0, THEMES.dark, FONT);
-    const last = renderLink(links, 2, THEMES.dark, FONT);
-    expect(first).toContain(`fill="${THEMES.dark.accent}" dominant-baseline="central">kridi.dev<`);
-    expect(first.match(/>·<\/tspan>/g)).toHaveLength(2);
-    expect(last).not.toContain("·");
-    expect(first).toContain("@media (max-width:117px)");
+    expect(first).toContain(
+      `fill="${THEMES.dark.accent}" dominant-baseline="central">kridi.dev</text>`,
+    );
+    expect(first).toContain("@media (max-width:167px)");
   });
 
   it("reject labels that do not fit one row", () => {
