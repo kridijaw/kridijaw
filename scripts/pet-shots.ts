@@ -2,12 +2,12 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Browser, chromium, type Page, webkit } from "playwright";
-import { REACTIONS } from "../worker/pet-reactions.ts";
-import { ACTIONS, type Action } from "../worker/pet-state.ts";
+import { LANDINGS, REACTIONS } from "../worker/pet-reactions.ts";
+import { ACTIONS, type Action, type Mood } from "../worker/pet-state.ts";
 
 declare global {
   interface Window {
-    oscillators: number;
+    voices: number;
   }
 }
 
@@ -26,13 +26,15 @@ type Run = { name: string; width: number; colorScheme: "light" | "dark"; action:
 
 // Playwright mutes Chromium only, so nothing may reach the speakers.
 function countSilently(): void {
-  window.oscillators = 0;
-  AudioContext.prototype.createOscillator = new Proxy(AudioContext.prototype.createOscillator, {
-    apply(create, context, args) {
-      window.oscillators++;
-      return Reflect.apply(create, context, args);
-    },
-  });
+  window.voices = 0;
+  const sources = AudioContext.prototype as unknown as Record<string, () => AudioNode>;
+  for (const method of ["createOscillator", "createBufferSource"])
+    sources[method] = new Proxy(sources[method], {
+      apply(create, context, args) {
+        window.voices++;
+        return Reflect.apply(create, context, args);
+      },
+    });
   AudioNode.prototype.connect = new Proxy(AudioNode.prototype.connect, {
     apply(connect, node, args) {
       const [target] = args;
@@ -68,6 +70,16 @@ async function tap(page: Page, action: Action, during?: () => Promise<unknown>):
   if (status !== 200) throw new Error(`${page.url()}: POST answered ${status}`);
 }
 
+async function look(page: Page): Promise<{ mood: Mood; levels: number[]; voices: number }> {
+  return page.evaluate(() => ({
+    mood: document.querySelector(".mood")?.textContent?.toLowerCase() as Mood,
+    levels: [...document.querySelectorAll("#stage clipPath rect")].map((rect) =>
+      Number(rect.getAttribute("y")),
+    ),
+    voices: window.voices,
+  }));
+}
+
 async function shoot(browser: Browser, run: Run): Promise<void> {
   const { name, width, colorScheme, action } = run;
   const { page, errors } = await open(browser, run);
@@ -76,6 +88,7 @@ async function shoot(browser: Browser, run: Run): Promise<void> {
   console.log(path);
 
   await page.locator(".stamp").evaluate((stamp) => stamp.setAttribute("data-before", ""));
+  const before = await look(page);
   await tap(page, action, async () => {
     await page.waitForTimeout(REACTIONS[action].ms / 2);
     await page.screenshot({ path: path.replace(/\.png$/, "-react.png"), fullPage: true });
@@ -84,10 +97,17 @@ async function shoot(browser: Browser, run: Run): Promise<void> {
   if (await page.locator("[data-before]").count()) throw new Error(`${path}: stage not replaced`);
   const stamp = await page.locator(".stamp").innerText();
   if (!stamp.startsWith("UPDATED")) throw new Error(`${path}: stamp reads ${stamp}`);
-  const played = await page.evaluate(() => window.oscillators);
-  const { tones } = REACTIONS[action];
-  if (played !== tones.length)
-    throw new Error(`${path}: ${played} oscillators for ${tones.length} tones`);
+  // The meters tick on for up to seven rows of 70 ms.
+  await page.waitForTimeout(700);
+  const after = await look(page);
+  const { tones, asleep } = REACTIONS[action];
+  const cue = (before.mood === "asleep" && asleep) || tones;
+  const landing = after.mood === before.mood ? [] : LANDINGS[after.mood];
+  const ticks = Math.max(...after.levels.map((level, i) => Math.abs(level - before.levels[i])));
+  const expected = cue.length + landing.length + ticks;
+  if (after.voices !== expected)
+    throw new Error(`${path}: ${after.voices} voices for ${expected} tones`);
+  console.log(`${action}: ${before.mood} to ${after.mood}, ${ticks} ticks, ${expected} tones`);
   if (errors.length) throw new Error(`${path}: ${errors.join("; ")}`);
   await page.close();
 }
@@ -103,8 +123,8 @@ async function checkMuted(browser: Browser, name: string): Promise<void> {
   const label = await page.locator("#mute").innerText();
   if (label !== "sound off") throw new Error(`${name}: mute reads ${label} after a reload`);
   await tap(page, "feed");
-  const played = await page.evaluate(() => window.oscillators);
-  if (played !== 0) throw new Error(`${name}: ${played} oscillators while muted`);
+  const played = await page.evaluate(() => window.voices);
+  if (played !== 0) throw new Error(`${name}: ${played} voices while muted`);
   if (errors.length) throw new Error(`${name} muted: ${errors.join("; ")}`);
   await page.close();
 }

@@ -20,48 +20,115 @@ export const PECKS = [400, 700, 1000];
 export const CUT_MS = 90;
 export const LAND_MS = 240;
 
-// Times in ms, frequencies in Hz.
+const LETTERS = [
+  { x: 143, y: 46, size: 33, from: 1000 },
+  { x: 162, y: 24, size: 22, from: 1180 },
+  { x: 176, y: 8, size: 11, from: 1360 },
+];
+
+// Times in ms, frequencies in Hz. For noise, the frequencies are the centre of its band.
 export type Tone = {
   at: number;
   ms: number;
-  wave: "square" | "triangle" | "sawtooth";
+  wave: "triangle" | "pulse12" | "pulse25" | "noise";
   from: number;
   to?: number;
+  gain: number;
+  attack?: number;
 };
 
-export const REACTIONS: Record<Action, { ms: number; tones: Tone[] }> = {
+function peep(at: number, from: number, to: number, gain: number, ms = 70): Tone {
+  return { at, ms, wave: "triangle", from, to, gain, attack: 12 };
+}
+
+export const REACTIONS: Record<Action, { ms: number; tones: Tone[]; asleep?: Tone[] }> = {
   feed: {
     ms: 1600,
     tones: [
-      ...PECKS.map((at): Tone => ({ at, ms: 40, wave: "square", from: 1200 })),
-      { at: 1250, ms: 120, wave: "square", from: 660, to: 990 },
+      ...PECKS.map((at): Tone => ({ at, ms: 60, wave: "noise", from: 2600, to: 1100, gain: 2 })),
+      ...PECKS.map(
+        (at, i): Tone => ({
+          at,
+          ms: 50,
+          wave: "pulse25",
+          from: 520 + 60 * i,
+          to: 260 + 30 * i,
+          gain: 0.9,
+        }),
+      ),
+      { at: 1220, ms: 100, wave: "triangle", from: 620, to: 240, gain: 0.7 },
+      { at: 1320, ms: 90, wave: "triangle", from: 320, to: 800, gain: 0.8 },
+      peep(1450, 2300, 3200, 0.5, 90),
     ],
   },
   pat: {
     ms: 1300,
     tones: [
-      { at: 0, ms: 80, wave: "square", from: 880 },
-      { at: 90, ms: 110, wave: "square", from: 1320 },
+      peep(0, 2000, 2900, 0.6),
+      peep(100, 2200, 3200, 0.6),
+      peep(200, 2400, 3500, 0.6, 110),
+      peep(620, 2200, 3100, 0.35),
+      peep(720, 2400, 3400, 0.35, 110),
     ],
   },
   coffee: {
     ms: 1600,
     tones: [
-      { at: 150, ms: 350, wave: "sawtooth", from: 500, to: 250 },
-      { at: 700, ms: 60, wave: "square", from: 523 },
-      { at: 760, ms: 60, wave: "square", from: 659 },
-      { at: 820, ms: 60, wave: "square", from: 784 },
-      { at: 880, ms: 60, wave: "square", from: 1047 },
+      { at: 150, ms: 350, wave: "noise", from: 900, to: 2800, gain: 1, attack: 220 },
+      { at: 530, ms: 90, wave: "triangle", from: 560, to: 240, gain: 0.8 },
+      { at: 680, ms: 160, wave: "pulse25", from: 330, to: 1100, gain: 0.5 },
+      peep(700, 1900, 3800, 0.6, 150),
+      ...[1000, 1120, 1240].map(
+        (at, i): Tone => ({ at, ms: 60, wave: "pulse12", from: 1400 + 150 * i, gain: 0.9 }),
+      ),
     ],
   },
   sleep: {
     ms: 1600,
     tones: [
-      { at: 0, ms: 260, wave: "triangle", from: 659 },
-      { at: 300, ms: 260, wave: "triangle", from: 523 },
-      { at: 600, ms: 260, wave: "triangle", from: 392 },
+      { at: 100, ms: 400, wave: "triangle", from: 1900, to: 700, gain: 0.35, attack: 120 },
+      { at: 600, ms: 240, wave: "triangle", from: 659, gain: 0.4 },
+      { at: 780, ms: 240, wave: "triangle", from: 523, gain: 0.45 },
+      { at: 960, ms: 280, wave: "triangle", from: 392, gain: 0.55 },
+      ...LETTERS.map(
+        ({ from }, i): Tone => ({
+          at: from,
+          ms: 170,
+          wave: "noise",
+          from: 500,
+          to: 900,
+          gain: 2 - 0.4 * i,
+          attack: 90,
+        }),
+      ),
+    ],
+    asleep: [
+      { at: 0, ms: 450, wave: "noise", from: 500, to: 1000, gain: 1.6, attack: 320 },
+      { at: 450, ms: 550, wave: "noise", from: 900, to: 400, gain: 1.6, attack: 120 },
     ],
   },
+};
+
+// Played as a changed mood lands. The sleep cue already ends in snores.
+export const LANDINGS: Record<Mood, Tone[]> = {
+  happy: [
+    { at: 0, ms: 90, wave: "pulse25", from: 784, gain: 0.5 },
+    { at: 80, ms: 160, wave: "pulse25", from: 1047, gain: 0.5 },
+  ],
+  content: [
+    { at: 0, ms: 90, wave: "triangle", from: 659, gain: 0.5 },
+    { at: 80, ms: 160, wave: "triangle", from: 784, gain: 0.5 },
+  ],
+  hungry: [
+    { at: 0, ms: 110, wave: "triangle", from: 440, to: 330, gain: 0.7 },
+    { at: 130, ms: 160, wave: "triangle", from: 440, to: 294, gain: 0.7 },
+  ],
+  tired: [{ at: 0, ms: 300, wave: "triangle", from: 587, to: 330, gain: 0.6, attack: 30 }],
+  grumpy: [
+    { at: 0, ms: 90, wave: "pulse25", from: 370, gain: 0.7 },
+    { at: 90, ms: 180, wave: "pulse25", from: 262, gain: 0.7 },
+  ],
+  asleep: [],
 };
 
 const SEED = [".##.", "#gg#", ".##."];
@@ -75,12 +142,6 @@ const LEANING_CUP = [
   ".#ccccc###.",
   "..#ccccc#..",
   "...#####...",
-];
-
-const LETTERS = [
-  { x: 143, y: 46, size: 33, from: 1000 },
-  { x: 162, y: 24, size: 22, from: 1180 },
-  { x: 176, y: 8, size: 11, from: 1360 },
 ];
 
 export function props(mood: Mood): string {

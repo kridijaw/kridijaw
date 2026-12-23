@@ -110,6 +110,7 @@
       const CUT_MS = 90;
       const LAND_MS = 240;
       const TICK_MS = 70;
+      const DUTY = { pulse12: 0.125, pulse25: 0.25 };
       let muted = false;
       let context;
       let master;
@@ -123,32 +124,86 @@
         mute.textContent = muted ? "sound off" : "sound on";
       }
 
-      function play({ at, ms, wave, from, to }) {
+      function pulse(duty) {
+        const harmonics = Float32Array.from({ length: 64 }, (_, n) =>
+          n ? Math.sin(n * Math.PI * duty) / n : 0,
+        );
+        return context.createPeriodicWave(harmonics, new Float32Array(64));
+      }
+
+      function hiss() {
+        const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+        const samples = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+        return buffer;
+      }
+
+      function voice(wave) {
+        if (wave === "noise") {
+          const source = context.createBufferSource();
+          source.buffer = hiss();
+          const band = context.createBiquadFilter();
+          band.type = "bandpass";
+          band.Q.value = 1.5;
+          return { source, output: source.connect(band), pitch: band.frequency };
+        }
+        const source = context.createOscillator();
+        if (wave in DUTY) source.setPeriodicWave(pulse(DUTY[wave]));
+        else source.type = wave;
+        return { source, output: source, pitch: source.frequency };
+      }
+
+      function play({ at, ms, wave, from, to = from, gain, attack = 5 }, tune) {
         const start = context.currentTime + at / 1000;
         const end = start + ms / 1000;
-        const oscillator = context.createOscillator();
-        oscillator.type = wave;
-        oscillator.frequency.setValueAtTime(from, start);
-        if (to) oscillator.frequency.linearRampToValueAtTime(to, end);
+        const { source, output, pitch } = voice(wave);
+        pitch.setValueAtTime(from * tune, start);
+        pitch.exponentialRampToValueAtTime(to * tune, end);
         const envelope = context.createGain();
         envelope.gain.setValueAtTime(0, start);
-        envelope.gain.linearRampToValueAtTime(1, start + 0.005);
-        envelope.gain.linearRampToValueAtTime(0, end);
-        oscillator.connect(envelope).connect(master);
-        oscillator.start(start);
-        oscillator.stop(end);
+        envelope.gain.linearRampToValueAtTime(gain, start + attack / 1000);
+        envelope.gain.exponentialRampToValueAtTime(gain / 100, end);
+        output.connect(envelope).connect(master);
+        source.start(start);
+        source.stop(end);
+      }
+
+      function playAll(tones, tune = 1) {
+        if (muted) return;
+        try {
+          if (!context) {
+            context = new AudioContext();
+            master = context.createGain();
+            master.gain.value = 0.3;
+            master.connect(context.destination);
+          }
+          if (context.state === "suspended") context.resume();
+          for (const tone of tones) play(tone, tune);
+        } catch {
+          // Without WebAudio the page still works.
+        }
       }
 
       function playCue(action) {
-        if (muted) return;
-        if (!context) {
-          context = new AudioContext();
-          master = context.createGain();
-          master.gain.value = 0.15;
-          master.connect(context.destination);
-        }
-        if (context.state === "suspended") context.resume();
-        cues[action].tones.forEach(play);
+        const { tones, asleep } = cues.actions[action];
+        const sleeping = stage.querySelector(".chick.asleep");
+        // Up to a semitone either way, so repeated taps differ.
+        playAll((sleeping && asleep) || tones, 2 ** ((Math.random() * 2 - 1) / 12));
+      }
+
+      // One tick per row of the meter that moves most, climbing as it fills.
+      function playTicks(old) {
+        const moves = levels().map((rect, i) => old[i] - levelOf(rect));
+        const most = moves.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
+        playAll(
+          Array.from({ length: Math.abs(most) }, (_, i) => ({
+            at: i * TICK_MS,
+            ms: 45,
+            wave: "pulse12",
+            from: 1000 * 2 ** ((Math.sign(most) * i) / 6),
+            gain: 0.7,
+          })),
+        );
       }
 
       async function send(action) {
@@ -206,11 +261,7 @@
         const { action, ms } = tapped.dataset;
         const reaction = `react-${action}`;
         pet.classList.add(reaction);
-        try {
-          playCue(action);
-        } catch {
-          // Without WebAudio the action still goes through.
-        }
+        playCue(action);
         const [body] = await Promise.all([
           send(action),
           reduced.matches ? null : wait(Number(ms)),
@@ -228,7 +279,11 @@
           }
           const old = levels().map(levelOf);
           stage.replaceChildren(template.content);
-          if (animate) for (const [i, rect] of levels().entries()) tick(rect, old[i]);
+          if (changed) playAll(cues.landings[mood.textContent.toLowerCase()]);
+          if (animate) {
+            playTicks(old);
+            for (const [i, rect] of levels().entries()) tick(rect, old[i]);
+          }
         }
         pet.classList.remove(reaction, "cut");
         if (changed && animate) land();

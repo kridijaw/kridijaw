@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { MOUTH } from "./chick.ts";
 import { poseStyle } from "./pet-card.ts";
-import { CUT_MS, LAND_MS, PECKS, props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
+import {
+  CUT_MS,
+  LAND_MS,
+  LANDINGS,
+  PECKS,
+  props,
+  REACTIONS,
+  reactionStyle,
+  type Tone,
+} from "./pet-reactions.ts";
 import { ACTIONS, type Mood } from "./pet-state.ts";
 
 const MOODS: Mood[] = ["asleep", "hungry", "tired", "grumpy", "happy", "content"];
@@ -11,8 +20,24 @@ function names(css: string): string[] {
 }
 
 describe("REACTIONS", () => {
-  it.each(ACTIONS)("keeps the tones of %s within its time and an audible range", (action) => {
-    const { ms, tones } = REACTIONS[action];
+  const cues: [string, number, Tone[]][] = [
+    ...ACTIONS.flatMap((action): [string, number, Tone[]][] => {
+      const { ms, tones, asleep } = REACTIONS[action];
+      return asleep
+        ? [
+            [action, ms, tones],
+            [`${action} on an asleep chick`, ms, asleep],
+          ]
+        : [[action, ms, tones]];
+    }),
+    ...MOODS.filter((mood) => mood !== "asleep").map((mood): [string, number, Tone[]] => [
+      `the ${mood} landing`,
+      400,
+      LANDINGS[mood],
+    ]),
+  ];
+
+  it.each(cues)("keeps the tones of %s within its time and an audible range", (_, ms, tones) => {
     expect(tones.length).toBeGreaterThan(0);
     for (const tone of tones) {
       expect(tone.at + tone.ms).toBeLessThanOrEqual(ms);
@@ -20,6 +45,8 @@ describe("REACTIONS", () => {
         expect(hz).toBeGreaterThanOrEqual(100);
         expect(hz).toBeLessThanOrEqual(4000);
       }
+      expect(tone.gain).toBeGreaterThan(0);
+      expect(tone.attack ?? 0).toBeLessThan(tone.ms);
     }
   });
 
