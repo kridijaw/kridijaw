@@ -12,6 +12,7 @@
     "shots": "node scripts/shots.ts",
     "shots:pet": "node scripts/pet-shots.ts",
     "frames:pet": "node scripts/pet-frames.ts",
+    "sounds:pet": "node scripts/pet-sounds.ts",
     "reel": "node scripts/reel.ts",
     "worker:types": "wrangler types"
   },
