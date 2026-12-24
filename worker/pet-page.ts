@@ -2,7 +2,7 @@ import { THEMES, type Theme } from "../scripts/hero.ts";
 import { chick } from "./chick.ts";
 import { METERS_H, METERS_W, meters } from "./meters.ts";
 import { EMPTY, FAINT, HEART_MARKUP, poseStyle, stamp } from "./pet-card.ts";
-import { LANDINGS, props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
+import { LANDINGS, props, REACTIONS, reactionStyle, TICK } from "./pet-reactions.ts";
 import { stay } from "./pet-script.ts";
 import { ACTIONS, type Action, moodOf, type PetState } from "./pet-state.ts";
 import { CHICK_H, CHICK_W } from "./pixels.ts";
@@ -60,6 +60,6 @@ export function renderPetPage({ template, state, font, seed }: PetPageOptions): 
     "/*style*/": pageStyle(font),
     "<!--stage-->": renderStage(state, seed),
     "<!--actions-->": ACTIONS.map(button).join("\n"),
-    "<!--cues-->": `<script type="application/json" id="cues">${JSON.stringify({ actions: REACTIONS, landings: LANDINGS })}</script>`,
+    "<!--cues-->": `<script type="application/json" id="cues">${JSON.stringify({ actions: REACTIONS, landings: LANDINGS, tick: TICK })}</script>`,
   });
 }

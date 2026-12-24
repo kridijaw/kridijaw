@@ -16,6 +16,23 @@ import {
   UP,
 } from "./pet-card.ts";
 import type { Action, Mood } from "./pet-state.ts";
+import {
+  boing,
+  coo,
+  giggle,
+  gulp,
+  huff,
+  mallet,
+  nibble,
+  purr,
+  sigh,
+  sip,
+  snore,
+  type Tone,
+  whimper,
+  whistle,
+  yawn,
+} from "./pet-voice.ts";
 import { at, paint } from "./pixels.ts";
 
 export const PECKS = [400, 700, 1000];
@@ -32,120 +49,64 @@ const LETTERS = [
   { x: 176, y: 8, size: 11, from: 1360 },
 ];
 
-// Times in ms, frequencies in Hz. For noise, the frequencies are the centre of its band.
-export type Tone = {
-  at: number;
-  ms: number;
-  wave: "triangle" | "pulse12" | "pulse25" | "noise";
-  from: number;
-  to?: number;
-  gain: number;
-  attack?: number;
-};
-
-function peep(at: number, from: number, to: number, gain: number, ms = 70): Tone {
-  return { at, ms, wave: "triangle", from, to, gain, attack: 12 };
-}
-
 export const REACTIONS: Record<Action, { ms: number; tones: Tone[]; asleep?: Tone[] }> = {
   feed: {
     ms: 1600,
     tones: [
-      ...PECKS.map((at): Tone => ({ at, ms: 60, wave: "noise", from: 2600, to: 1100, gain: 2 })),
-      ...PECKS.map(
-        (at, i): Tone => ({
-          at,
-          ms: 50,
-          wave: "pulse25",
-          from: 520 + 60 * i,
-          to: 260 + 30 * i,
-          gain: 0.9,
-        }),
-      ),
-      { at: 1220, ms: 100, wave: "triangle", from: 620, to: 240, gain: 0.7 },
-      { at: 1320, ms: 90, wave: "triangle", from: 320, to: 800, gain: 0.8 },
-      peep(1450, 2300, 3200, 0.5, 90),
+      ...PECKS.flatMap((at, i) => nibble(at, [659, 784, 880][i])),
+      ...gulp(1220, 620, 0.4),
+      ...coo(1340, 1047, 0.35, 120),
+      ...coo(1440, 1319, 0.38, 160),
     ],
   },
   pat: {
     ms: 1300,
     tones: [
-      peep(0, 2000, 2900, 0.6),
-      peep(100, 2200, 3200, 0.6),
-      peep(200, 2400, 3500, 0.6, 110),
-      peep(620, 2200, 3100, 0.35),
-      peep(720, 2400, 3400, 0.35, 110),
+      ...coo(30, 784, 0.4, 260),
+      ...coo(290, 1047, 0.36, 260),
+      ...coo(560, 1319, 0.3, 460),
+      purr(0, 0.4, 900),
     ],
   },
   coffee: {
     ms: 1600,
     tones: [
-      ...GULPS.map(
-        (at, i): Tone => ({
-          at,
-          ms: 90,
-          wave: "noise",
-          from: 900 + 150 * i,
-          to: 2200 + 300 * i,
-          gain: 1,
-          attack: 50,
-        }),
-      ),
-      { at: 680, ms: 90, wave: "triangle", from: 560, to: 240, gain: 0.8 },
-      { at: JUMP_AT, ms: 160, wave: "pulse25", from: 330, to: 1100, gain: 0.5 },
-      peep(JUMP_AT + 20, 1900, 3800, 0.6, 150),
-      ...JITTERS.map(
-        (at, i): Tone => ({ at, ms: 60, wave: "pulse12", from: 1400 + 150 * i, gain: 0.9 }),
-      ),
+      ...GULPS.flatMap((at, i) => sip(at, 1 + 0.12 * i)),
+      ...gulp(690, 700, 0.4),
+      ...boing(JUMP_AT, 420, 1500, 0.3, 190),
+      ...coo(JUMP_AT + 70, 1568, 0.3, 190),
+      ...JITTERS.flatMap((at, i) => giggle(at, [1175, 1319, 1568][i], 0.32, 100)),
     ],
   },
   sleep: {
     ms: 1600,
     tones: [
-      { at: 100, ms: 400, wave: "triangle", from: 1900, to: 700, gain: 0.35, attack: 120 },
-      { at: 600, ms: 240, wave: "triangle", from: 659, gain: 0.4 },
-      { at: 780, ms: 240, wave: "triangle", from: 523, gain: 0.45 },
-      { at: 960, ms: 280, wave: "triangle", from: 392, gain: 0.55 },
-      ...LETTERS.map(
-        ({ from }, i): Tone => ({
-          at: from,
-          ms: 170,
-          wave: "noise",
-          from: 500,
-          to: 900,
-          gain: 2 - 0.4 * i,
-          attack: 90,
-        }),
-      ),
+      ...yawn(100, 1900, 0.3, 440),
+      ...mallet(600, 1319, 0.35, 420),
+      ...mallet(780, 1047, 0.35, 420),
+      ...mallet(960, 784, 0.4, 560),
+      ...LETTERS.flatMap(({ from }, i) => snore(from, 1 - 0.2 * i, 220)),
     ],
-    asleep: [
-      { at: 0, ms: 450, wave: "noise", from: 500, to: 1000, gain: 1.6, attack: 320 },
-      { at: 450, ms: 550, wave: "noise", from: 900, to: 400, gain: 1.6, attack: 120 },
-    ],
+    asleep: [purr(0, 1, 430), whistle(430, [1500, 1420, 1150, 900], 0.25, 560)],
   },
 };
 
 // Played as a changed mood lands. The sleep cue already ends in snores.
 export const LANDINGS: Record<Mood, Tone[]> = {
   happy: [
-    { at: 0, ms: 90, wave: "pulse25", from: 784, gain: 0.5 },
-    { at: 80, ms: 160, wave: "pulse25", from: 1047, gain: 0.5 },
+    ...mallet(0, 1047, 0.35, 180),
+    ...mallet(70, 1319, 0.35, 200),
+    ...mallet(140, 1568, 0.4, 260),
   ],
-  content: [
-    { at: 0, ms: 90, wave: "triangle", from: 659, gain: 0.5 },
-    { at: 80, ms: 160, wave: "triangle", from: 784, gain: 0.5 },
-  ],
-  hungry: [
-    { at: 0, ms: 110, wave: "triangle", from: 440, to: 330, gain: 0.7 },
-    { at: 130, ms: 160, wave: "triangle", from: 440, to: 294, gain: 0.7 },
-  ],
-  tired: [{ at: 0, ms: 300, wave: "triangle", from: 587, to: 330, gain: 0.6, attack: 30 }],
-  grumpy: [
-    { at: 0, ms: 90, wave: "pulse25", from: 370, gain: 0.7 },
-    { at: 90, ms: 180, wave: "pulse25", from: 262, gain: 0.7 },
-  ],
+  content: [...mallet(0, 1047, 0.42, 200), ...mallet(90, 1319, 0.5, 300)],
+  hungry: [...whimper(0, 900, 0.3, 150), ...whimper(170, 1000, 0.3, 230)],
+  tired: sigh(0, 1000, 0.3, 400),
+  grumpy: [...huff(0, 520, 0.4, 100), ...huff(120, 430, 0.45, 190)],
   asleep: [],
 };
+
+// One step of a meter.
+export const TICK: Tone[] = mallet(0, 1175, 0.32, 70);
 
 const SEED = [".##.", "#du#", "#uu#", ".##."];
 

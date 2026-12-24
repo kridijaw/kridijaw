@@ -11,10 +11,11 @@ import {
   props,
   REACTIONS,
   reactionStyle,
-  type Tone,
+  TICK,
 } from "./pet-reactions.ts";
 import { stay } from "./pet-script.ts";
 import { ACTIONS, type Mood } from "./pet-state.ts";
+import type { Tone } from "./pet-voice.ts";
 
 const MOODS: Mood[] = ["asleep", "hungry", "tired", "grumpy", "happy", "content"];
 
@@ -38,29 +39,30 @@ describe("REACTIONS", () => {
       400,
       LANDINGS[mood],
     ]),
+    ["a meter step", 70, TICK],
   ];
 
   it.each(cues)("keeps the tones of %s within its time and an audible range", (_, ms, tones) => {
     expect(tones.length).toBeGreaterThan(0);
     for (const tone of tones) {
       expect(tone.at + tone.ms).toBeLessThanOrEqual(ms);
-      for (const hz of [tone.from, tone.to ?? tone.from]) {
+      for (const hz of tone.pitch) {
         expect(hz).toBeGreaterThanOrEqual(100);
-        expect(hz).toBeLessThanOrEqual(4000);
+        expect(hz).toBeLessThanOrEqual(6000);
       }
       expect(tone.gain).toBeGreaterThan(0);
-      expect(tone.attack ?? 0).toBeLessThan(tone.ms);
+      expect((tone.attack ?? 0) + (tone.hold ?? 0)).toBeLessThan(tone.ms);
     }
   });
 
-  it("ticks on each peck", () => {
+  it("nibbles on each peck", () => {
     const starts = REACTIONS.feed.tones.map((tone) => tone.at);
-    expect(starts.slice(0, PECKS.length)).toEqual(PECKS);
+    expect(starts).toEqual(expect.arrayContaining(PECKS));
   });
 
-  it("slurps on each gulp", () => {
+  it("sips on each gulp", () => {
     const starts = REACTIONS.coffee.tones.map((tone) => tone.at);
-    expect(starts.slice(0, GULPS.length)).toEqual(GULPS);
+    expect(starts).toEqual(expect.arrayContaining(GULPS));
   });
 });
 

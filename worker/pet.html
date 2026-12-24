@@ -110,10 +110,12 @@
       const CUT_MS = 90;
       const LAND_MS = 240;
       const TICK_MS = 70;
-      const DUTY = { pulse12: 0.125, pulse25: 0.25 };
+      const NOISE_S = 2;
+      const ROOM_S = 0.4;
       let muted = false;
       let context;
       let master;
+      let noise;
 
       function wait(ms) {
         return new Promise((done) => setTimeout(done, ms));
@@ -124,61 +126,118 @@
         mute.textContent = muted ? "sound off" : "sound on";
       }
 
-      function pulse(duty) {
-        const harmonics = Float32Array.from({ length: 64 }, (_, n) =>
-          n ? Math.sin(n * Math.PI * duty) / n : 0,
-        );
-        return context.createPeriodicWave(harmonics, new Float32Array(64));
-      }
-
       function hiss() {
-        const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+        const { sampleRate } = context;
+        const buffer = context.createBuffer(1, NOISE_S * sampleRate, sampleRate);
         const samples = buffer.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
         return buffer;
       }
 
-      function voice(wave) {
-        if (wave === "noise") {
-          const source = context.createBufferSource();
-          source.buffer = hiss();
-          const band = context.createBiquadFilter();
-          band.type = "bandpass";
-          band.Q.value = 1.5;
-          return { source, output: source.connect(band), pitch: band.frequency };
+      // Noise that fades and dulls like the echo of a small room, different in each ear.
+      function room() {
+        const { sampleRate } = context;
+        const buffer = context.createBuffer(2, ROOM_S * sampleRate, sampleRate);
+        for (const channel of [0, 1]) {
+          const samples = buffer.getChannelData(channel);
+          let last = 0;
+          for (let i = 0; i < samples.length; i++) {
+            const left = 1 - i / samples.length;
+            last += (Math.random() * 2 - 1 - last) * (0.1 + 0.5 * left);
+            samples[i] = last * left ** 4;
+          }
         }
-        const source = context.createOscillator();
-        if (wave in DUTY) source.setPeriodicWave(pulse(DUTY[wave]));
-        else source.type = wave;
-        return { source, output: source, pitch: source.frequency };
+        const convolver = context.createConvolver();
+        convolver.buffer = buffer;
+        return convolver;
       }
 
-      function play({ at, ms, wave, from, to = from, gain, attack = 5 }, tune) {
-        const start = context.currentTime + at / 1000;
-        const end = start + ms / 1000;
-        const { source, output, pitch } = voice(wave);
-        pitch.setValueAtTime(from * tune, start);
-        pitch.exponentialRampToValueAtTime(to * tune, end);
-        const envelope = context.createGain();
-        envelope.gain.setValueAtTime(0, start);
-        envelope.gain.linearRampToValueAtTime(gain, start + attack / 1000);
-        envelope.gain.exponentialRampToValueAtTime(gain / 100, end);
-        output.connect(envelope).connect(master);
+      function openAudio() {
+        context = new AudioContext();
+        noise = hiss();
+        master = context.createGain();
+        master.gain.value = 0.3;
+        master.connect(context.destination);
+        const send = context.createGain();
+        send.gain.value = 0.3;
+        master.connect(send).connect(room()).connect(context.destination);
+      }
+
+      function voice({ wave, pitch, q = 1.5 }, tune) {
+        if (wave === "noise") {
+          const source = context.createBufferSource();
+          source.buffer = noise;
+          source.loop = true;
+          const band = context.createBiquadFilter();
+          band.type = "bandpass";
+          band.Q.value = q;
+          // The band alone lets too much hiss through above it.
+          const lid = context.createBiquadFilter();
+          lid.frequency.value = Math.max(...pitch) * tune * 1.5;
+          const output = source.connect(band).connect(lid);
+          return { source, output, frequency: band.frequency, detune: band.detune };
+        }
+        const source = context.createOscillator();
+        const harmonics = Float32Array.of(0, ...wave);
+        source.setPeriodicWave(
+          context.createPeriodicWave(new Float32Array(harmonics.length), harmonics),
+        );
+        return { source, output: source, frequency: source.frequency, detune: source.detune };
+      }
+
+      // A Catmull-Rom spline through the points, so that no turn has a corner.
+      function curve(points, tune) {
+        const last = points.length - 1;
+        const point = (i) => points[Math.min(Math.max(i, 0), last)];
+        return Float32Array.from({ length: 64 }, (_, n) => {
+          const x = (n / 63) * last;
+          const i = Math.floor(x);
+          const t = x - i;
+          const [a, b, c, d] = [point(i - 1), point(i), point(i + 1), point(i + 2)];
+          const bend = 2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a);
+          return tune * (b + (t / 2) * (c - a + t * bend));
+        });
+      }
+
+      function swing(param, hz, depth, start, end) {
+        const source = context.createOscillator();
+        source.frequency.value = hz;
+        const amount = context.createGain();
+        amount.gain.value = depth;
+        source.connect(amount).connect(param);
         source.start(start);
         source.stop(end);
       }
 
-      function playAll(tones, tune = 1) {
+      function play(tone, tune, now) {
+        const { at, ms, wave, pitch, gain, attack = 5, hold = 0, flutter, vibrato } = tone;
+        const start = now + at / 1000;
+        const end = start + ms / 1000;
+        const { source, output, frequency, detune } = voice(tone, tune);
+        frequency.setValueCurveAtTime(curve(pitch, tune), start, ms / 1000);
+        if (vibrato) swing(detune, vibrato.hz, vibrato.cents, start, end);
+        const envelope = context.createGain();
+        envelope.gain.setValueAtTime(0, start);
+        envelope.gain.linearRampToValueAtTime(gain, start + attack / 1000);
+        if (hold) envelope.gain.linearRampToValueAtTime(gain * 0.7, start + (attack + hold) / 1000);
+        envelope.gain.exponentialRampToValueAtTime(gain / 300, end);
+        const loudness = context.createGain();
+        if (flutter) {
+          loudness.gain.value = 1 - flutter.depth / 2;
+          swing(loudness.gain, flutter.hz, flutter.depth / 2, start, end);
+        }
+        output.connect(envelope).connect(loudness).connect(master);
+        source.start(start, ...(wave === "noise" ? [Math.random() * NOISE_S] : []));
+        source.stop(end);
+      }
+
+      function playAll(tones, tune = 1, delay = 0) {
         if (muted) return;
         try {
-          if (!context) {
-            context = new AudioContext();
-            master = context.createGain();
-            master.gain.value = 0.3;
-            master.connect(context.destination);
-          }
+          if (!context) openAudio();
           if (context.state === "suspended") context.resume();
-          for (const tone of tones) play(tone, tune);
+          const now = context.currentTime + delay / 1000;
+          for (const tone of tones) play(tone, tune, now);
         } catch {
           // Without WebAudio the page still works.
         }
@@ -195,15 +254,8 @@
       function playTicks(old) {
         const moves = levels().map((rect, i) => old[i] - levelOf(rect));
         const most = moves.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
-        playAll(
-          Array.from({ length: Math.abs(most) }, (_, i) => ({
-            at: i * TICK_MS,
-            ms: 45,
-            wave: "pulse12",
-            from: 1000 * 2 ** ((Math.sign(most) * i) / 6),
-            gain: 0.7,
-          })),
-        );
+        for (let i = 0; i < Math.abs(most); i++)
+          playAll(cues.tick, 2 ** ((Math.sign(most) * i) / 6), i * TICK_MS);
       }
 
       async function send(action) {

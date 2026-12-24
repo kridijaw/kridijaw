@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { THEMES } from "../scripts/hero.ts";
 import { PROFILE } from "./handler.ts";
 import { renderPetPage, renderStage } from "./pet-page.ts";
-import { CUT_MS, LAND_MS, LANDINGS, props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
+import {
+  CUT_MS,
+  LAND_MS,
+  LANDINGS,
+  props,
+  REACTIONS,
+  reactionStyle,
+  TICK,
+} from "./pet-reactions.ts";
 import { ACTIONS, initialState, type Mood, type PetState } from "./pet-state.ts";
 import { NOW } from "./test-helpers.ts";
 
@@ -79,7 +87,7 @@ describe("renderPetPage", () => {
     const json = page().match(/<script type="application\/json" id="cues">(.*?)<\/script>/s)?.[1];
     const cues = JSON.parse(json ?? "");
     expect(Object.keys(cues.actions).sort()).toEqual([...ACTIONS].sort());
-    expect(cues).toEqual({ actions: REACTIONS, landings: LANDINGS });
+    expect(cues).toEqual({ actions: REACTIONS, landings: LANDINGS, tick: TICK });
   });
 
   it("times the cut and the landing like their styles", () => {

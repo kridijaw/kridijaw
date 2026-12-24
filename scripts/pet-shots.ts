@@ -2,8 +2,9 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Browser, chromium, type Page, webkit } from "playwright";
-import { LANDINGS, REACTIONS } from "../worker/pet-reactions.ts";
+import { LANDINGS, REACTIONS, TICK } from "../worker/pet-reactions.ts";
 import { ACTIONS, type Action, type Mood } from "../worker/pet-state.ts";
+import { sources } from "../worker/pet-voice.ts";
 
 declare global {
   interface Window {
@@ -104,10 +105,11 @@ async function shoot(browser: Browser, run: Run): Promise<void> {
   const cue = (before.mood === "asleep" && asleep) || tones;
   const landing = after.mood === before.mood ? [] : LANDINGS[after.mood];
   const ticks = Math.max(...after.levels.map((level, i) => Math.abs(level - before.levels[i])));
-  const expected = cue.length + landing.length + ticks;
+  const steps = Array.from({ length: ticks }, () => TICK).flat();
+  const expected = [...cue, ...landing, ...steps].reduce((sum, tone) => sum + sources(tone), 0);
   if (after.voices !== expected)
-    throw new Error(`${path}: ${after.voices} voices for ${expected} tones`);
-  console.log(`${action}: ${before.mood} to ${after.mood}, ${ticks} ticks, ${expected} tones`);
+    throw new Error(`${path}: ${after.voices} voices instead of ${expected}`);
+  console.log(`${action}: ${before.mood} to ${after.mood}, ${ticks} ticks, ${expected} voices`);
   if (errors.length) throw new Error(`${path}: ${errors.join("; ")}`);
   await page.close();
 }
