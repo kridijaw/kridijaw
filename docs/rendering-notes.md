@@ -65,7 +65,7 @@ Click test on 2026-12-19, when a GET on `/pet/feed` still fed the pet and answer
 
 One sprite pixel of the chick is 4 units, on the card and on the page.
 
-- On the grid: every idle motion of the body, eyes, beak, feet, strand, wings and vein. It uses `step-end` timing, translations in multiples of 4px and drawn frames switched by `opacity`, never `rotate()` or `scale()`. The one exception is the mirror of the side view, a stepped `scaleX(-1)`. In the reactions `.tilt`, the pupils, the strand's bob, the folding wings, the cup and the drawn frames step the same way, and the shadow widens in one step when the chick falls asleep.
+- On the grid: every idle motion of the body, eyes, beak, feet, strand, wings and vein. It uses `step-end` timing, translations in multiples of 4px and drawn frames switched by `opacity`, never `rotate()` or `scale()`. The one exception is the mirror of the side view, a stepped `scaleX(-1)`. In the reactions `.tilt`, the pupils, the strand's bob, the folding wings, the mug and the drawn frames step the same way, and the shadow widens in one step when the chick falls asleep.
 - Smooth: the pat, the squashes and the jump on `.hop` with its shadow, the strand whip and the wing flaps in reactions, the falling feed seeds, the vein's fade on a sleep tap, the marks set in the font (notes, Zs, hearts, snore letters) and the drool.
 
 Each group in `chick()` has one job:
@@ -195,12 +195,12 @@ The pet card links to `/pet`, an HTML page with the chick, its mood, the meters 
 A tap plays a sound and a reaction of 1.3 to 1.6 s. The pat is the card's own, and the other three are:
 
 - Feed: three seeds drop onto the open beak, each gets a chomp, and a gulp follows.
-- Coffee: the chick drinks from a leaning cup with its eyes shut, then jumps with wide eyes and jitters.
+- Coffee: the chick lifts a mug with both wings, takes three gulps with its eyes shut, then jumps with wide eyes and jitters. The wings on the mug are drawn with it, and the ones at the sides are hidden until it is gone.
 - Sleep: the chick yawns, shuts its eyes, sinks onto its feet and starts to snore. On an asleep chick it is one deep breath.
 
 The `.lean` and `.breath` loops pause during a reaction. A stage with the same mood is swapped in silently when the reaction ends. A changed mood arrives behind a squash: 90 ms down on the old look, the swap, 240 ms back up on the new one. A failed POST, or an answer without a stage, ends in the same 240 ms. The meters then step to their new level, one row every 70 ms.
 
-Each cue is a list of tones in `worker/pet-reactions.ts`, synthesized in the page: a triangle, a narrow pulse or band-passed noise, each with its own gain, attack and pitch slide. The tones follow the drawn motion: a crunch per chomp and a gulp for feed, chirps for the pat, a slurp, a squeak on the jump and a tick per jitter for coffee, and a yawn, three falling notes and a snore per letter for sleep. An asleep chick gets one breath in and out instead. Each tap shifts its cue by up to a semitone either way.
+Each cue is a list of tones in `worker/pet-reactions.ts`, synthesized in the page: a triangle, a narrow pulse or band-passed noise, each with its own gain, attack and pitch slide. The tones follow the drawn motion: a crunch per chomp and a gulp for feed, chirps for the pat, a slurp per gulp, a squeak on the jump and a tick per jitter for coffee, and a yawn, three falling notes and a snore per letter for sleep. An asleep chick gets one breath in and out instead. Each tap shifts its cue by up to a semitone either way.
 
 A changed mood lands with a short motif of its own, except asleep, since the sleep cue already ends in snores. The meters tick once per row of the one that moves most, rising in pitch as it fills and falling as it drains.
 
