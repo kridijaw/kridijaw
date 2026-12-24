@@ -7,6 +7,8 @@ import {
   isAction,
   moodOf,
   type PetState,
+  RECENT_MS,
+  recentAction,
   SLEEP_MS,
 } from "./pet-state.ts";
 import { NOW } from "./test-helpers.ts";
@@ -100,6 +102,21 @@ describe("apply", () => {
     const later = apply(start, "pat", NOW + 2 * HOUR);
     expect(stats(later)).toEqual({ hunger: 46, energy: 58, mood: 75 });
     expect(later.at).toBe(NOW + 2 * HOUR);
+  });
+});
+
+describe("recentAction", () => {
+  it.each(ACTIONS)("remembers %s for RECENT_MS", (action) => {
+    const done = apply(initialState(NOW), action, NOW);
+    expect(done.last).toBe(action);
+    expect(recentAction(done)).toBe(action);
+    expect(recentAction(decay(done, NOW + RECENT_MS - 1))).toBe(action);
+    expect(recentAction(decay(done, NOW + RECENT_MS))).toBeUndefined();
+  });
+
+  it("knows none before the first action or in a state stored without it", () => {
+    expect(recentAction(initialState(NOW))).toBeUndefined();
+    expect(recentAction({ ...initialState(NOW), updated: NOW })).toBeUndefined();
   });
 });
 

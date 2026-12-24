@@ -1,11 +1,12 @@
 import { THEMES, type Theme } from "../scripts/hero.ts";
+import { timeAgo } from "./activity.ts";
 import { chick } from "./chick.ts";
 import { isWalker, sideChick } from "./chick-side.ts";
 import { METERS_W, meters } from "./meters.ts";
-import { actStyle } from "./pet-acts.ts";
+import { actStyle, actsOf } from "./pet-acts.ts";
 import { roamStyle } from "./pet-roam.ts";
 import { PAT_LEAD, type Show, script, stay } from "./pet-script.ts";
-import { type Mood, moodOf, type PetState } from "./pet-state.ts";
+import { type Action, type Mood, moodOf, type PetState, recentAction } from "./pet-state.ts";
 import { CHICK_H, CHICK_W } from "./pixels.ts";
 
 export const PET_WIDTH = 846;
@@ -450,10 +451,10 @@ export const HEART_MARKUP = HEARTS.map(
     `<g class="drift h${i}"><text class="rise h${i}" x="${HEARTS_X}" y="${HEARTS_BOTTOM}" font-size="${size}" fill="${HEART_INK}" text-anchor="middle">♥</text></g>`,
 ).join("\n");
 
-function creature(mood: Mood, pose: Pose, theme: Theme): string {
+function creature(mood: Mood, pose: Pose, theme: Theme, after?: Action): string {
   const y = GROUND - CHICK_H;
   const hearts = pose.hearts ? `\n${HEART_MARKUP}` : "";
-  const front = `${chick(mood, theme.muted)}${hearts}`;
+  const front = `${chick(mood, theme.muted, actsOf(mood, after))}${hearts}`;
   const views = isWalker(mood)
     ? `<g class="front">\n${front}\n</g>\n<g class="turn">${sideChick(mood)}</g>`
     : front;
@@ -467,9 +468,9 @@ ${isWalker(mood) ? `<g class="roam">\n${nested}\n</g>` : nested}
 </g>`;
 }
 
-function cardStyle(mood: Mood, seed: number): string {
-  if (!isWalker(mood)) return poseStyle(mood, stay(mood, seed));
-  const acts = script(mood, seed);
+function cardStyle(mood: Mood, seed: number, after?: Action): string {
+  if (!isWalker(mood)) return poseStyle(mood, stay(mood, seed, after));
+  const acts = script(mood, seed, after);
   const roam = roamStyle(acts);
   return `${roam.still}
 ${poseStyle(mood, acts)}
@@ -481,9 +482,16 @@ ${roam.narrow}
 }`;
 }
 
-export function stamp(updated: number | null): string {
+const DONE: Record<Action, string> = {
+  feed: "fed",
+  pat: "patted",
+  coffee: "had coffee",
+  sleep: "put to bed",
+};
+
+export function stamp({ updated, last, at }: PetState): string {
   if (updated === null) return "never updated";
-  return `updated ${new Date(updated).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  return `${last ? DONE[last] : "updated"} ${timeAgo(new Date(updated).toISOString(), at)}`;
 }
 
 type Layout = {
@@ -531,7 +539,7 @@ function layer(layout: Layout, theme: Theme, state: PetState, mood: Mood): strin
   const { border } = layout;
   return `<g class="${layout.name}">
 <rect x="${border / 2}" y="${border / 2}" width="${PET_WIDTH - border}" height="${PET_HEIGHT - border}" fill="${theme.bg}" stroke="${theme.line}" stroke-width="${border}"/>
-<text class="meta" x="${layout.right}" y="${layout.metaY}" font-size="${layout.meta}" fill="${theme.muted}" text-anchor="end">${stamp(state.updated).toUpperCase()}</text>
+<text class="meta" x="${layout.right}" y="${layout.metaY}" font-size="${layout.meta}" fill="${theme.muted}" text-anchor="end">${stamp(state).toUpperCase()}</text>
 <text x="${layout.right}" y="${layout.moodY}" font-size="${layout.mood}" fill="${theme.text}" text-anchor="end">${mood.toUpperCase()}</text>
 </g>`;
 }
@@ -541,7 +549,8 @@ export type PetCardOptions = { state: PetState; theme: Theme; font: string; seed
 export function renderPet({ state, theme, font, seed }: PetCardOptions): string {
   const mood = moodOf(state, state.at);
   const pose = POSES[mood];
-  const when = stamp(state.updated);
+  const after = recentAction(state);
+  const when = stamp(state);
   const title = `The chick is ${mood}. ${when[0].toUpperCase()}${when.slice(1)}.`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${PET_WIDTH}" height="${PET_HEIGHT}" viewBox="0 0 ${PET_WIDTH} ${PET_HEIGHT}" role="img" aria-labelledby="title">
 <title id="title">${title}</title>
@@ -554,12 +563,12 @@ text{font-family:"Departure Mono",ui-monospace,monospace;font-synthesis:none}
 .slot{opacity:${EMPTY}}
 ${place(WIDE)}
 @media (max-width:500px){.wide{display:none}.narrow{display:inline}${place(NARROW)}}
-${cardStyle(mood, seed)}
+${cardStyle(mood, seed, after)}
 </style>
 ${layer(WIDE, theme, state, mood)}
 ${layer(NARROW, theme, state, mood)}
 ${meters(state, theme === THEMES.light ? "light" : "dark")}
-${creature(mood, pose, theme)}
+${creature(mood, pose, theme, after)}
 </svg>
 `;
 }

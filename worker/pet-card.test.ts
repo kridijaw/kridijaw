@@ -3,7 +3,7 @@ import { THEMES } from "../scripts/hero.ts";
 import { WALKERS } from "./chick-side.ts";
 import { patOnce, poseStyle, renderPet, stamp } from "./pet-card.ts";
 import type { Show } from "./pet-script.ts";
-import { initialState, type Mood, type PetState } from "./pet-state.ts";
+import { ACTIONS, initialState, type Mood, type PetState, RECENT_MS } from "./pet-state.ts";
 import { NOW } from "./test-helpers.ts";
 
 // One pat at the end of a minute.
@@ -24,9 +24,19 @@ function pet(overrides: Partial<PetState> = {}, theme = THEMES.dark, seed = 1) {
 }
 
 describe("stamp", () => {
-  it("prints the last update in UTC to the minute", () => {
-    expect(stamp(Date.parse("2026-12-19T09:05:59Z"))).toBe("updated 2026-12-19 09:05 UTC");
-    expect(stamp(null)).toBe("never updated");
+  const at = (updated: number | null, last?: PetState["last"]) =>
+    stamp({ ...initialState(NOW), updated, last });
+
+  it("names the last action and its age", () => {
+    expect(at(NOW, "feed")).toBe("fed just now");
+    expect(at(NOW - 5 * 60_000, "pat")).toBe("patted 5 minutes ago");
+    expect(at(NOW - 59 * 60_000, "coffee")).toBe("had coffee 59 minutes ago");
+    expect(at(NOW - 3 * 60 * 60_000, "sleep")).toBe("put to bed 3 hours ago");
+  });
+
+  it("does without the action where none is stored", () => {
+    expect(at(NOW - 60_000)).toBe("updated 1 minute ago");
+    expect(at(null)).toBe("never updated");
   });
 });
 
@@ -44,17 +54,31 @@ describe("patOnce", () => {
 });
 
 describe("renderPet", () => {
-  it("shows the mood and the last update in both layouts", () => {
-    const svg = pet({ mood: 80, updated: Date.parse("2026-12-19T11:30:00Z") });
+  it("shows the mood and the last action in both layouts", () => {
+    const svg = pet({ mood: 80, updated: NOW - 30 * 60_000, last: "pat" });
     expect(svg.match(/>HAPPY</g)).toHaveLength(2);
-    expect(svg.match(/>UPDATED 2026-12-19 11:30 UTC</g)).toHaveLength(2);
+    expect(svg.match(/>PATTED 30 MINUTES AGO</g)).toHaveLength(2);
     expect(svg).not.toContain(THEMES.dark.accent);
-    expect(svg).toContain(
-      '<title id="title">The chick is happy. Updated 2026-12-19 11:30 UTC.</title>',
-    );
+    expect(svg).toContain('<title id="title">The chick is happy. Patted 30 minutes ago.</title>');
     expect(svg).toContain(
       "@media (max-width:500px){.wide{display:none}.narrow{display:inline}.meters{",
     );
+  });
+
+  it("lets the chick show the last action until it is RECENT_MS old", () => {
+    for (const mood of ["happy", "content", "hungry", "tired", "grumpy"] as const)
+      for (const [last, frame] of [
+        ["feed", "handsBerry"],
+        ["pat", "markHeartFar"],
+        ["coffee", "handsMug"],
+      ] as const) {
+        const fresh = pet({ ...MOODS[mood], updated: NOW - RECENT_MS + 1, last });
+        expect(fresh).toContain(`<g class="alt ${frame}">`);
+        expect(fresh).toContain(`.${frame}{animation:`);
+        const old = pet({ ...MOODS[mood], updated: NOW - RECENT_MS, last });
+        expect(old).not.toContain("handsBerry");
+        expect(old).not.toContain("handsMug");
+      }
   });
 
   it("fills an icon per stat from the bottom, a row at a time", () => {
@@ -274,8 +298,11 @@ describe("renderPet", () => {
   });
 
   it.each(WALKERS)("keeps every card of %s small", (mood) => {
-    for (let seed = 0; seed < 50; seed++)
-      expect(pet(MOODS[mood], THEMES.dark, seed).length).toBeLessThan(64000);
+    for (const last of [undefined, ...ACTIONS])
+      for (let seed = 0; seed < 50; seed++) {
+        const state = { ...MOODS[mood], updated: NOW, last };
+        expect(pet(state, THEMES.dark, seed).length).toBeLessThan(64000);
+      }
   });
 
   it("picks a pose for each mood", () => {

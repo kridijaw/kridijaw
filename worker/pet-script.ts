@@ -1,6 +1,6 @@
 import { LIFT, type Walker } from "./chick-side.ts";
-import { type ActName, lasts, REPERTOIRE, type Turn } from "./pet-acts.ts";
-import type { Mood } from "./pet-state.ts";
+import { type ActName, lasts, repertoire, type Turn } from "./pet-acts.ts";
+import type { Action, Mood } from "./pet-state.ts";
 
 export const CYCLE = 180000;
 export const FAR = 23;
@@ -181,12 +181,13 @@ function isTurn(item: Item): item is Turn {
   return !isPat(item);
 }
 
-function draws(mood: Mood, next: Random) {
+function draws(mood: Mood, next: Random, after?: Action) {
+  const acts = repertoire(mood, after);
   let pats = MOST_PATS[mood] ?? 0;
   let last: Item["act"] | undefined;
   const calm = () => whole(next, CALM[mood][0] / 100, CALM[mood][1] / 100) * 100;
   const item = (start: number, patted: boolean): Item & { end: number } => {
-    const options: Weights<Item["act"]> = REPERTOIRE[mood].filter(([act]) => act !== last);
+    const options: Weights<Item["act"]> = acts.filter(([act]) => act !== last);
     if (patted && pats > 0 && last !== "pat") options.push(["pat", PAT_WEIGHT]);
     const act = weighted(next, options);
     last = act;
@@ -194,7 +195,7 @@ function draws(mood: Mood, next: Random) {
     return { act, start, end: start + (act === "pat" ? PAT_LEAD : lasts(act)) };
   };
   const greeting = (): Item & { end: number } => {
-    const [[act]] = REPERTOIRE[mood];
+    const [[act]] = acts;
     last = act;
     return { act, start: GREETING, end: GREETING + lasts(act) };
   };
@@ -223,8 +224,8 @@ function sorted(items: Item[]): { acts: Turn[]; pats: number[] } {
 export type Show = { cycle: number; acts: Turn[]; pats: number[] };
 
 // What a chick does that stays where it is.
-export function stay(mood: Mood, seed: number): Show {
-  const { greeting, fill } = draws(mood, random(seed));
+export function stay(mood: Mood, seed: number, after?: Action): Show {
+  const { greeting, fill } = draws(mood, random(seed), after);
   const { end, ...first } = greeting();
   return { cycle: CYCLE, ...sorted([first, ...fill(end, CYCLE, true)]) };
 }
@@ -232,10 +233,10 @@ export function stay(mood: Mood, seed: number): Show {
 // Its spans and items count from the start of the pause.
 type Stop = { kind: PauseKind; ms: number; spans: Span[]; items: Item[] };
 
-export function script(mood: Walker, seed: number): Script {
+export function script(mood: Walker, seed: number, after?: Action): Script {
   const habit = HABITS[mood];
   const next = random(seed);
-  const { calm, item, greeting, fill } = draws(mood, next);
+  const { calm, item, greeting, fill } = draws(mood, next, after);
   const walk = stepOf(mood, "walk").frame;
   const moves = (gait: Gait, from: number, to: number) =>
     Math.abs(to - from) * 2 * stepOf(mood, gait).frame;

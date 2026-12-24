@@ -11,7 +11,7 @@ import {
   type WingName,
   wing,
 } from "./chick-poses.ts";
-import { frameClass, framesOf } from "./pet-acts.ts";
+import { type ActName, actsOf, frameClass, framesOf } from "./pet-acts.ts";
 import type { Mood } from "./pet-state.ts";
 import { at, CHICK_W, COLS, FLUSH, INKS, mirror, PX, paint, type Sprite, trace } from "./pixels.ts";
 
@@ -294,13 +294,13 @@ ${other ? `<g class="first">${face}</g>\n<g class="alt other">${tippedFace(faceO
 </g>`;
 }
 
-function alt(mood: Mood, slot: Slot): string {
-  return framesOf(mood, slot)
+function alt(acts: ActName[], slot: Slot): string {
+  return framesOf(acts, slot)
     .map((name) => `\n<g class="alt ${frameClass(slot, name)}">${draw(slot, name)}</g>`)
     .join("");
 }
 
-export function chick(mood: Mood, muted: string): string {
+export function chick(mood: Mood, muted: string, acts = actsOf(mood)): string {
   const look = LOOKS[mood];
   const own = paint(look.wing ?? WING);
   return `${look.behind ? `${look.behind(muted)}\n` : ""}${look.shadow ?? SHADOW}
@@ -313,18 +313,18 @@ export function chick(mood: Mood, muted: string): string {
 <g class="duck">
 <g${sunk(mood)}>
 <g class="upright">
-<g class="left"><g class="wing l">${own}</g></g>${alt(mood, "left")}
-<g class="right"><g class="wing r"><g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${own}</g></g></g>${alt(mood, "right")}
+<g class="left"><g class="wing l">${own}</g></g>${alt(acts, "left")}
+<g class="right"><g class="wing r"><g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${own}</g></g></g>${alt(acts, "right")}
 <g class="strand"><g class="whip">${strand(mood)}</g></g>
 <g id="${bodyId(mood)}">${BODY}</g>
-<g class="face">${look.face}</g>${alt(mood, "face")}${alt(mood, "hands")}
+<g class="face">${look.face}</g>${alt(acts, "face")}${alt(acts, "hands")}
 </g>
 ${cocked(mood)}
 </g>
 </g>
 </g>
 </g>
-</g>${alt(mood, "feet")}
+</g>${alt(acts, "feet")}
 </g>
-</g>${look.marks ? `\n${look.marks(muted)}` : ""}${alt(mood, "mark")}`;
+</g>${look.marks ? `\n${look.marks(muted)}` : ""}${alt(acts, "mark")}`;
 }

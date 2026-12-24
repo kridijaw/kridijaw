@@ -239,7 +239,12 @@ describe("pet", () => {
     expect(petLimit).not.toHaveBeenCalled();
   });
 
-  it.each(ACTIONS)("applies %s once on POST and answers with the stage", async (action) => {
+  it.each([
+    ["feed", "FED JUST NOW"],
+    ["pat", "PATTED JUST NOW"],
+    ["coffee", "HAD COFFEE JUST NOW"],
+    ["sleep", "PUT TO BED JUST NOW"],
+  ])("applies %s once on POST and answers with the stage", async (action, stamp) => {
     const { act, petLimit, shared } = watched();
     const response = await handle(
       new Request(`https://gh.kridi.dev/pet/${action}`, {
@@ -254,7 +259,7 @@ describe("pet", () => {
     expect(act).toHaveBeenCalledExactlyOnceWith(action);
     expect(petLimit).toHaveBeenCalledExactlyOnceWith("203.0.113.9");
     const body = await response.text();
-    expect(body).toContain("UPDATED 2026-12-19 12:00 UTC");
+    expect(body).toContain(stamp);
     expect(body).not.toContain("<html");
   });
 

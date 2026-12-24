@@ -1,6 +1,6 @@
-import { type Cue, REACHING, type Slot } from "./chick-poses.ts";
+import { type Cue, type FaceName, REACHING, type Slot } from "./chick-poses.ts";
 import { type StepKey, stepFrames } from "./keyframes.ts";
-import type { Mood } from "./pet-state.ts";
+import type { Action, Mood } from "./pet-state.ts";
 
 type Frame = [ms: number, cue: Cue];
 
@@ -264,6 +264,50 @@ export const ACTS = {
     ),
     [700, { feet: "sit", face: "snug" }],
   ],
+
+  snack: [
+    [600, { face: "shine", hands: "berry" }],
+    [180, { face: "song", hands: "berry", y: 1 }],
+    ...repeat(
+      2,
+      [170, { face: "nibble", hands: "bitten" }],
+      [170, { face: "song", hands: "bitten" }],
+    ),
+    [180, { face: "song", hands: "bitten", y: 1 }],
+    ...repeat(
+      2,
+      [170, { face: "nibble", hands: "lastBite" }],
+      [170, { face: "song", hands: "lastBite" }],
+    ),
+    [180, { face: "song", hands: "lastBite", y: 1 }],
+    ...repeat(3, [170, { face: "nibble" }], [170, { face: "song" }]),
+    [600, { face: "joy" }],
+  ],
+  sip: [
+    [600, { face: "shine", hands: "mug" }],
+    ...repeat(
+      2,
+      [250, { face: "joy", hands: "mugUp" }],
+      [200, { face: "joy", hands: "mugUp", y: -1 }],
+      [250, { face: "joy", hands: "mugUp" }],
+      [200, { face: "joy", hands: "mugUp", y: -1 }],
+      [250, { face: "joy", hands: "mugUp" }],
+      [700, { face: "joy", hands: "mug" }],
+    ),
+    [600, { face: "shine", hands: "mug" }],
+  ],
+  cuddle: [
+    ...repeat(
+      3,
+      [110, { face: "joy", y: 1 }],
+      [90, { face: "joy", up: 2, mark: "heartFar" }],
+      [130, { face: "joy", up: 3, mark: "heartFar" }],
+      [90, { face: "joy", up: 2, mark: "heartFar" }],
+      [120, { face: "joy", y: 1, mark: "heartGone" }],
+      [260, { face: "joy", mark: "heartGone" }],
+    ),
+    [600, { face: "joy" }],
+  ],
 } satisfies Record<string, Frame[]>;
 export type ActName = keyof typeof ACTS;
 
@@ -317,16 +361,31 @@ export const REPERTOIRE: Record<Mood, [act: ActName, weight: number][]> = {
   ],
 };
 
+// What the chick does for a while after an action. Sleep needs none, the mood shows it.
+export const AFTER: Partial<Record<Action, ActName>> = {
+  feed: "snack",
+  pat: "cuddle",
+  coffee: "sip",
+};
+const AFTER_WEIGHT = 4;
+
+export function repertoire(mood: Mood, last?: Action): [act: ActName, weight: number][] {
+  const act = last && AFTER[last];
+  return act ? [[act, AFTER_WEIGHT], ...REPERTOIRE[mood]] : REPERTOIRE[mood];
+}
+
+export function actsOf(mood: Mood, last?: Action): ActName[] {
+  return repertoire(mood, last).map(([act]) => act);
+}
+
 export function lasts(act: ActName): number {
   return ACTS[act].reduce((sum, [ms]) => sum + ms, 0);
 }
 
 const SLOTS: Slot[] = ["face", "left", "right", "hands", "feet", "mark"];
 
-export function framesOf(mood: Mood, slot: Slot): string[] {
-  const names = REPERTOIRE[mood].flatMap(([act]) =>
-    (ACTS[act] as Frame[]).flatMap(([, cue]) => cue[slot] ?? []),
-  );
+export function framesOf(acts: ActName[], slot: Slot): string[] {
+  const names = acts.flatMap((act) => (ACTS[act] as Frame[]).flatMap(([, cue]) => cue[slot] ?? []));
   return [...new Set(names)];
 }
 
@@ -337,6 +396,8 @@ export function frameClass(slot: Slot, name: string): string {
 export type Turn = { act: ActName; start: number };
 
 const PIXEL = 4;
+// The grumpy look forgets to be angry with these.
+const CALMED: FaceName[] = ["shy", "sulk", "joy", "shine", "song", "nibble"];
 
 function move(x: number, y: number): string {
   if (x === 0 && y === 0) return "transform:none";
@@ -350,9 +411,14 @@ function opacity(shown: boolean): string {
 
 type Track = { name: string; style: (cue: Cue) => string };
 
-function tracksOf(mood: Mood): Track[] {
+const VEIN: Track = {
+  name: "vein",
+  style: ({ face }) => opacity(!face || !CALMED.includes(face)),
+};
+
+function tracksOf(mood: Mood, acts: ActName[]): Track[] {
   const swaps = SLOTS.flatMap((slot): Track[] => {
-    const names = framesOf(mood, slot);
+    const names = framesOf(acts, slot);
     const frames = names.map((name) => ({
       name: frameClass(slot, name),
       style: (cue: Cue) => opacity(cue[slot] === name),
@@ -372,8 +438,7 @@ function tracksOf(mood: Mood): Track[] {
     },
     { name: "first", style: ({ other }) => opacity(!other) },
     { name: "other", style: ({ other }) => opacity(other === true) },
-    // Hidden while the grumpy look forgets to be angry.
-    { name: "vein", style: ({ face }) => opacity(face !== "shy" && face !== "sulk") },
+    ...(mood === "grumpy" ? [VEIN] : []),
     ...swaps,
   ];
 }
@@ -388,7 +453,10 @@ export function actStyle(mood: Mood, turns: Turn[], cycle: number): string {
     });
     return [...timed, [now, REST] as Frame];
   });
-  return tracksOf(mood)
+  return tracksOf(
+    mood,
+    turns.map(({ act }) => act),
+  )
     .flatMap(({ name, style }) => {
       const keys: StepKey[] = [[0, style(REST)]];
       for (const [at, cue] of cues) {

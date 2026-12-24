@@ -97,7 +97,7 @@ async function shoot(browser: Browser, run: Run): Promise<void> {
 
   if (await page.locator("[data-before]").count()) throw new Error(`${path}: stage not replaced`);
   const stamp = await page.locator(".stamp").innerText();
-  if (!stamp.startsWith("UPDATED")) throw new Error(`${path}: stamp reads ${stamp}`);
+  if (!stamp.endsWith("JUST NOW")) throw new Error(`${path}: stamp reads ${stamp}`);
   // The meters tick on for up to seven rows of 70 ms.
   await page.waitForTimeout(700);
   const after = await look(page);

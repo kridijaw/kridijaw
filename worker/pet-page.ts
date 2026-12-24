@@ -10,7 +10,7 @@ import { CHICK_H, CHICK_W } from "./pixels.ts";
 export function renderStage(state: PetState, seed: number): string {
   const mood = moodOf(state, state.at);
   const gauge = `viewBox="0 0 ${METERS_W} ${METERS_H}"`;
-  return `<p class="stamp">${stamp(state.updated).toUpperCase()}</p>
+  return `<p class="stamp">${stamp(state).toUpperCase()}</p>
 <svg class="chick ${mood}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible" role="img" aria-label="The chick is ${mood}.">
 <style>
 ${poseStyle(mood, stay(mood, seed))}

@@ -8,12 +8,15 @@ export type PetState = {
   asleepUntil: number;
   at: number;
   updated: number | null;
+  // Missing in states stored before it was kept.
+  last?: Action;
 };
 
 export type Mood = "asleep" | "hungry" | "tired" | "grumpy" | "happy" | "content";
 
 const HOUR = 60 * 60_000;
 export const SLEEP_MS = 2 * HOUR;
+export const RECENT_MS = HOUR;
 
 type Rates = { hunger: number; energy: number; mood: number };
 export const AWAKE: Rates = { hunger: 8, energy: -6, mood: -5 };
@@ -55,8 +58,13 @@ export function decay(state: PetState, now: number): PetState {
 
 export function apply(state: PetState, action: Action, now: number): PetState {
   const current = decay(state, now);
-  if (action === "sleep") return { ...current, asleepUntil: now + SLEEP_MS, updated: now };
-  return { ...shift(current, EFFECTS[action], 1), asleepUntil: 0, updated: now };
+  const done = { updated: now, last: action };
+  if (action === "sleep") return { ...current, asleepUntil: now + SLEEP_MS, ...done };
+  return { ...shift(current, EFFECTS[action], 1), asleepUntil: 0, ...done };
+}
+
+export function recentAction({ last, updated, at }: PetState): Action | undefined {
+  return updated !== null && at - updated < RECENT_MS ? last : undefined;
 }
 
 export function moodOf(state: PetState, now: number): Mood {

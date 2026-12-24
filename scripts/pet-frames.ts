@@ -5,12 +5,12 @@ import { type Browser, type BrowserType, chromium, type Page, webkit } from "pla
 import { chick } from "../worker/chick.ts";
 import type { Cue } from "../worker/chick-poses.ts";
 import { isWalker, LIFT, sideChick, VIEWS, WALKERS, type Walker } from "../worker/chick-side.ts";
-import { ACTS, lasts, REPERTOIRE, type Turn } from "../worker/pet-acts.ts";
+import { ACTS, AFTER, actsOf, lasts, type Turn } from "../worker/pet-acts.ts";
 import { PET_WIDTH, poseStyle, renderPet } from "../worker/pet-card.ts";
 import { renderPetPage, renderStage } from "../worker/pet-page.ts";
 import { REACTIONS } from "../worker/pet-reactions.ts";
 import { type RoamLayout, STRIDE, type Stage, stages, type View } from "../worker/pet-roam.ts";
-import { FAR, isMove, type Script, script, stay } from "../worker/pet-script.ts";
+import { FAR, isMove, type Script, script as scriptOf, stay } from "../worker/pet-script.ts";
 import {
   ACTIONS,
   type Action,
@@ -90,11 +90,16 @@ const ROAM_PAGES = {
   wide: { width: 2700, columns: 3, card: PET_WIDTH },
   narrow: { width: 480, columns: 1, card: PET_WIDTH / 2 },
 };
-// A real timestamp is longer than "never updated", so it leaves the chick less room.
-const UPDATED = Date.parse("2026-12-19T11:30:00Z");
+// The longest line beside the chick, "had coffee 59 minutes ago", leaves it the least room.
+const LAST: Action = "coffee";
+const LAST_MS = 59 * 60_000;
 // In the card's units.
 const CLEARANCE = 12;
 const HIGHEST: Record<Walker, number> = { happy: FAR, content: FAR, hungry: FAR, tired: 12 };
+
+function script(mood: Walker, seed: number): Script {
+  return scriptOf(mood, seed, LAST);
+}
 
 function wanted(name: string): boolean {
   return name.startsWith(values.only);
@@ -160,7 +165,8 @@ async function shootActs(browser: Browser, mood: Mood): Promise<void> {
   const acts: Turn[] = [];
   const times: number[] = [];
   let now = 1000;
-  const rows = REPERTOIRE[mood].map(([act]) => {
+  const all = [...actsOf(mood), ...(mood === "asleep" ? [] : Object.values(AFTER))];
+  const rows = all.map((act) => {
     acts.push({ act, start: now });
     const poses = new Map<string, number>();
     let at = now;
@@ -172,7 +178,7 @@ async function shootActs(browser: Browser, mood: Mood): Promise<void> {
     times.push(...poses.values());
     now = at + 1000;
     const { muted } = THEMES.dark;
-    const cell = `<svg class="cell" viewBox="0 0 ${CHICK_W} ${CHICK_H}" width="${CHICK_W}" overflow="visible">${chick(mood, muted)}</svg>`;
+    const cell = `<svg class="cell" viewBox="0 0 ${CHICK_W} ${CHICK_H}" width="${CHICK_W}" overflow="visible">${chick(mood, muted, all)}</svg>`;
     return `<h2>${act}, ${lasts(act)} ms</h2><div class="row">${cell.repeat(poses.size)}</div>`;
   });
   const { bg, text, muted } = THEMES.dark;
@@ -409,7 +415,7 @@ async function openCards(
   const { width, columns, card } = ROAM_PAGES[layout];
   const page = await browser.newPage({ viewport: { width, height: 1200 }, deviceScaleFactor: 1 });
   const svg = renderPet({
-    state: { ...STATES[mood], updated: UPDATED },
+    state: { ...STATES[mood], updated: STATES[mood].at - LAST_MS, last: LAST },
     theme: THEMES.dark,
     font,
     seed,

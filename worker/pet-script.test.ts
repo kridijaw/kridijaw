@@ -116,6 +116,20 @@ describe.each(WALKERS)("script of %s", (mood) => {
     }
   });
 
+  it("greets with the act of the last action and repeats it now and then", () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const { acts, beats } = script(mood, seed, "coffee");
+      expect(acts[0]).toEqual({ act: "sip", start: 400 });
+      expect(400 + lasts("sip")).toBeLessThan(beats[0].end);
+      expectCalm(script(mood, seed, "coffee"), mood);
+    }
+    const sips = Array.from({ length: 50 }, (_, seed) => script(mood, seed, "coffee")).map(
+      ({ acts }) => acts.filter(({ act }) => act === "sip").length,
+    );
+    expect(sips.filter((count) => count > 1).length).toBeGreaterThan(40);
+    expect(script(mood, 1, "sleep")).toEqual(script(mood, 1));
+  });
+
   it("faces the visitor most of the time, on both layouts", () => {
     for (const one of all)
       for (const layout of ["wide", "narrow"] as const) {

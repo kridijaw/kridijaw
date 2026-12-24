@@ -27,8 +27,8 @@ function page(font = "Zm9udA==") {
 
 describe("renderStage", () => {
   it("shows the stamp, the mood and a gauge per ground", () => {
-    const stage = renderStage(pet({ updated: NOW }), 1);
-    expect(stage).toContain('<p class="stamp">UPDATED 2026-12-19 12:00 UTC</p>');
+    const stage = renderStage(pet({ updated: NOW, last: "feed" }), 1);
+    expect(stage).toContain('<p class="stamp">FED JUST NOW</p>');
     expect(stage).toContain('<p class="mood">CONTENT</p>');
     expect(stage).toContain('<svg class="gauge dark" viewBox="0 0 27 7">');
     expect(stage).toContain('<svg class="gauge light" viewBox="0 0 27 7">');
@@ -68,6 +68,11 @@ describe("renderPetPage", () => {
         expect(html).not.toContain(part);
     for (const part of ['class="turn"', 'class="stand"', "<use"])
       expect(renderStage(pet(), 1)).not.toContain(part);
+  });
+
+  it("leaves the act of the last action to the card", () => {
+    const after = renderStage(pet({ updated: NOW, last: "coffee" }), 1);
+    expect(after).not.toContain("handsMug");
   });
 
   it("offers every action", () => {

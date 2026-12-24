@@ -143,12 +143,43 @@ const RUB = [
 ];
 const PAWS = [".####...", "#yyyy#..", "#yyyyy#.", "#yyyyyy#", ".#yyyyy#", "..#####."];
 
+const MUG = [".######.", "#cffffc#", "#cccccv#", "#cccccv#", "#ccccvv#", ".######."];
+const RAISED_MUG = [".######.", "#cccccc#", "#cccccv#", "#cccccv#", "#vvvvvv#", ".######."];
+const HANDLE = ["##.", "..#", "..#", "##."];
+const HOLDING = [".####...", "#yyyy#..", "#yyyyy#.", ".#yyyyy#", "..#####."];
+const RAISING = ["....###.", "..##yyy#", ".#yyyyy#", "#yyyyy#.", "#yyy##..", ".###...."];
+
+export function heldMug(mouth: number): Sprite[] {
+  return [
+    at(27, mouth + 3, ...HANDLE),
+    at(19, mouth + 3, ...MUG),
+    ...facing(12, mouth + 4, HOLDING),
+  ];
+}
+
+export function raisedMug(mouth: number, grip = mouth): Sprite[] {
+  return [at(19, mouth, ...RAISED_MUG), ...facing(12, grip + 3, RAISING), at(27, grip, ...HANDLE)];
+}
+
+const BERRY = ["..####..", ".#uuuu#.", "#udduuu#", "#uduuuu#", "#uuuuuu#", ".#uuuu#.", "..####.."];
+const BITTEN = ["..##....", ".#uu#...", "#udd#...", "#uduu##.", "#uuuuuu#", ".#uuuu#.", "..####.."];
+const LAST_BITE = [".##.....", "#uu##...", "#uuuu##.", ".#uuuu#.", "..####.."];
+
+function heldBerry(rows: string[]): Sprite[] {
+  return [at(19, 29 - rows.length, ...rows), ...facing(12, 25, HOLDING)];
+}
+
 // Over the face and the belly.
 const HANDS = {
   rub: [at(25, 16, ...RUB)],
   rubUp: [at(25, 15, ...RUB)],
   pats: facing(13, 23, PAWS),
   patsIn: facing(14, 22, PAWS),
+  mug: heldMug(20),
+  mugUp: raisedMug(20),
+  berry: heldBerry(BERRY),
+  bitten: heldBerry(BITTEN),
+  lastBite: heldBerry(LAST_BITE),
 };
 export type HandName = keyof typeof HANDS;
 
@@ -158,6 +189,11 @@ export const REACHING: Record<HandName, ("left" | "right")[]> = {
   rubUp: ["right"],
   pats: ["left", "right"],
   patsIn: ["left", "right"],
+  mug: ["left", "right"],
+  mugUp: ["left", "right"],
+  berry: ["left", "right"],
+  bitten: ["left", "right"],
+  lastBite: ["left", "right"],
 };
 
 const SOLE = [".#.#.", "#o#o#", "#ooo#", "#ooo#", ".###."];

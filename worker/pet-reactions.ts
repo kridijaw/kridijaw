@@ -1,5 +1,5 @@
 import { MOUTH } from "./chick.ts";
-import { facing, paintAll } from "./chick-poses.ts";
+import { heldMug, paintAll, raisedMug } from "./chick-poses.ts";
 import {
   DOWN,
   FAINT,
@@ -110,12 +110,6 @@ export const TICK: Tone[] = mallet(0, 1175, 0.32, 70);
 
 const SEED = [".##.", "#du#", "#uu#", ".##."];
 
-const MUG = [".######.", "#cffffc#", "#cccccv#", "#cccccv#", "#ccccvv#", ".######."];
-const RAISED_MUG = [".######.", "#cccccc#", "#cccccv#", "#cccccv#", "#vvvvvv#", ".######."];
-const HANDLE = ["##.", "..#", "..#", "##."];
-const HOLDING = [".####...", "#yyyy#..", "#yyyyy#.", ".#yyyyy#", "..#####."];
-const RAISING = ["....###.", "..##yyy#", ".#yyyyy#", "#yyyyy#.", "#yyy##..", ".###...."];
-
 export function props(mood: Mood): string {
   const mouth = MOUTH[mood];
   // The asleep look's eyes reach down to the mug.
@@ -123,16 +117,8 @@ export function props(mood: Mood): string {
   const seed = paint(at(21, mouth - SEED.length, ...SEED));
   return [
     ...PECKS.map((_, i) => `<g class="prop seed${i}">${seed}</g>`),
-    `<g class="prop cup">${paintAll([
-      at(27, mouth + 3, ...HANDLE),
-      at(19, mouth + 3, ...MUG),
-      ...facing(12, mouth + 4, HOLDING),
-    ])}</g>`,
-    `<g class="prop sip">${paintAll([
-      at(19, mouth, ...RAISED_MUG),
-      ...facing(12, grip + 3, RAISING),
-      at(27, grip, ...HANDLE),
-    ])}</g>`,
+    `<g class="prop cup">${paintAll(heldMug(mouth))}</g>`,
+    `<g class="prop sip">${paintAll(raisedMug(mouth, grip))}</g>`,
     ...LETTERS.map(
       ({ x, y, size }, i) =>
         `<text class="prop snore${i}" x="${x}" y="${y}" font-size="${size}" fill="currentColor">z</text>`,
