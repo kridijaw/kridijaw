@@ -89,8 +89,19 @@ function eyes(
   return `<g class="look">${pair}</g>`;
 }
 
-function both(y: number, rows: string[], xs = EYES): string {
-  return xs.map((x) => paint(at(x, y, ...rows))).join("");
+function arcs(y: number, rows: string[]): string {
+  return [16, 25]
+    .map(
+      (x) => `<g class="eye">
+<g class="arc">${paint(at(x, y, ...rows))}</g>
+<g class="wide">${paint(at(x, 15, ...WIDE_EYE))}</g>
+</g>`,
+    )
+    .join("");
+}
+
+function both(y: number, rows: string[]): string {
+  return EYES.map((x) => paint(at(x, y, ...rows))).join("");
 }
 
 // The left brow; the right one mirrors it.
@@ -174,7 +185,7 @@ const LOOKS: Record<Mood, Look> = {
     ),
     strand: at(21, 0, "..###.", ".#hhh#", "#hh##.", "#h#...", "#h#...", "#h#...", "###..."),
     face:
-      both(17, [".eee.", "e...e"], [16, 25]) +
+      arcs(17, [".eee.", "e...e"]) +
       blush({ opacity: 0.95, width: 4, height: 2 }) +
       beak(20, "bbbb", "bmmb", ".bb."),
     behind: notes,
@@ -222,7 +233,7 @@ const LOOKS: Record<Mood, Look> = {
     shadow: shadow(10, 35),
     strand: at(21, 3, "..###..", ".#hhh#.", "#h###h#", "###.###"),
     face:
-      both(18, ["e...e", ".eee."], [16, 25]) +
+      arcs(18, ["e...e", ".eee."]) +
       blush({ opacity: 0.7, width: 3, height: 1 }) +
       beak(20, "bbbb", ".bb."),
     marks: (muted) =>

@@ -1,4 +1,5 @@
 import { MOUTH } from "./chick.ts";
+import { facing, paintAll } from "./chick-poses.ts";
 import {
   DOWN,
   FAINT,
@@ -18,6 +19,10 @@ import type { Action, Mood } from "./pet-state.ts";
 import { at, paint } from "./pixels.ts";
 
 export const PECKS = [400, 700, 1000];
+export const GULPS = [270, 420, 570];
+const CROUCH_AT = 750;
+const JUMP_AT = CROUCH_AT + 180;
+const JITTERS = [1250, 1370, 1490];
 export const CUT_MS = 90;
 export const LAND_MS = 240;
 
@@ -75,11 +80,21 @@ export const REACTIONS: Record<Action, { ms: number; tones: Tone[]; asleep?: Ton
   coffee: {
     ms: 1600,
     tones: [
-      { at: 150, ms: 350, wave: "noise", from: 900, to: 2800, gain: 1, attack: 220 },
-      { at: 530, ms: 90, wave: "triangle", from: 560, to: 240, gain: 0.8 },
-      { at: 680, ms: 160, wave: "pulse25", from: 330, to: 1100, gain: 0.5 },
-      peep(700, 1900, 3800, 0.6, 150),
-      ...[1000, 1120, 1240].map(
+      ...GULPS.map(
+        (at, i): Tone => ({
+          at,
+          ms: 90,
+          wave: "noise",
+          from: 900 + 150 * i,
+          to: 2200 + 300 * i,
+          gain: 1,
+          attack: 50,
+        }),
+      ),
+      { at: 680, ms: 90, wave: "triangle", from: 560, to: 240, gain: 0.8 },
+      { at: JUMP_AT, ms: 160, wave: "pulse25", from: 330, to: 1100, gain: 0.5 },
+      peep(JUMP_AT + 20, 1900, 3800, 0.6, 150),
+      ...JITTERS.map(
         (at, i): Tone => ({ at, ms: 60, wave: "pulse12", from: 1400 + 150 * i, gain: 0.9 }),
       ),
     ],
@@ -134,24 +149,29 @@ export const LANDINGS: Record<Mood, Tone[]> = {
 
 const SEED = [".##.", "#du#", "#uu#", ".##."];
 
-const CUP = ["#######..", "#kkkkk###", "#ccccc#.#", "#ccccc###", "#ccccc#..", ".#####..."];
-
-const LEANING_CUP = [
-  "#######....",
-  "#kkkkk###..",
-  ".#ccccc#.#.",
-  ".#ccccc###.",
-  "..#ccccc#..",
-  "...#####...",
-];
+const MUG = [".######.", "#cffffc#", "#cccccv#", "#cccccv#", "#ccccvv#", ".######."];
+const RAISED_MUG = [".######.", "#cccccc#", "#cccccv#", "#cccccv#", "#vvvvvv#", ".######."];
+const HANDLE = ["##.", "..#", "..#", "##."];
+const HOLDING = [".####...", "#yyyy#..", "#yyyyy#.", ".#yyyyy#", "..#####."];
+const RAISING = ["....###.", "..##yyy#", ".#yyyyy#", "#yyyyy#.", "#yyy##..", ".###...."];
 
 export function props(mood: Mood): string {
   const mouth = MOUTH[mood];
+  // The asleep look's eyes reach down to the mug.
+  const grip = mood === "asleep" ? mouth + 1 : mouth;
   const seed = paint(at(21, mouth - SEED.length, ...SEED));
   return [
     ...PECKS.map((_, i) => `<g class="prop seed${i}">${seed}</g>`),
-    `<g class="prop cup">${paint(at(24, mouth, ...CUP))}</g>`,
-    `<g class="prop sip">${paint(at(22, mouth - 1, ...LEANING_CUP))}</g>`,
+    `<g class="prop cup">${paintAll([
+      at(27, mouth + 3, ...HANDLE),
+      at(19, mouth + 3, ...MUG),
+      ...facing(12, mouth + 4, HOLDING),
+    ])}</g>`,
+    `<g class="prop sip">${paintAll([
+      at(19, mouth, ...RAISED_MUG),
+      ...facing(12, grip + 3, RAISING),
+      at(27, grip, ...HANDLE),
+    ])}</g>`,
     ...LETTERS.map(
       ({ x, y, size }, i) =>
         `<text class="prop snore${i}" x="${x}" y="${y}" font-size="${size}" fill="currentColor">z</text>`,
@@ -253,24 +273,42 @@ const COFFEE: Motion[] = [
     ".cup",
     "cup",
     [
-      [0, `transform:translateY(8px);${HIDDEN}`],
-      [40, `transform:translateY(8px);${SHOWN}`],
-      [90, `${DOWN};${SHOWN}`],
-      [140, `${LEVEL};${SHOWN}`],
-      [150, `${LEVEL};${HIDDEN}`],
-      [500, `${DOWN};${SHOWN}`],
-      [700, `${DOWN};${HIDDEN}`],
+      [0, `${DOWN};${HIDDEN}`],
+      [50, `${DOWN};${SHOWN}`],
+      [100, `${LEVEL};${SHOWN}`],
+      [220, `${LEVEL};${HIDDEN}`],
+      [660, `${LEVEL};${SHOWN}`],
+      [750, `${DOWN};${SHOWN}`],
+      [800, `${DOWN};${HIDDEN}`],
     ],
     0,
     "step-end",
   ),
-  shown(".sip", "sip", [[150, 500]]),
+  motion(
+    ".sip",
+    "sip",
+    [
+      [0, `${LEVEL};${HIDDEN}`],
+      [220, `${LEVEL};${SHOWN}`],
+      ...GULPS.flatMap((gulp): Key[] => [
+        [gulp, `${UP};${SHOWN}`],
+        [gulp + 75, `${LEVEL};${SHOWN}`],
+      ]),
+      [660, `${LEVEL};${HIDDEN}`],
+    ],
+    0,
+    "step-end",
+  ),
   motion(
     ".tilt",
     "swig",
     [
-      ...held([[150, 500]], LEVEL, UP),
-      ...[1000, 1120, 1240].flatMap((time): Key[] => [
+      ...held(
+        GULPS.map((gulp): Span => [gulp, gulp + 75]),
+        LEVEL,
+        UP,
+      ),
+      ...JITTERS.flatMap((time): Key[] => [
         [time, "transform:translateX(4px)"],
         [time + 60, "transform:translateX(0)"],
       ]),
@@ -278,9 +316,11 @@ const COFFEE: Motion[] = [
     0,
     "step-end",
   ),
-  shown(".shut", "savor", [[150, 700]]),
-  shown(".wide", "stare", [[700, 1350]]),
-  hidden(".open", "perk", [[150, 1350]]),
+  shown(".shut", "savor", [[220, JUMP_AT]]),
+  shown(".wide", "stare", [[JUMP_AT, 1600]]),
+  hidden(".open", "perk", [[220, 1600]]),
+  hidden(".arc", "wake", [[JUMP_AT, 1600]]),
+  hidden(".z", "rouse", [[JUMP_AT, 1600]]),
   motion(
     ".hop",
     "jolt",
@@ -291,7 +331,7 @@ const COFFEE: Motion[] = [
       [420, "transform:translateY(0) scale(1.08,.92)", SETTLE],
       [520, "transform:scale(1,1)"],
     ],
-    500,
+    CROUCH_AT,
   ),
   motion(
     ".shadow",
@@ -303,7 +343,7 @@ const COFFEE: Motion[] = [
       [420, `transform:scale(1.08,1);opacity:${FAINT}`, SETTLE],
       [520, `transform:scale(1,1);opacity:${FAINT}`],
     ],
-    500,
+    CROUCH_AT,
   ),
   motion(
     ".whip",
@@ -315,23 +355,21 @@ const COFFEE: Motion[] = [
       [330, "transform:rotate(-6deg)"],
       [420, "transform:rotate(0deg)"],
     ],
-    680,
+    JUMP_AT,
   ),
   ...[
     { side: "l", turn: 1 },
     { side: "r", turn: -1 },
   ].map(({ side, turn }) =>
-    motion(
-      `.wing.${side}`,
-      `start${side}`,
-      [
-        [0, "transform:rotate(0deg)"],
-        [100, `transform:rotate(${30 * turn}deg)`],
-        [240, `transform:rotate(${-8 * turn}deg)`],
-        [340, "transform:rotate(0deg)"],
-      ],
-      680,
-    ),
+    motion(`.wing.${side}`, `start${side}`, [
+      [0, `transform:rotate(0deg);${SHOWN}`, "step-end"],
+      [50, `transform:rotate(0deg);${HIDDEN}`, "step-end"],
+      [800, `transform:rotate(0deg);${SHOWN}`],
+      [JUMP_AT, `transform:rotate(0deg);${SHOWN}`],
+      [JUMP_AT + 100, `transform:rotate(${30 * turn}deg);${SHOWN}`],
+      [JUMP_AT + 240, `transform:rotate(${-8 * turn}deg);${SHOWN}`],
+      [JUMP_AT + 340, `transform:rotate(0deg);${SHOWN}`],
+    ]),
   ),
 ];
 

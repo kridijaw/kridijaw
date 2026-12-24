@@ -25,6 +25,8 @@ export const INKS: Record<string, [color: string, on?: string]> = {
   d: ["#9bd8ff"],
   a: ["#e5534b"],
   p: ["#e5819b"],
+  f: ["#94522a", "#"],
+  v: ["#d3c6b0", "c"],
 };
 export const BLUSH = "#ff7d5c";
 export const FLUSH = "#ff5c4a";

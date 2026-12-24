@@ -14,7 +14,7 @@ function drowsy(): Sprite[] {
 }
 
 // The right one mirrors the left one.
-function facing(x: number, y: number, rows: string[]): Sprite[] {
+export function facing(x: number, y: number, rows: string[]): Sprite[] {
   const left = at(x, y, ...rows);
   return [left, flip(left)];
 }
@@ -201,7 +201,7 @@ export function blush({ opacity, width, height, color = BLUSH }: Blush): string 
     .join("");
 }
 
-function paintAll(sprites: Sprite[]): string {
+export function paintAll(sprites: Sprite[]): string {
   return sprites.map(paint).join("");
 }
 

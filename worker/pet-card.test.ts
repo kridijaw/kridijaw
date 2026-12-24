@@ -269,7 +269,7 @@ describe("renderPet", () => {
     }
   });
 
-  it("leaves out the blink of the happy eyes, which have no frames", () => {
+  it("leaves out the blink of the happy eyes, which are never open", () => {
     expect(pet({ mood: 80 })).not.toMatch(/\.(open|shut)\{animation/);
   });
 
@@ -283,7 +283,6 @@ describe("renderPet", () => {
     expect(asleep).toContain(".breath{animation:breathe 4000ms step-end infinite}");
     expect(asleep).toContain(".wing,.strand{animation:doze 4000ms step-end infinite}");
     expect(asleep).not.toContain(".hop{animation");
-    expect(asleep).not.toContain('class="eye"');
     expect(asleep).not.toContain('class="rise');
     const hungry = pet({ hunger: 90 });
     expect(hungry).toContain(".open{animation:blink 9700ms step-end infinite}");
@@ -302,20 +301,24 @@ describe("renderPet", () => {
       pet({ mood: 10 }),
     ].map((svg) => svg.slice(svg.indexOf('<g class="hop">'), svg.indexOf("</svg>")));
     expect(new Set(faces).size).toBe(6);
-    expect(pet({ mood: 80 })).not.toContain('class="eye"');
   });
 
   it("draws the hidden frames of the eyes and the beak", () => {
     const count = (svg: string, name: string) => svg.split(`<g class="${name}">`).length - 1;
-    const awake = [pet(), pet({ hunger: 90 }), pet({ energy: 10 }), pet({ mood: 10 })];
-    for (const svg of awake) {
-      const eyes = svg.split('<g class="eye">').slice(1);
-      expect(eyes).toHaveLength(2);
-      for (const eye of eyes)
-        for (const frame of ["open", "shut", "wide"]) expect(count(eye, frame)).toBe(1);
-    }
+    const open = [pet(), pet({ hunger: 90 }), pet({ energy: 10 }), pet({ mood: 10 })];
     const asleep = pet({ asleepUntil: NOW + 1 });
-    for (const svg of [...awake, pet({ mood: 80 }), asleep]) {
+    const arched = [pet({ mood: 80 }), asleep];
+    for (const [svgs, frames] of [
+      [open, ["open", "shut", "wide"]],
+      [arched, ["arc", "wide"]],
+    ]) {
+      for (const svg of svgs) {
+        const eyes = svg.split('<g class="eye">').slice(1);
+        expect(eyes).toHaveLength(2);
+        for (const eye of eyes) for (const frame of frames) expect(count(eye, frame)).toBe(1);
+      }
+    }
+    for (const svg of [...open, ...arched]) {
       for (const frame of ["rest", "gape", "chomp"]) expect(count(svg, frame)).toBe(1);
       const [still] = svg.split("@media (prefers-reduced-motion:no-preference){");
       expect(still).toContain(".shut,.eye .wide,.gape,.chomp,.big,.alt{opacity:0}");

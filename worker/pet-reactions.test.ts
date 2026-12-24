@@ -4,6 +4,7 @@ import { actStyle } from "./pet-acts.ts";
 import { poseStyle } from "./pet-card.ts";
 import {
   CUT_MS,
+  GULPS,
   LAND_MS,
   LANDINGS,
   PECKS,
@@ -55,6 +56,11 @@ describe("REACTIONS", () => {
   it("ticks on each peck", () => {
     const starts = REACTIONS.feed.tones.map((tone) => tone.at);
     expect(starts.slice(0, PECKS.length)).toEqual(PECKS);
+  });
+
+  it("slurps on each gulp", () => {
+    const starts = REACTIONS.coffee.tones.map((tone) => tone.at);
+    expect(starts.slice(0, GULPS.length)).toEqual(GULPS);
   });
 });
 
@@ -139,6 +145,27 @@ describe("reactionStyle", () => {
     }
   });
 
+  it("hides the wings at the sides while the drawn ones hold the mug", () => {
+    const css = reactionStyle();
+    const keys = (name: string, ms: number) =>
+      [
+        ...(css.match(new RegExp(`@keyframes ${name}-once\\{(.+)\\}`))?.[1] ?? "").matchAll(
+          /([\d.]+)%\{[^}]*opacity:(\d)/g,
+        ),
+      ].map(([, at, opacity]) => ({ ms: Math.round((Number(at) / 100) * ms), opacity }));
+    const mug = keys("cup", 800);
+    expect([mug[1], mug[mug.length - 1]]).toEqual([
+      { ms: 50, opacity: "1" },
+      { ms: 800, opacity: "0" },
+    ]);
+    for (const side of ["l", "r"])
+      expect(keys(`start${side}`, 1270).slice(0, 3)).toEqual([
+        { ms: 0, opacity: "1" },
+        { ms: 50, opacity: "0" },
+        { ms: 800, opacity: "1" },
+      ]);
+  });
+
   it("shares no keyframe name with the poses", () => {
     const own = names(reactionStyle());
     expect(new Set(own).size).toBe(own.length);
@@ -148,7 +175,7 @@ describe("reactionStyle", () => {
 });
 
 describe("props", () => {
-  it.each(MOODS)("draws the %s look's seeds, cups and letters on the chick's grid", (mood) => {
+  it.each(MOODS)("draws the %s look's seeds, mugs and letters on the chick's grid", (mood) => {
     const svg = props(mood);
     expect(svg.match(/class="prop seed\d"/g)).toHaveLength(3);
     expect(svg.match(/class="prop cup"/g)).toHaveLength(1);
