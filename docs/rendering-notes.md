@@ -70,7 +70,7 @@ One sprite pixel of the chick is 4 units, on the card and on the page.
 
 Each group in `chick()` has one job:
 
-- `.hop`: one-shot moves of the whole body, plus the pat loop of the happy and content looks.
+- `.hop`: one-shot moves of the whole body, plus the pat loop.
 - `.breath`: idle breathing. The feet sit outside it and stay on the ground.
 - `.tilt`: reactions.
 - `.lean`: the mood's idle gesture (sway, nod, dip). Reactions pause `.lean` and `.breath` and never animate them.
@@ -120,7 +120,7 @@ Every script starts with the first act of the mood 400 ms after the image loads.
 
 The top line of the card and the page names the last action and its age ("fed 5 minutes ago"). It stays until the next action. A state stored before the action was kept reads "updated" instead.
 
-For an hour (`RECENT_MS`) the chick on the card also shows it with an act from `AFTER` in `worker/pet-acts.ts`: `snack` after a feed, `cuddle` after a pat, `sip` after a coffee. The act goes first in the mood's list, so it is the greeting, and it comes back by weight like the others. Sleep has none, because the asleep look shows it. The card carries the frames of that one act only. The page leaves it out, because the reaction has just played there.
+For an hour (`RECENT_MS`) the chick on the card also shows it with an act from `AFTER` in `worker/pet-acts.ts`: `snack` after a feed, `sip` after a coffee. The act goes first in the mood's list, so it is the greeting, and it comes back by weight like the others. After a pat the chick plays the pat itself, twice in a row as the greeting and at most twice more per cycle, in every mood. Sleep has none, because the asleep look shows it. The card carries the frames of that one act only. The page leaves it out, because the reaction has just played there.
 
 ### Frames and roam
 
@@ -151,11 +151,16 @@ The script:
 - `rest` shows the front view with the idle motion and its acts. It lasts as long as they and the calm around them take. `halt` stands in side view. `look` stands, looks back mirrored in place, and turns forward again. `peck` bows two to four times. `twirl` turns twice on the spot, 110 ms per quarter.
 - One script serves both layouts, and every beat starts at the same time on both. A narrow move covers half the distance in half the frames, so it ends early and its pause shows from then on.
 
-The pat is drawn like an act: at most two per cycle for happy and content, on the card only in a rest at slot 21 or lower, so the hearts stay clear of the timestamp.
+The pat is drawn like an act: at most two per cycle for happy and content, on the card only in a rest at slot 21 or lower, so the hearts stay clear of the timestamp. For the hour after a pat every mood has them, and the script starts at slot 21 or lower too, because it greets with a pat.
 
-The roam tracks print their percentages with 4 decimals. With 3, a key on a 180 s cycle can be 0.9 ms off, more than the 0.5 ms by which the frames script seeks past a step.
+A pat replaces two idle loops on the parts it moves, so it carries them itself:
 
-The narrow layout swaps every roam loop by `animation-name`, the gaits included. Crossing 500px restarts the loops whose name changes, and an `<img>` can cross it while it loads. While `stride`, `pass` and `gait` kept their names, the feet ran out of step with the position. The pat loops keep their names: their times are the same on both layouts, and each pat has at least 1.2 s to spare at both ends of its rest. One image URL shown on both sides of 500px on the same page restarts all the time.
+- The blinks between the pats sit on the cycle of the script, at the times of the mood's own blink loop. That keeps the tired blinks in step with the nod.
+- The wing flaps animate `rotate`, not `transform`, and run beside the drag of the breath.
+
+All tracks on the cycle of the script print their percentages with 4 decimals. With 3, a key on a 180 s cycle can be 0.9 ms off, more than the 0.5 ms by which the frames script seeks past a step.
+
+The narrow layout swaps every roam loop by `animation-name`, the gaits included. Crossing 500px restarts the loops whose name changes, and an `<img>` can cross it while it loads. While `stride`, `pass` and `gait` kept their names, the feet ran out of step with the position. The pat loops keep their names: their times are the same on both layouts, and each pat has at least 1.2 s to spare at both ends of its rest, except the greeting, which starts 0.4 s into the first one. One image URL shown on both sides of 500px on the same page restarts all the time.
 
 `npm run frames:pet` renders the motion without a Worker and writes PNGs to `.shots/frames` (`--out` changes the folder, `--only` takes the start of a name):
 
@@ -220,6 +225,16 @@ On 2026-12-24, with the upright pose in the waddle:
 - Share of the cycle on wide, over 300 seeds, front view and waddle: happy 73 and 15 %, content 76 and 12 %, hungry 70 and 14 %, tired 83 and 8 %.
 - The acts, idle and rest sheets are the same files as before the change.
 - The largest card over 100 seeds is the happy one, 62.6 KB without the font.
+
+Not checked on the live profile yet.
+
+On 2026-12-24, with the pat as the act after a pat:
+
+- Greeting strips of all five moods: both pats show the hop and the three rising hearts in Chromium and WebKit.
+- Every pat of the seeds 0 to 11 in all five moods, in 100 ms steps, 59 minutes after a pat: the front view shows throughout, and the visible hearts stay at least 134.7 units from the top line, the mood word and the meters on wide and 145.7 on narrow in Chromium, one more each in WebKit.
+- Whole cycles and strips after a coffee: the checks held in both engines, and the smallest gaps to the top line are unchanged.
+- The reaction to a pat on the page differs from before only in the smoothing of the wing edges.
+- The largest card over 300 seeds is the hungry one after a pat, 60.4 KB without the font. Equal keys of the pats now share a block, which took 3 KB off the happy card and 5 KB off the content one.
 
 Not checked on the live profile yet.
 
