@@ -132,7 +132,7 @@ export const LANDINGS: Record<Mood, Tone[]> = {
   asleep: [],
 };
 
-const SEED = [".##.", "#gg#", ".##."];
+const SEED = [".##.", "#du#", "#uu#", ".##."];
 
 const CUP = ["#######..", "#kkkkk###", "#ccccc#.#", "#ccccc###", "#ccccc#..", ".#####..."];
 
@@ -147,7 +147,7 @@ const LEANING_CUP = [
 
 export function props(mood: Mood): string {
   const mouth = MOUTH[mood];
-  const seed = paint(at(21, mouth - 3, ...SEED));
+  const seed = paint(at(21, mouth - SEED.length, ...SEED));
   return [
     ...PECKS.map((_, i) => `<g class="prop seed${i}">${seed}</g>`),
     `<g class="prop cup">${paint(at(24, mouth, ...CUP))}</g>`,

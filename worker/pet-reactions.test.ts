@@ -154,7 +154,7 @@ describe("props", () => {
     expect(svg.match(/class="prop cup"/g)).toHaveLength(1);
     expect(svg.match(/class="prop sip"/g)).toHaveLength(1);
     expect(Number(svg.match(/class="prop seed0"><path[^>]* d="M\d+ (\d+)/)?.[1])).toBe(
-      (MOUTH[mood] - 3) * 4,
+      (MOUTH[mood] - 4) * 4,
     );
     expect(svg.match(/fill="currentColor">z</g)).toHaveLength(3);
     const paths = [...svg.matchAll(/ d="([^"]+)"/g)].map((match) => match[1]);

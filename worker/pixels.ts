@@ -21,6 +21,7 @@ export const INKS: Record<string, [color: string, on?: string]> = {
   m: ["#7f2a1e", "b"],
   t: ["#ef7a7a", "m"],
   g: ["#d79a2e"],
+  u: ["#3f7fd6"],
   d: ["#9bd8ff"],
   a: ["#e5534b"],
   p: ["#e5819b"],
