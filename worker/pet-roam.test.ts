@@ -17,6 +17,7 @@ function acts(kind: Pause["kind"], spans: Pause["spans"]): Script {
       { kind: "walk", start: 3000, end: 4200, from: 4, to: 0 },
       { kind: "rest", start: 4200, end: CYCLE, at: 0, spans: [] },
     ],
+    acts: [],
     pats: [],
   };
 }
@@ -73,11 +74,11 @@ describe("roamStyle", () => {
     const { wide } = roamStyle(PECK);
     for (const line of [
       ".roam{animation:roam 180000ms step-end infinite}",
-      "@keyframes roam{0%{transform:translateX(0);animation-timing-function:steps(8)}0.6667%{transform:translateX(64px)}1.6667%{transform:translateX(64px);animation-timing-function:steps(8)}2.3333%,100%{transform:translateX(0)}}",
+      "@keyframes roam{0%,2.3333%,100%{transform:translateX(0)}0%{transform:translateX(0);animation-timing-function:steps(8)}0.6667%{transform:translateX(64px)}1.6667%{transform:translateX(64px);animation-timing-function:steps(8)}}",
       "@keyframes front{0%{opacity:0}2.3333%,100%{opacity:1}}",
-      "@keyframes walk{0%{opacity:1}0.6667%{opacity:0}1.6667%{opacity:1}2.3333%,100%{opacity:0}}",
-      "@keyframes stand{0%{opacity:0}0.6667%{opacity:1}0.9167%{opacity:0}1%{opacity:1}1.1667%{opacity:0}1.25%{opacity:1}1.6667%,100%{opacity:0}}",
-      "@keyframes bow{0%{opacity:0}0.9167%{opacity:1}1%{opacity:0}1.1667%{opacity:1}1.25%,100%{opacity:0}}",
+      "@keyframes walk{0%,1.6667%{opacity:1}0.6667%,2.3333%,100%{opacity:0}}",
+      "@keyframes stand{0%,0.9167%,1.1667%,1.6667%,100%{opacity:0}0.6667%,1%,1.25%{opacity:1}}",
+      "@keyframes bow{0%,1%,1.25%,100%{opacity:0}0.9167%,1.1667%{opacity:1}}",
       "@keyframes turn{0%{transform:scaleX(1)}1.6667%,100%{transform:scaleX(-1)}}",
       ".walk .gait{animation:gait 300ms step-end infinite}",
       "50%{transform:translateY(-4px)}",
@@ -90,7 +91,7 @@ describe("roamStyle", () => {
     const { narrow } = roamStyle(PECK);
     for (const line of [
       ".roam{animation-name:roamnarrow}",
-      "@keyframes roamnarrow{0%{transform:translateX(0);animation-timing-function:steps(4)}0.3333%{transform:translateX(32px)}1.6667%{transform:translateX(32px);animation-timing-function:steps(4)}2%,100%{transform:translateX(0)}}",
+      "@keyframes roamnarrow{0%,2%,100%{transform:translateX(0)}0%{transform:translateX(0);animation-timing-function:steps(4)}0.3333%{transform:translateX(32px)}1.6667%{transform:translateX(32px);animation-timing-function:steps(4)}}",
       "@keyframes frontnarrow{0%{opacity:0}2%,100%{opacity:1}}",
     ]) {
       expect(narrow).toContain(line);
@@ -99,7 +100,7 @@ describe("roamStyle", () => {
 
   it("mirrors the chick for a look back", () => {
     expect(roamStyle(acts("look", [[1650, 2550]])).wide).toContain(
-      "@keyframes turn{0%{transform:scaleX(1)}0.9167%{transform:scaleX(-1)}1.4167%{transform:scaleX(1)}1.6667%,100%{transform:scaleX(-1)}}",
+      "@keyframes turn{0%,1.4167%{transform:scaleX(1)}0.9167%,1.6667%,100%{transform:scaleX(-1)}}",
     );
   });
 
@@ -116,7 +117,7 @@ describe("roamStyle", () => {
     }
   });
 
-  it.each(WALKERS)("keeps the keys of %s in order and their names plain", (mood) => {
+  it.each(WALKERS)("writes each key of %s once, from 0% to 100%, under a plain name", (mood) => {
     for (const seed of SEEDS) {
       const { wide, narrow } = roamStyle(script(mood, seed));
       const css = `${wide}\n${narrow}`;
@@ -124,18 +125,38 @@ describe("roamStyle", () => {
       expect(blocks).toHaveLength(css.split("@keyframes ").length - 1);
       for (const [, name, body] of blocks) {
         expect(name).toMatch(/^\w+$/);
-        const keys = [...body.matchAll(/([^{}]+)\{/g)].map(([, key]) => key);
-        // A gait's two frames share their first key with the end of the loop.
-        if (keys[0] === "0%,100%") {
-          expect(keys).toEqual(["0%,100%", "50%"]);
-          continue;
-        }
-        expect(keys[0]).toBe("0%");
-        expect(keys.at(-1)).toMatch(/100%$/);
-        const at = keys.flatMap((key) => key.split(",")).map(Number.parseFloat);
-        expect(at).toEqual(at.toSorted((a, b) => a - b));
+        const keys = [...body.matchAll(/([^{}]+)\{/g)].flatMap(([, key]) => key.split(","));
+        expect(new Set(keys).size).toBe(keys.length);
+        expect(keys).toContain("0%");
+        expect(keys).toContain("100%");
       }
     }
+  });
+
+  it("turns the chick once around in every half of a twirl", () => {
+    const twirl = acts("twirl", [
+      [1700, 2030],
+      [2140, 2470],
+    ]);
+    const list = stages(twirl, "wide").filter(({ start, end }) => start >= 1200 && end <= 3000);
+    expect(list.map(({ view, faces }) => (view === "stand" ? `stand ${faces}` : view))).toEqual([
+      "front",
+      "stand 1",
+      "back",
+      "stand -1",
+      "front",
+      "stand 1",
+      "back",
+      "stand -1",
+      "front",
+    ]);
+  });
+
+  it("alternates two drawn steps in a waddle", () => {
+    const { wide } = roamStyle(script("happy", 1));
+    expect(wide).toContain(".waddle .stride{animation:waddlestride 240ms step-end infinite}");
+    expect(wide).toContain(".waddle .pass{animation:waddlepass 240ms step-end infinite}");
+    expect(wide).not.toContain(".waddle .gait");
   });
 
   it("steps every gait of happy on its own time", () => {

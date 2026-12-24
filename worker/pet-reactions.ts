@@ -1,4 +1,4 @@
-import { at, MOUTH, paint } from "./chick.ts";
+import { MOUTH } from "./chick.ts";
 import {
   DOWN,
   FAINT,
@@ -15,6 +15,7 @@ import {
   UP,
 } from "./pet-card.ts";
 import type { Action, Mood } from "./pet-state.ts";
+import { at, paint } from "./pixels.ts";
 
 export const PECKS = [400, 700, 1000];
 export const CUT_MS = 90;
@@ -475,6 +476,9 @@ export function reactionStyle(): string {
   return `.prop{opacity:0;transform-box:fill-box;transform-origin:center}
 @media (prefers-reduced-motion:no-preference){
 #pet:is(.react-feed,.react-pat,.react-coffee,.react-sleep) :is(.lean,.breath){animation-play-state:paused}
+#pet:is(.react-feed,.react-pat,.react-coffee,.react-sleep) .alt{opacity:0!important}
+#pet:is(.react-feed,.react-pat,.react-coffee,.react-sleep) :is(.upright,.face,.left,.right,.feet){opacity:1!important}
+#pet:is(.react-feed,.react-pat,.react-coffee,.react-sleep) :is(.leap,.duck){transform:none!important}
 ${play("feed", FEED)}
 ${patOnce("#pet.react-pat")}
 ${play("coffee", COFFEE)}

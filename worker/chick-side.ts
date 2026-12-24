@@ -1,5 +1,6 @@
-import { at, BLUSH, PX, paint, shadow, strand } from "./chick.ts";
+import { ballId, bodyId, cockedFace, shadow, strand } from "./chick.ts";
 import type { Mood } from "./pet-state.ts";
+import { at, BLUSH, CHICK_W, PX, paint } from "./pixels.ts";
 
 export const WALKERS = ["happy", "content", "hungry", "tired"] as const;
 export type Walker = (typeof WALKERS)[number];
@@ -8,12 +9,12 @@ export function isWalker(mood: Mood): mood is Walker {
   return (WALKERS as readonly Mood[]).includes(mood);
 }
 
-export type SideView = "walk" | "dash" | "skip" | "stand" | "bow";
+export type SideView = "walk" | "dash" | "skip" | "waddle" | "stand" | "bow" | "back";
 export const VIEWS: Record<Walker, readonly SideView[]> = {
-  happy: ["walk", "dash", "skip", "stand"],
-  content: ["walk", "stand", "bow"],
-  hungry: ["walk", "dash", "stand", "bow"],
-  tired: ["walk", "stand"],
+  happy: ["walk", "dash", "skip", "waddle", "stand", "back"],
+  content: ["walk", "waddle", "stand", "bow"],
+  hungry: ["walk", "dash", "waddle", "stand", "bow"],
+  tired: ["walk", "waddle", "stand"],
 };
 
 // How far the body rises on `pass`, in the card's units.
@@ -127,6 +128,19 @@ const BOW =
   paint(at(33, 22, "eee")) +
   paint(at(35, 27, ".bb..", "bbbb.", "bbbb.", ".bbbb", "..bbb", "....b"));
 
+const TAIL = paint(at(20, 21, "..##..", ".#yy#.", "#yyyy#", "#yyyy#", ".####."));
+const TOES = [".#o#.", ".#o#.", "#ooo#", "#####"];
+const FEET = paint(at(17, 30, ...TOES)) + paint(at(24, 30, ...TOES));
+const STEP = paint(at(17, 30, ...TOES)) + paint(at(25, 29, ...TOES));
+
+// Tilted over the planted foot, with the other one in the air. The next step mirrors it.
+function waddle(mood: Walker): string {
+  const id = `waddle-${mood}`;
+  const step = `${STEP}<use href="#${ballId(mood)}"/>${cockedFace(mood)}`;
+  return `<g class="stride"><g id="${id}">${step}</g></g>
+<g class="pass"><use href="#${id}" transform="matrix(-1 0 0 1 ${CHICK_W} 0)"/></g>`;
+}
+
 export function sideChick(mood: Walker): string {
   const profile = `<use href="#side-${mood}"/>`;
   const gait = `<g class="stride">${STRIDE}</g>
@@ -136,7 +150,9 @@ export function sideChick(mood: Walker): string {
     walk: gait,
     dash: gait,
     skip: `<g class="bounce">${STRIDE}${profile}</g>`,
+    waddle: waddle(mood),
     stand: `${STRIDE}${profile}`,
+    back: `${FEET}${strand(mood)}<use href="#${bodyId(mood)}"/>${TAIL}`,
     bow: `${STRIDE}${BOW}<g transform="translate(${8 * PX} ${PX})">${strand(mood)}</g>`,
   };
   return `<defs><g id="side-${mood}"${mood === "tired" ? ` transform="translate(0 ${PX})"` : ""}>

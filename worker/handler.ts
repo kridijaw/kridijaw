@@ -94,16 +94,16 @@ async function cardLink(deps: Deps): Promise<Response> {
 
 async function petPage(request: Request, deps: Deps): Promise<Response> {
   const state = await deps.pet.view();
-  const body = renderPetPage({ template: deps.page, state, font: deps.font });
+  const body = renderPetPage({ template: deps.page, state, font: deps.font, seed: deps.seed });
   return html(200, request.method === "HEAD" ? null : body);
 }
 
 async function petAction(request: Request, action: Action, deps: Deps): Promise<Response> {
   if (request.headers.get("Sec-Fetch-Site") !== "same-origin") return text(403, "Forbidden");
   if (!(await deps.petLimit(clientKey(request)))) {
-    return html(429, renderStage(await deps.pet.view()));
+    return html(429, renderStage(await deps.pet.view(), deps.seed));
   }
-  return html(200, renderStage(await deps.pet.act(action)));
+  return html(200, renderStage(await deps.pet.act(action), deps.seed));
 }
 
 function html(status: number, body: string | null): Response {

@@ -1,104 +1,58 @@
+import {
+  blush,
+  draw,
+  type FaceName,
+  faceOf,
+  flip,
+  SLEEPY,
+  type Slot,
+  tip,
+  tippedFace,
+  type WingName,
+  wing,
+} from "./chick-poses.ts";
+import { frameClass, framesOf } from "./pet-acts.ts";
 import type { Mood } from "./pet-state.ts";
+import { at, CHICK_W, COLS, FLUSH, INKS, mirror, PX, paint, type Sprite, trace } from "./pixels.ts";
 
-// One pixel of the chick, in the card's units.
-export const PX = 4;
-const COLS = 46;
-export const CHICK_W = COLS * PX;
-export const CHICK_H = 34 * PX;
+const SHEEN = at(14, 10, "...ii", ".ii..", "i....");
+const BALL = [
+  at(
+    0,
+    6,
+    ...mirror([
+      ".................######",
+      "...............##cccccc",
+      ".............##cc######",
+      "............#cc##hhhhhh",
+      "...........#c##hhhhhhhh",
+      "...........#c#hhhhhhhhh",
+      "..........#c#hhhhhhhhhh",
+      "..........#c#hhhhhhhhhh",
+      "..........#c#h#########",
+      "..........#c##yyyyyyyyy",
+      ".........####yyyyyyyyyy",
+      "........#kkk#yyyyyyyyyy",
+      "........#klk#yyyyyyyyyy",
+      "........#klk#yyyyyyyyyy",
+      "........#klk#yyyyyyyyyy",
+      "........#klk#yyyyyyyyyy",
+      "........#kkk#yyyyyyyyyy",
+      ".........###yyyyyyyyyyy",
+      "...........#yyyyyyyyyyy",
+      "............#yyyyyyyyyy",
+      "............#yyyyyyyyyy",
+      ".............#sssyyyyyy",
+      "..............#ssssssss",
+      "...............##ssssss",
+      ".................######",
+    ]),
+  ),
+  SHEEN,
+];
+const BODY = BALL.map(paint).join("");
 
-// In painting order. An ink that sits on another is also painted in that one, so no seam opens between them when the card is scaled.
-const INKS: Record<string, [color: string, on?: string]> = {
-  "#": ["#4a2f0b"],
-  y: ["#ffd75e", "#"],
-  s: ["#eeb53a", "y"],
-  h: ["#d8632a", "#"],
-  i: ["#f0935c"],
-  c: ["#f4efe6", "#"],
-  k: ["#2b2118", "#"],
-  l: ["#f4efe6", "k"],
-  o: ["#f58a1f", "#"],
-  e: ["#1a1208"],
-  w: ["#fff", "e"],
-  b: ["#f58a1f"],
-  m: ["#7f2a1e", "b"],
-  t: ["#ef7a7a", "m"],
-  g: ["#d79a2e"],
-  d: ["#9bd8ff"],
-  a: ["#e5534b"],
-};
-export const BLUSH = "#ff7d5c";
-const FLUSH = "#ff5c4a";
-
-// One string per row and one character per pixel; "." is empty.
-type Sprite = { x: number; y: number; rows: string[] };
-
-export function at(x: number, y: number, ...rows: string[]): Sprite {
-  return { x, y, rows };
-}
-
-function mirror(rows: string[]): string[] {
-  return rows.map((row) => row + [...row].reverse().join(""));
-}
-
-function sits(cell: string, ink: string): boolean {
-  const under = INKS[cell]?.[1];
-  return cell === ink || (under !== undefined && sits(under, ink));
-}
-
-function trace({ x, y, rows }: Sprite, ink: string): string {
-  return rows
-    .flatMap((row, r) => {
-      const mask = [...row].map((cell) => (sits(cell, ink) ? "x" : ".")).join("");
-      return [...mask.matchAll(/x+/g)].map(({ index, 0: run }) => {
-        const width = run.length * PX;
-        return `M${(x + index) * PX} ${(y + r) * PX}h${width}v${PX}h-${width}z`;
-      });
-    })
-    .join("");
-}
-
-export function paint(sprite: Sprite): string {
-  return Object.keys(INKS)
-    .map((ink) => [ink, trace(sprite, ink)])
-    .filter(([, d]) => d)
-    .map(([ink, d]) => `<path fill="${INKS[ink][0]}" d="${d}"/>`)
-    .join("");
-}
-
-const BODY =
-  paint(
-    at(
-      0,
-      6,
-      ...mirror([
-        ".................######",
-        "...............##cccccc",
-        ".............##cc######",
-        "............#cc##hhhhhh",
-        "...........#c##hhhhhhhh",
-        "...........#c#hhhhhhhhh",
-        "..........#c#hhhhhhhhhh",
-        "..........#c#hhhhhhhhhh",
-        "..........#c#h#########",
-        "..........#c##yyyyyyyyy",
-        ".........####yyyyyyyyyy",
-        "........#kkk#yyyyyyyyyy",
-        "........#klk#yyyyyyyyyy",
-        "........#klk#yyyyyyyyyy",
-        "........#klk#yyyyyyyyyy",
-        "........#klk#yyyyyyyyyy",
-        "........#kkk#yyyyyyyyyy",
-        ".........###yyyyyyyyyyy",
-        "...........#yyyyyyyyyyy",
-        "............#yyyyyyyyyy",
-        "............#yyyyyyyyyy",
-        ".............#sssyyyyyy",
-        "..............#ssssssss",
-        "...............##ssssss",
-        ".................######",
-      ]),
-    ),
-  ) + paint(at(14, 10, "...ii", ".ii..", "i...."));
+const CUP = at(8, 16, ".####", "#kkk#", ...Array<string>(4).fill("#klk#"), "#kkk#", ".###.");
 
 // The row where each mood's beak starts, with the look's sink.
 export const MOUTH: Record<Mood, number> = {
@@ -114,12 +68,19 @@ const EYES = [17, 26];
 
 const WIDE_EYE = [".eee.", "ewwwe", "ewewe", "ewwwe", ".eee."];
 
-function eyes(y: number, rows: string[], wideY: number, shut = "eee", xs = EYES): string {
+function eyes(
+  y: number,
+  rows: string[],
+  wideY: number,
+  shut = "eee",
+  xs = EYES,
+  right = rows,
+): string {
   const inset = (WIDE_EYE[0].length - rows[0].length) / 2;
   const pair = xs
     .map(
-      (x) => `<g class="eye">
-<g class="open">${paint(at(x, y, ...rows))}</g>
+      (x, i) => `<g class="eye">
+<g class="open">${paint(at(x, y, ...(i === 0 ? rows : right)))}</g>
 <g class="shut">${paint(at(x, 18, shut))}</g>
 <g class="wide">${paint(at(x - inset, wideY, ...WIDE_EYE))}</g>
 </g>`,
@@ -136,15 +97,6 @@ function both(y: number, rows: string[], xs = EYES): string {
 function brows(x: number, y: number, rows: string[]): string {
   const right = rows.map((row) => [...row].reverse().join(""));
   return paint(at(x, y, ...rows)) + paint(at(COLS - x - rows[0].length, y, ...right));
-}
-
-function blush(opacity: number, color = BLUSH, width = 3, height = 1): string {
-  return [17 - width, 29]
-    .map(
-      (x) =>
-        `<rect class="blush" x="${x * PX}" y="${21 * PX}" width="${width * PX}" height="${height * PX}" fill="${color}" opacity="${opacity}"/>`,
-    )
-    .join("");
 }
 
 function beak(y: number, ...rows: string[]): string {
@@ -171,6 +123,8 @@ type Look = {
   strand: Sprite;
   face: string;
   marks?: (muted: string) => string;
+  // Drawn first, so a raised wing covers them.
+  behind?: (muted: string) => string;
   // The left wing, behind the body; the right one mirrors it.
   wing?: Sprite;
   feet?: string;
@@ -200,8 +154,11 @@ const SHADOW = shadow(14, 31);
 const LOOKS: Record<Mood, Look> = {
   content: {
     strand: at(21, 1, "..###.", ".#hhh#", "#hh##.", "#h#...", "#h#...", "###..."),
-    face: eyes(16, ["eew", "eee", "eee", "eee"], 15) + blush(0.7) + beak(20, "bbbb", ".bb."),
-    marks: notes,
+    face:
+      eyes(16, ["eew", "eee", "eee", "eee"], 15) +
+      blush({ opacity: 0.7, width: 3, height: 1 }) +
+      beak(20, "bbbb", ".bb."),
+    behind: notes,
   },
   happy: {
     wing: at(
@@ -218,15 +175,15 @@ const LOOKS: Record<Mood, Look> = {
     strand: at(21, 0, "..###.", ".#hhh#", "#hh##.", "#h#...", "#h#...", "#h#...", "###..."),
     face:
       both(17, [".eee.", "e...e"], [16, 25]) +
-      blush(0.95, BLUSH, 4, 2) +
+      blush({ opacity: 0.95, width: 4, height: 2 }) +
       beak(20, "bbbb", "bmmb", ".bb."),
-    marks: notes,
+    behind: notes,
   },
   hungry: {
     strand: at(21, 2, "..###.", ".#hhh#", "#hh##.", "#h#...", "###..."),
     face:
       eyes(16, ["eew", "eee", "eee", "wee"], 15) +
-      blush(0.7) +
+      blush({ opacity: 0.7, width: 3, height: 1 }) +
       beak(20, "bbbb", "bmmb", "bttb", ".bb.") +
       `<path class="drool" fill="${INKS.d[0]}" d="${trace(at(25, 22, "d", "d"), "d")}"/>`,
   },
@@ -237,9 +194,9 @@ const LOOKS: Record<Mood, Look> = {
     shadow: shadow(12, 33),
     strand: at(21, 3, "..####.", ".#hhhh#", "#hh##h#", "###.###"),
     face:
-      eyes(17, ["#####", ".eew.", ".eee."], 15, "#####", [16, 25]) +
+      eyes(17, SLEEPY[0], 15, "#####", [16, 25], SLEEPY[1]) +
       both(20, ["ggg"]) +
-      blush(0.4) +
+      blush({ opacity: 0.4, width: 3, height: 1 }) +
       beak(21, "bbbb", ".bb."),
   },
   grumpy: {
@@ -250,7 +207,7 @@ const LOOKS: Record<Mood, Look> = {
     face:
       eyes(17, ["eee", "eee", "eee"], 17) +
       brows(16, 16, ["##..", "..##"]) +
-      blush(0.85, FLUSH) +
+      blush({ opacity: 0.85, width: 3, height: 1, color: FLUSH }) +
       beak(21, ".bb.", "bbbb"),
     marks: () =>
       `<g class="vein">
@@ -264,7 +221,10 @@ const LOOKS: Record<Mood, Look> = {
     sink: 3,
     shadow: shadow(10, 35),
     strand: at(21, 3, "..###..", ".#hhh#.", "#h###h#", "###.###"),
-    face: both(18, ["e...e", ".eee."], [16, 25]) + blush(0.7) + beak(20, "bbbb", ".bb."),
+    face:
+      both(18, ["e...e", ".eee."], [16, 25]) +
+      blush({ opacity: 0.7, width: 3, height: 1 }) +
+      beak(20, "bbbb", ".bb."),
     marks: (muted) =>
       [
         ["z", 143, 46, 33],
@@ -279,28 +239,81 @@ const LOOKS: Record<Mood, Look> = {
   },
 };
 
+type Cocked = { wings?: WingName; faces: [FaceName, FaceName?] };
+
+const COCKED: Record<Mood, Cocked> = {
+  content: { faces: ["plain"] },
+  happy: { wings: "half", faces: ["joy"] },
+  hungry: { faces: ["puppy"] },
+  tired: { faces: ["weary", "drowse"] },
+  grumpy: { faces: ["huffy", "squint"] },
+  asleep: { faces: ["snug"] },
+};
+
 export function strand(mood: Mood): string {
   return paint(LOOKS[mood].strand);
 }
 
+function sunk(mood: Mood): string {
+  const { sink } = LOOKS[mood];
+  return sink ? ` transform="translate(0 ${sink * PX})"` : "";
+}
+
+export function bodyId(mood: Mood): string {
+  return `body-${mood}`;
+}
+
+export function ballId(mood: Mood): string {
+  return `ball-${mood}`;
+}
+
+export function cockedFace(mood: Mood): string {
+  return tippedFace(faceOf(COCKED[mood].faces[0]));
+}
+
+function cocked(mood: Mood): string {
+  const { wings, faces } = COCKED[mood];
+  const [, other] = faces;
+  const side = wings ? wing(wings) : (LOOKS[mood].wing ?? WING);
+  const ball = tip([side, flip(side), LOOKS[mood].strand], [SHEEN, CUP, flip(CUP)]);
+  const face = cockedFace(mood);
+  return `<g class="alt cocked">
+<g id="${ballId(mood)}">${ball}</g>
+${other ? `<g class="first">${face}</g>\n<g class="alt other">${tippedFace(faceOf(other))}</g>` : face}
+</g>`;
+}
+
+function alt(mood: Mood, slot: Slot): string {
+  return framesOf(mood, slot)
+    .map((name) => `\n<g class="alt ${frameClass(slot, name)}">${draw(slot, name)}</g>`)
+    .join("");
+}
+
 export function chick(mood: Mood, muted: string): string {
   const look = LOOKS[mood];
-  const wing = paint(look.wing ?? WING);
-  return `${look.shadow ?? SHADOW}
+  const own = paint(look.wing ?? WING);
+  return `${look.behind ? `${look.behind(muted)}\n` : ""}${look.shadow ?? SHADOW}
+<g class="leap">
 <g class="hop">
-${look.feet ?? FEET}
+<g class="feet">${look.feet ?? FEET}</g>
 <g class="breath">
 <g class="tilt">
 <g class="lean">
-<g${look.sink ? ` transform="translate(0 ${look.sink * PX})"` : ""}>
-<g class="wing l">${wing}</g>
-<g class="wing r"><g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${wing}</g></g>
+<g class="duck">
+<g${sunk(mood)}>
+<g class="upright">
+<g class="left"><g class="wing l">${own}</g></g>${alt(mood, "left")}
+<g class="right"><g class="wing r"><g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${own}</g></g></g>${alt(mood, "right")}
 <g class="strand"><g class="whip">${strand(mood)}</g></g>
-${BODY}
-${look.face}
+<g id="${bodyId(mood)}">${BODY}</g>
+<g class="face">${look.face}</g>${alt(mood, "face")}${alt(mood, "hands")}
+</g>
+${cocked(mood)}
 </g>
 </g>
 </g>
 </g>
-</g>${look.marks ? `\n${look.marks(muted)}` : ""}`;
+</g>${alt(mood, "feet")}
+</g>
+</g>${look.marks ? `\n${look.marks(muted)}` : ""}${alt(mood, "mark")}`;
 }

@@ -14,12 +14,12 @@ function pet(overrides: Partial<PetState> = {}): PetState {
 }
 
 function page(font = "Zm9udA==") {
-  return renderPetPage({ template, state: pet(), font });
+  return renderPetPage({ template, state: pet(), font, seed: 1 });
 }
 
 describe("renderStage", () => {
   it("shows the stamp, the mood and a gauge per ground", () => {
-    const stage = renderStage(pet({ updated: NOW }));
+    const stage = renderStage(pet({ updated: NOW }), 1);
     expect(stage).toContain('<p class="stamp">UPDATED 2026-12-19 12:00 UTC</p>');
     expect(stage).toContain('<p class="mood">CONTENT</p>');
     expect(stage).toContain('<svg class="gauge dark" viewBox="0 0 27 7">');
@@ -39,7 +39,7 @@ describe("renderStage", () => {
     ["tired", { energy: 10 }],
     ["grumpy", { mood: 10 }],
   ])("draws the %s chick with its hearts", (mood, overrides) => {
-    const stage = renderStage(pet(overrides));
+    const stage = renderStage(pet(overrides), 1);
     expect(stage).toContain(`<svg class="chick ${mood}" `);
     expect(stage).toContain(`aria-label="The chick is ${mood}."`);
     expect(stage).toContain(`<p class="mood">${mood.toUpperCase()}</p>`);
@@ -49,12 +49,17 @@ describe("renderStage", () => {
 });
 
 describe("renderPetPage", () => {
+  it("plays the acts of the seed", () => {
+    expect(renderStage(pet(), 1)).toContain(".duck{animation:duck 180000ms step-end infinite}");
+    expect(renderStage(pet(), 1)).not.toBe(renderStage(pet(), 2));
+  });
+
   it("keeps the chick at home on the page", () => {
-    for (const html of [renderStage(pet()), page()])
+    for (const html of [renderStage(pet(), 1), page()])
       for (const part of ['class="roam"', 'class="side"', "animation:roam"])
         expect(html).not.toContain(part);
     for (const part of ['class="turn"', 'class="stand"', "<use"])
-      expect(renderStage(pet())).not.toContain(part);
+      expect(renderStage(pet(), 1)).not.toContain(part);
   });
 
   it("offers every action", () => {
@@ -106,8 +111,8 @@ describe("renderPetPage", () => {
   });
 
   it("throws on a template without placeholders", () => {
-    expect(() => renderPetPage({ template: "<html></html>", state: pet(), font: "" })).toThrow(
-      "/*style*/",
-    );
+    expect(() =>
+      renderPetPage({ template: "<html></html>", state: pet(), font: "", seed: 1 }),
+    ).toThrow("/*style*/");
   });
 });

@@ -2,13 +2,15 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { type Browser, type BrowserType, chromium, type Page, webkit } from "playwright";
-import { CHICK_H, CHICK_W, chick } from "../worker/chick.ts";
+import { chick } from "../worker/chick.ts";
+import type { Cue } from "../worker/chick-poses.ts";
 import { isWalker, LIFT, sideChick, VIEWS, WALKERS, type Walker } from "../worker/chick-side.ts";
-import { PET_WIDTH, renderPet } from "../worker/pet-card.ts";
+import { ACTS, lasts, REPERTOIRE, type Turn } from "../worker/pet-acts.ts";
+import { PET_WIDTH, poseStyle, renderPet } from "../worker/pet-card.ts";
 import { renderPetPage, renderStage } from "../worker/pet-page.ts";
 import { REACTIONS } from "../worker/pet-reactions.ts";
 import { type RoamLayout, STRIDE, type Stage, stages, type View } from "../worker/pet-roam.ts";
-import { FAR, GAITS, isMove, type Script, script } from "../worker/pet-script.ts";
+import { FAR, isMove, type Script, script, stay } from "../worker/pet-script.ts";
 import {
   ACTIONS,
   type Action,
@@ -16,6 +18,7 @@ import {
   type Mood,
   type PetState,
 } from "../worker/pet-state.ts";
+import { CHICK_H, CHICK_W } from "../worker/pixels.ts";
 import { THEMES } from "./hero.ts";
 
 const { values } = parseArgs({
@@ -43,6 +46,7 @@ const STATES: Record<Mood, PetState> = {
 const MOODS = Object.keys(STATES) as Mood[];
 // Where the idle loops stand while a reaction plays.
 const IDLE_AT = 1250;
+const SEED = 1;
 
 // Leaves room for what rises above and falls beside the chick, and lifts the page's own limits on #pet.
 const GRID = `#pet{display:grid;grid-template-columns:repeat(12,184px);gap:56px 32px;width:max-content;max-width:none;min-height:0;margin:0;padding:56px 32px 24px}
@@ -69,7 +73,7 @@ const STRIPS: Strip[] = [
   ...(["happy", "content"] as const).map((mood) => ({
     name: `loop-pat-${mood}`,
     mood,
-    times: range(58600, 60000, 100),
+    times: range(-100, 1300, 100).map((ms) => stay(mood, SEED).pats[0] + ms),
   })),
 ];
 
@@ -107,7 +111,7 @@ async function openPet(browser: Browser, mood: Mood): Promise<Page> {
     viewport: { width: 2700, height: 1200 },
     deviceScaleFactor: 1,
   });
-  await page.setContent(renderPetPage({ template, state: STATES[mood], font }));
+  await page.setContent(renderPetPage({ template, state: STATES[mood], font, seed: SEED }));
   await page.addStyleTag({ content: GRID });
   return page;
 }
@@ -147,6 +151,54 @@ async function shootStrip(browser: Browser, { name, mood, action, times }: Strip
   await page.close();
 }
 
+// Every pose of every act of a mood, one row per act.
+async function shootActs(browser: Browser, mood: Mood): Promise<void> {
+  const page = await browser.newPage({
+    viewport: { width: 1200, height: 1200 },
+    deviceScaleFactor: 2,
+  });
+  const acts: Turn[] = [];
+  const times: number[] = [];
+  let now = 1000;
+  const rows = REPERTOIRE[mood].map(([act]) => {
+    acts.push({ act, start: now });
+    const poses = new Map<string, number>();
+    let at = now;
+    for (const [ms, cue] of ACTS[act] as [number, Cue][]) {
+      const pose = JSON.stringify(cue);
+      if (!poses.has(pose)) poses.set(pose, at + ms / 2);
+      at += ms;
+    }
+    times.push(...poses.values());
+    now = at + 1000;
+    const { muted } = THEMES.dark;
+    const cell = `<svg class="cell" viewBox="0 0 ${CHICK_W} ${CHICK_H}" width="${CHICK_W}" overflow="visible">${chick(mood, muted)}</svg>`;
+    return `<h2>${act}, ${lasts(act)} ms</h2><div class="row">${cell.repeat(poses.size)}</div>`;
+  });
+  const { bg, text, muted } = THEMES.dark;
+  await page.setContent(`<!doctype html><style>
+body{width:max-content;margin:0;padding:16px;background:${bg};color:${text};font:14px/1 monospace}
+h2{margin:8px 0 40px;font-size:14px}
+.row{display:flex;gap:24px}
+.shadow{fill:${muted};opacity:.25}
+${poseStyle(mood, { cycle: now, acts, pats: [] })}
+</style>${rows.join("")}`);
+  await page.evaluate(
+    ({ times, cycle, idleAt }) => {
+      const cells = [...document.querySelectorAll(".cell")];
+      for (const animation of document.getAnimations()) {
+        const effect = animation.effect as KeyframeEffect;
+        const cell = cells.indexOf((effect.target as Element).closest(".cell") as Element);
+        animation.pause();
+        animation.currentTime = effect.getTiming().duration === cycle ? times[cell] : idleAt;
+      }
+    },
+    { times, cycle: now, idleAt: IDLE_AT },
+  );
+  save(`acts-${mood}`, await page.locator("body").screenshot());
+  await page.close();
+}
+
 async function shootRest(browser: Browser): Promise<void> {
   const page = await openPet(browser, MOODS[0]);
   await page.addStyleTag({ content: "*{animation:none !important}" });
@@ -167,7 +219,7 @@ async function shootRest(browser: Browser): Promise<void> {
       );
       await document.fonts.ready;
     },
-    MOODS.map((mood) => renderStage(STATES[mood])),
+    MOODS.map((mood) => renderStage(STATES[mood], SEED)),
   );
   save("rest", await page.locator("#pet").screenshot());
   await page.close();
@@ -189,8 +241,11 @@ async function shootSide(browser: Browser): Promise<void> {
         cell("on-pass", side),
         cell("on-pass", `<g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${side}</g>`),
         cell("on-stand", side),
+        cell("on-stride-waddle", side),
+        cell("on-pass-waddle", side),
         ...(VIEWS[mood].includes("bow") ? [cell("on-bow", side)] : []),
         ...(VIEWS[mood].includes("skip") ? [cell("on-air", side)] : []),
+        ...(VIEWS[mood].includes("back") ? [cell("on-back", side)] : []),
       ].join("")}</div>`;
     });
     return `<section style="background:${bg};--muted:${muted}">${rows.join("")}</section>`;
@@ -199,11 +254,11 @@ async function shootSide(browser: Browser): Promise<void> {
 body{margin:0;width:max-content}
 section{padding:24px}
 .row{display:flex;gap:24px;padding:24px 0}
-.shut,.eye .wide,.gape,.chomp,.big,.rise,.note{opacity:0}
+.shut,.eye .wide,.gape,.chomp,.big,.rise,.note,.alt{opacity:0}
 .shadow{fill:var(--muted);opacity:.25}
-.walk,.dash,.skip,.stand,.bow{opacity:0}
-.on-stride .walk,.on-pass .walk,.on-stand .stand,.on-bow .bow,.on-air .skip{opacity:1}
-.on-stride .pass,.on-pass .stride{opacity:0}
+.walk,.dash,.skip,.waddle,.stand,.bow,.back{opacity:0}
+.on-stride .walk,.on-pass .walk,.on-stand .stand,.on-bow .bow,.on-air .skip,.on-back .back,.on-stride-waddle .waddle,.on-pass-waddle .waddle{opacity:1}
+.on-stride .pass,.on-pass .stride,.on-stride-waddle .pass,.on-pass-waddle .stride{opacity:0}
 .on-pass .gait{transform:translateY(var(--lift))}
 .on-air .bounce{transform:translateY(-12px)}
 </style>${sheets.join("")}`);
@@ -222,22 +277,27 @@ function startOf({ beats }: Script): number {
   return isMove(first) ? first.from : first.at;
 }
 
+function kindsOf({ beats }: Script): string[] {
+  return beats.map(({ kind }) => kind);
+}
+
 function showcase(mood: Walker): number {
-  const acts = [...Object.keys(GAITS[mood]), "rest", "halt", "look"];
-  if (VIEWS[mood].includes("bow")) acts.push("peck");
+  const acts = new Set(range(0, 50, 1).flatMap((seed) => kindsOf(script(mood, seed))));
   const hasPat = mood === "happy" || mood === "content";
   // A seed gives moods of the same reach the same start, so each mood passes over the starts before it.
   const taken = WALKERS.slice(0, WALKERS.indexOf(mood)).map((other) =>
     startOf(script(other, showcase(other))),
   );
   return firstSeed(mood, (one) => {
-    const kinds = new Set<string>(one.beats.map(({ kind }) => kind));
+    const kinds = kindsOf(one);
     const [pat] = one.pats;
     const patAway = one.beats.some(
       (beat) => !isMove(beat) && beat.at > 0 && beat.start < pat && pat < beat.end,
     );
     return (
-      acts.every((act) => kinds.has(act)) && (!hasPat || patAway) && !taken.includes(startOf(one))
+      [...acts].every((act) => kinds.includes(act)) &&
+      (!hasPat || patAway) &&
+      !taken.includes(startOf(one))
     );
   });
 }
@@ -486,6 +546,7 @@ async function use(type: BrowserType, shoot: (browser: Browser) => Promise<void>
 mkdirSync(out, { recursive: true });
 await use(chromium, async (browser) => {
   for (const strip of STRIPS) if (wanted(strip.name)) await shootStrip(browser, strip);
+  for (const mood of MOODS) if (wanted(`acts-${mood}`)) await shootActs(browser, mood);
   if (wanted("rest")) await shootRest(browser);
   if (wanted("side")) await shootSide(browser);
   await shootRoams(browser, "roam");

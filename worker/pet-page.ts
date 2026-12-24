@@ -1,17 +1,19 @@
 import { THEMES, type Theme } from "../scripts/hero.ts";
-import { CHICK_H, CHICK_W, chick } from "./chick.ts";
+import { chick } from "./chick.ts";
 import { METERS_H, METERS_W, meters } from "./meters.ts";
 import { EMPTY, FAINT, HEART_MARKUP, poseStyle, stamp } from "./pet-card.ts";
 import { LANDINGS, props, REACTIONS, reactionStyle } from "./pet-reactions.ts";
+import { stay } from "./pet-script.ts";
 import { ACTIONS, type Action, moodOf, type PetState } from "./pet-state.ts";
+import { CHICK_H, CHICK_W } from "./pixels.ts";
 
-export function renderStage(state: PetState): string {
+export function renderStage(state: PetState, seed: number): string {
   const mood = moodOf(state, state.at);
   const gauge = `viewBox="0 0 ${METERS_W} ${METERS_H}"`;
   return `<p class="stamp">${stamp(state.updated).toUpperCase()}</p>
 <svg class="chick ${mood}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible" role="img" aria-label="The chick is ${mood}.">
 <style>
-${poseStyle(mood)}
+${poseStyle(mood, stay(mood, seed))}
 </style>
 ${chick(mood, "currentColor")}
 ${HEART_MARKUP}
@@ -51,12 +53,12 @@ function fill(template: string, parts: Record<string, string>): string {
   }, template);
 }
 
-export type PetPageOptions = { template: string; state: PetState; font: string };
+export type PetPageOptions = { template: string; state: PetState; font: string; seed: number };
 
-export function renderPetPage({ template, state, font }: PetPageOptions): string {
+export function renderPetPage({ template, state, font, seed }: PetPageOptions): string {
   return fill(template, {
     "/*style*/": pageStyle(font),
-    "<!--stage-->": renderStage(state),
+    "<!--stage-->": renderStage(state, seed),
     "<!--actions-->": ACTIONS.map(button).join("\n"),
     "<!--cues-->": `<script type="application/json" id="cues">${JSON.stringify({ actions: REACTIONS, landings: LANDINGS })}</script>`,
   });

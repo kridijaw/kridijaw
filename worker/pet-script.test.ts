@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { VIEWS, WALKERS, type Walker } from "./chick-side.ts";
+import { lasts, REPERTOIRE } from "./pet-acts.ts";
+import { stages } from "./pet-roam.ts";
 import {
+  CALM,
   CYCLE,
   FAR,
   GAITS,
@@ -13,8 +16,11 @@ import {
   type PauseKind,
   random,
   type Script,
+  type Show,
   script,
+  stay,
 } from "./pet-script.ts";
+import type { Mood } from "./pet-state.ts";
 
 const HABITS: Record<
   Walker,
@@ -23,26 +29,34 @@ const HABITS: Record<
   happy: {
     least: 4,
     reach: 23,
-    gaits: ["walk", "skip", "dash"],
-    pauses: ["rest", "look", "halt"],
-    pats: 3,
+    gaits: ["waddle", "walk", "skip", "dash"],
+    pauses: ["rest", "twirl", "look"],
+    pats: 2,
   },
   content: {
     least: 3,
     reach: 23,
-    gaits: ["walk"],
+    gaits: ["waddle", "walk"],
     pauses: ["rest", "peck", "look", "halt"],
     pats: 2,
   },
   hungry: {
     least: 3,
     reach: 23,
-    gaits: ["walk", "dash"],
-    pauses: ["rest", "peck", "look", "halt"],
+    gaits: ["waddle", "walk", "dash"],
+    pauses: ["rest", "peck", "look"],
     pats: 0,
   },
-  tired: { least: 2, reach: 12, gaits: ["walk"], pauses: ["rest", "look", "halt"], pats: 0 },
+  tired: {
+    least: 2,
+    reach: 12,
+    gaits: ["waddle", "walk"],
+    pauses: ["rest", "look", "halt"],
+    pats: 0,
+  },
 };
+
+const MOODS = Object.keys(REPERTOIRE) as Mood[];
 
 function scripts(mood: Walker): Script[] {
   return Array.from({ length: 200 }, (_, seed) => script(mood, seed));
@@ -56,23 +70,68 @@ function pauses({ beats }: Script): Pause[] {
   return beats.filter((beat): beat is Pause => !isMove(beat));
 }
 
+// Every act and pat in order, as [start, end].
+function busy({ acts, pats }: Show): [number, number][] {
+  return [
+    ...acts.map(({ act, start }): [number, number] => [start, start + lasts(act)]),
+    ...pats.map((start): [number, number] => [start, start + PAT_LEAD]),
+  ].sort(([a], [b]) => a - b);
+}
+
+function expectCalm(show: Show, mood: Mood): void {
+  let free = 0;
+  for (const [i, [start, end]] of busy(show).entries()) {
+    if (i > 0) expect(start - free).toBeGreaterThanOrEqual(CALM[mood][0]);
+    free = end;
+  }
+  expect(CYCLE - free).toBeGreaterThanOrEqual(CALM[mood][0]);
+}
+
 describe.each(WALKERS)("script of %s", (mood) => {
   const all = scripts(mood);
   const habit = HABITS[mood];
 
-  it("opens with a move and closes the loop with a rest", () => {
+  it("opens and closes the loop with a rest in one place", () => {
     for (const one of all) {
       const { beats, cycle } = one;
       expect(one.mood).toBe(mood);
       expect(cycle).toBe(CYCLE);
       const first = beats[0];
       const last = beats[beats.length - 1];
-      if (!isMove(first) || isMove(last)) throw new Error("the ends are not a move and a pause");
+      if (isMove(first) || isMove(last)) throw new Error("the ends are not two pauses");
       expect(first.start).toBe(0);
+      expect(first.kind).toBe("rest");
       expect(last.kind).toBe("rest");
       expect(last.end).toBe(CYCLE);
       expect(last.end - last.start).toBeGreaterThanOrEqual(LAST_REST);
-      expect(last.at).toBe(first.from);
+      expect(last.at).toBe(first.at);
+    }
+  });
+
+  it("greets the visitor before the first move", () => {
+    for (const { acts, beats } of all) {
+      const [[greeting]] = REPERTOIRE[mood];
+      expect(acts[0]).toEqual({ act: greeting, start: 400 });
+      expect(400 + lasts(greeting)).toBeLessThan(beats[0].end);
+    }
+  });
+
+  it("faces the visitor most of the time, on both layouts", () => {
+    for (const one of all)
+      for (const layout of ["wide", "narrow"] as const) {
+        const share = stages(one, layout)
+          .filter(({ view }) => view === "front")
+          .reduce((sum, { start, end }) => sum + end - start, 0);
+        expect(share / CYCLE).toBeGreaterThan(0.6);
+      }
+  });
+
+  it("acts only in a rest, with calm around every act", () => {
+    for (const one of all) {
+      expectCalm(one, mood);
+      const rests = pauses(one).filter(({ kind }) => kind === "rest");
+      for (const [start, end] of busy(one))
+        expect(rests.some((rest) => rest.start <= start && end <= rest.end)).toBe(true);
     }
   });
 
@@ -105,7 +164,7 @@ describe.each(WALKERS)("script of %s", (mood) => {
   it("times every move by its gait", () => {
     for (const { beats } of all) {
       const [first] = beats;
-      const home = isMove(first) ? first.from : -1;
+      const home = isMove(first) ? -1 : first.at;
       for (const [i, beat] of beats.entries()) {
         if (!isMove(beat)) continue;
         const gait = GAITS[mood][beat.kind];
@@ -126,6 +185,7 @@ describe.each(WALKERS)("script of %s", (mood) => {
       for (const { kind } of pauses(one)) {
         expect(habit.pauses).toContain(kind);
         if (kind === "peck") expect(views).toContain("bow");
+        if (kind === "twirl") expect(views).toContain("back");
       }
       for (const { kind } of moves(one)) expect(views).toContain(kind);
     }
@@ -140,7 +200,13 @@ describe.each(WALKERS)("script of %s", (mood) => {
         free = to;
       }
       expect(free).toBeLessThanOrEqual(end);
-      const [least, most] = { rest: [0, 0], halt: [0, 0], look: [1, 1], peck: [2, 4] }[kind];
+      const [least, most] = {
+        rest: [0, 0],
+        halt: [0, 0],
+        look: [1, 1],
+        peck: [2, 4],
+        twirl: [2, 2],
+      }[kind];
       expect(spans.length).toBeGreaterThanOrEqual(least);
       expect(spans.length).toBeLessThanOrEqual(most);
     }
@@ -157,7 +223,6 @@ describe.each(WALKERS)("script of %s", (mood) => {
         ),
       );
       expect(hosts).not.toContain(undefined);
-      expect(new Set(hosts).size).toBe(hosts.length);
     }
   });
 
@@ -170,10 +235,37 @@ describe.each(WALKERS)("script of %s", (mood) => {
     expect(new Set(firsts.map(({ from }) => from)).size).toBeGreaterThanOrEqual(10);
     expect(new Set(firsts.map(({ to }) => to)).size).toBeGreaterThanOrEqual(10);
     expect(new Set(all.flatMap(moves).map(({ kind }) => kind))).toEqual(new Set(habit.gaits));
+    expect(new Set(all.flatMap(({ acts }) => acts.map(({ act }) => act)))).toEqual(
+      new Set(REPERTOIRE[mood].map(([act]) => act)),
+    );
     expect(new Set(all.flatMap(pauses).map(({ kind }) => kind))).toEqual(new Set(habit.pauses));
     if (habit.pats > 0) {
       expect(all.filter(({ pats }) => pats.length > 0).length).toBeGreaterThanOrEqual(190);
     }
+  });
+});
+
+describe.each(MOODS)("stay of %s", (mood) => {
+  const all = Array.from({ length: 100 }, (_, seed) => stay(mood, seed));
+
+  it("greets, then plays every act of the mood with calm between them", () => {
+    for (const one of all) {
+      expect(one.cycle).toBe(CYCLE);
+      expect(one.acts[0]).toEqual({ act: REPERTOIRE[mood][0][0], start: 400 });
+      expectCalm(one, mood);
+      for (const [i, { act }] of one.acts.entries()) {
+        const between = one.pats.some((pat) => one.acts[i - 1]?.start < pat);
+        if (i > 0 && !between) expect(act).not.toBe(one.acts[i - 1].act);
+      }
+    }
+    expect(new Set(all.flatMap(({ acts }) => acts.map(({ act }) => act)))).toEqual(
+      new Set(REPERTOIRE[mood].map(([act]) => act)),
+    );
+  });
+
+  it("repeats a seed and tells two apart", () => {
+    expect(stay(mood, 1)).toEqual(all[1]);
+    expect(all[1]).not.toEqual(all[2]);
   });
 });
 

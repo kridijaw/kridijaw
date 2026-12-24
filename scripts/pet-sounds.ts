@@ -21,13 +21,19 @@ const states: PetState[] = [
   { ...state, mood: 10 },
   state,
 ];
-const stages = JSON.stringify(states.map(renderStage)).replaceAll("<", "\\u003c");
+const stages = JSON.stringify(states.map((each, seed) => renderStage(each, seed))).replaceAll(
+  "<",
+  "\\u003c",
+);
 const stub = `<script>
 const stages = ${stages};
 let taps = 0;
 window.fetch = async () => new Response(stages[taps++ % stages.length]);
 </script>`;
-const page = renderPetPage({ template, state, font }).replace("<head>", () => `<head>${stub}`);
+const page = renderPetPage({ template, state, font, seed: 1 }).replace(
+  "<head>",
+  () => `<head>${stub}`,
+);
 
 mkdirSync(out, { recursive: true });
 const path = resolve(out, "pet-sounds.html");

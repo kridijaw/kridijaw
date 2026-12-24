@@ -1,4 +1,6 @@
 import { LIFT, type Walker } from "./chick-side.ts";
+import { type ActName, lasts, REPERTOIRE, type Turn } from "./pet-acts.ts";
+import type { Mood } from "./pet-state.ts";
 
 export const CYCLE = 180000;
 export const FAR = 23;
@@ -6,18 +8,17 @@ export const FAR = 23;
 export const PAT_LEAD = 1300;
 export const LAST_REST = 2000;
 
-// Keeps a pat clear of both ends of its rest.
-const PAT_MARGIN = 500;
+const TWIRL = { lead: 500, quarter: 110, tail: 700 };
 
 type Span = [from: number, to: number];
 
-export type Gait = "walk" | "dash" | "skip";
-export type PauseKind = "rest" | "halt" | "look" | "peck";
+export type Gait = "walk" | "dash" | "skip" | "waddle";
+export type PauseKind = "rest" | "halt" | "look" | "peck" | "twirl";
 // Times are in ms and places in slots.
 export type Move = { kind: Gait; start: number; end: number; from: number; to: number };
 export type Pause = { kind: PauseKind; start: number; end: number; at: number; spans: Span[] };
 export type Beat = Move | Pause;
-export type Script = { mood: Walker; cycle: number; beats: Beat[]; pats: number[] };
+export type Script = Show & { mood: Walker; beats: Beat[] };
 
 export function isMove(beat: Beat): beat is Move {
   return "to" in beat;
@@ -30,13 +31,21 @@ export const GAITS: Record<Walker, Partial<Record<Gait, Step>>> = {
     walk: { frame: 100, lift: LIFT.happy, most: 24 },
     skip: { frame: 120, lift: 12, most: 12 },
     dash: { frame: 50, lift: 4, most: 10 },
+    waddle: { frame: 120, lift: 0, most: 14 },
   },
-  content: { walk: { frame: 150, lift: LIFT.content, most: 16 } },
+  content: {
+    walk: { frame: 150, lift: LIFT.content, most: 16 },
+    waddle: { frame: 150, lift: 0, most: 10 },
+  },
   hungry: {
     walk: { frame: 150, lift: LIFT.hungry, most: 20 },
     dash: { frame: 75, lift: 4, most: 10 },
+    waddle: { frame: 125, lift: 0, most: 12 },
   },
-  tired: { walk: { frame: 300, lift: LIFT.tired, most: 8 } },
+  tired: {
+    walk: { frame: 300, lift: LIFT.tired, most: 6 },
+    waddle: { frame: 300, lift: 0, most: 6 },
+  },
 };
 
 type Weights<T> = [value: T, weight: number][];
@@ -45,8 +54,8 @@ type Habit = {
   reach: number;
   gaits: Weights<Gait>;
   pauses: Weights<PauseKind>;
-  rest: Span;
-  pats: number;
+  // How many acts a rest holds.
+  acts: Span;
 };
 
 const HABITS: Record<Walker, Habit> = {
@@ -54,60 +63,77 @@ const HABITS: Record<Walker, Habit> = {
     least: 4,
     reach: FAR,
     gaits: [
-      ["walk", 5],
+      ["waddle", 5],
       ["skip", 3],
-      ["dash", 2],
+      ["walk", 2],
+      ["dash", 1],
     ],
     pauses: [
-      ["rest", 5],
-      ["look", 2],
-      ["halt", 2],
+      ["rest", 9],
+      ["twirl", 3],
+      ["look", 1],
     ],
-    rest: [3000, 8000],
-    pats: 3,
+    acts: [1, 2],
   },
   content: {
     least: 3,
     reach: FAR,
-    gaits: [["walk", 1]],
+    gaits: [
+      ["waddle", 3],
+      ["walk", 2],
+    ],
     pauses: [
-      ["rest", 5],
-      ["peck", 3],
-      ["look", 2],
+      ["rest", 9],
+      ["peck", 2],
+      ["look", 1],
       ["halt", 1],
     ],
-    rest: [6000, 14000],
-    pats: 2,
+    acts: [1, 3],
   },
   hungry: {
     least: 3,
     reach: FAR,
     gaits: [
-      ["walk", 6],
-      ["dash", 4],
+      ["waddle", 5],
+      ["walk", 2],
+      ["dash", 2],
     ],
     pauses: [
-      ["rest", 3],
-      ["peck", 5],
-      ["look", 2],
-      ["halt", 1],
+      ["rest", 9],
+      ["peck", 3],
+      ["look", 1],
     ],
-    rest: [2500, 6000],
-    pats: 0,
+    acts: [1, 2],
   },
   tired: {
     least: 2,
     reach: 12,
-    gaits: [["walk", 1]],
+    gaits: [
+      ["waddle", 3],
+      ["walk", 2],
+    ],
     pauses: [
-      ["rest", 8],
+      ["rest", 9],
       ["look", 1],
       ["halt", 1],
     ],
-    rest: [10000, 20000],
-    pats: 0,
+    acts: [1, 3],
   },
 };
+
+// How long the chick just faces the visitor between two acts.
+export const CALM: Record<Mood, Span> = {
+  happy: [1200, 2800],
+  content: [1800, 4200],
+  hungry: [1200, 2800],
+  tired: [2500, 6000],
+  grumpy: [2200, 5000],
+  asleep: [4000, 9000],
+};
+
+const MOST_PATS: Partial<Record<Mood, number>> = { happy: 2, content: 2 };
+const PAT_WEIGHT = 4;
+const GREETING = 400;
 
 type Random = () => number;
 
@@ -145,52 +171,113 @@ function roundUp(ms: number, step: number): number {
   return Math.ceil(ms / step) * step;
 }
 
-// Its spans count from the start of the pause.
-type Stop = { kind: PauseKind; ms: number; spans: Span[] };
+type Item = { act: ActName | "pat"; start: number };
 
-function drawStop(next: Random, { pauses, rest }: Habit, frame: number): Stop {
-  const kind = weighted(next, pauses);
-  switch (kind) {
-    case "rest":
-      return { kind, ms: whole(next, rest[0] / 100, rest[1] / 100) * 100, spans: [] };
-    case "halt":
-      return { kind, ms: whole(next, 3, 8) * frame, spans: [] };
-    case "look": {
-      const back = (3 + whole(next, 6, 12)) * frame;
-      return { kind, ms: back + 4 * frame, spans: [[3 * frame, back]] };
-    }
-    case "peck": {
-      const pecks = whole(next, 2, 4);
-      const spans = Array.from({ length: pecks }, (_, i): Span => {
-        const from = (3 + 3 * i) * frame;
-        return [from, from + frame];
-      });
-      return { kind, ms: (6 + 3 * pecks) * frame, spans };
-    }
-  }
+function isPat(item: Item): item is Item & { act: "pat" } {
+  return item.act === "pat";
 }
 
-function drawPats(next: Random, beats: Beat[], most: number): number[] {
-  const rests = beats.filter(
-    (beat): beat is Pause =>
-      beat.kind === "rest" &&
-      beat.end - beat.start >= PAT_LEAD + 2 * PAT_MARGIN &&
-      beat.at <= FAR - 2,
-  );
-  return Array.from({ length: Math.min(most, rests.length) }, () => {
-    const [{ start, end }] = rests.splice(whole(next, 0, rests.length - 1), 1);
-    const room = end - start - PAT_LEAD - 2 * PAT_MARGIN;
-    return start + PAT_MARGIN + whole(next, 0, Math.floor(room / 100)) * 100;
-  }).sort((a, b) => a - b);
+function isTurn(item: Item): item is Turn {
+  return !isPat(item);
 }
+
+function draws(mood: Mood, next: Random) {
+  let pats = MOST_PATS[mood] ?? 0;
+  let last: Item["act"] | undefined;
+  const calm = () => whole(next, CALM[mood][0] / 100, CALM[mood][1] / 100) * 100;
+  const item = (start: number, patted: boolean): Item & { end: number } => {
+    const options: Weights<Item["act"]> = REPERTOIRE[mood].filter(([act]) => act !== last);
+    if (patted && pats > 0 && last !== "pat") options.push(["pat", PAT_WEIGHT]);
+    const act = weighted(next, options);
+    last = act;
+    if (act === "pat") pats--;
+    return { act, start, end: start + (act === "pat" ? PAT_LEAD : lasts(act)) };
+  };
+  const greeting = (): Item & { end: number } => {
+    const [[act]] = REPERTOIRE[mood];
+    last = act;
+    return { act, start: GREETING, end: GREETING + lasts(act) };
+  };
+  // Acts from `from` on, as many as leave the chick calm before `to`.
+  const fill = (from: number, to: number, patted: boolean): Item[] => {
+    const items: Item[] = [];
+    let now = from + calm();
+    while (true) {
+      const before = { pats, last };
+      const { end, ...drawn } = item(now, patted);
+      if (end + CALM[mood][0] > to) {
+        ({ pats, last } = before);
+        return items;
+      }
+      items.push(drawn);
+      now = end + calm();
+    }
+  };
+  return { calm, item, greeting, fill };
+}
+
+function sorted(items: Item[]): { acts: Turn[]; pats: number[] } {
+  return { acts: items.filter(isTurn), pats: items.filter(isPat).map(({ start }) => start) };
+}
+
+export type Show = { cycle: number; acts: Turn[]; pats: number[] };
+
+// What a chick does that stays where it is.
+export function stay(mood: Mood, seed: number): Show {
+  const { greeting, fill } = draws(mood, random(seed));
+  const { end, ...first } = greeting();
+  return { cycle: CYCLE, ...sorted([first, ...fill(end, CYCLE, true)]) };
+}
+
+// Its spans and items count from the start of the pause.
+type Stop = { kind: PauseKind; ms: number; spans: Span[]; items: Item[] };
 
 export function script(mood: Walker, seed: number): Script {
   const habit = HABITS[mood];
   const next = random(seed);
+  const { calm, item, greeting, fill } = draws(mood, next);
   const walk = stepOf(mood, "walk").frame;
-  const lasts = (gait: Gait, from: number, to: number) =>
+  const moves = (gait: Gait, from: number, to: number) =>
     Math.abs(to - from) * 2 * stepOf(mood, gait).frame;
-  const beats: Beat[] = [];
+
+  function drawStop(at: number): Stop {
+    const kind = weighted(next, habit.pauses);
+    const still = { kind, spans: [], items: [] };
+    switch (kind) {
+      case "rest": {
+        let ms = calm();
+        const items = Array.from({ length: whole(next, ...habit.acts) }, () => {
+          // The hearts of a pat stay clear of the timestamp.
+          const { end, ...drawn } = item(ms, at <= FAR - 2);
+          ms = end + calm();
+          return drawn;
+        });
+        return { ...still, ms, items };
+      }
+      case "halt":
+        return { ...still, ms: whole(next, 3, 6) * walk };
+      case "look": {
+        const back = (3 + whole(next, 6, 9)) * walk;
+        return { ...still, ms: back + 4 * walk, spans: [[3 * walk, back]] };
+      }
+      case "peck": {
+        const pecks = whole(next, 2, 4);
+        const spans = Array.from({ length: pecks }, (_, i): Span => {
+          const from = (3 + 3 * i) * walk;
+          return [from, from + walk];
+        });
+        return { ...still, ms: (6 + 3 * pecks) * walk, spans };
+      }
+      case "twirl": {
+        const spans = Array.from({ length: 2 }, (_, i): Span => {
+          const from = TWIRL.lead + i * 4 * TWIRL.quarter;
+          return [from, from + 3 * TWIRL.quarter];
+        });
+        return { ...still, ms: TWIRL.lead + 8 * TWIRL.quarter + TWIRL.tail, spans };
+      }
+    }
+  }
+
   const home = whole(next, 0, habit.reach);
 
   function drawPair(from: number) {
@@ -201,13 +288,19 @@ export function script(mood: Walker, seed: number): Script {
       return slots >= habit.least && slots <= most;
     });
     const to = targets[whole(next, 0, targets.length - 1)];
-    return { gait, from, to, ms: lasts(gait, from, to), stop: drawStop(next, habit, walk) };
+    return { gait, from, to, ms: moves(gait, from, to), stop: drawStop(to) };
   }
 
-  let now = 0;
+  const { end: greeted, ...first } = greeting();
+  const items: Item[] = [first];
   let pair = drawPair(home);
-  let pause: Pause;
+  let pause: Pause = { kind: "rest", start: 0, end: greeted + calm(), at: home, spans: [] };
+  const beats: Beat[] = [pause];
   while (true) {
+    const now = roundUp(pause.end, 2 * stepOf(mood, pair.gait).frame);
+    const homeward = roundUp(now + pair.ms + pair.stop.ms, 2 * walk);
+    if (homeward + moves("walk", pair.to, home) + LAST_REST > CYCLE) break;
+    pause.end = now;
     const { gait, from, to, ms, stop } = pair;
     const start = now + ms;
     beats.push({ kind: gait, start: now, end: start, from, to });
@@ -219,24 +312,19 @@ export function script(mood: Walker, seed: number): Script {
       spans: stop.spans.map(([a, b]): Span => [start + a, start + b]),
     };
     beats.push(pause);
+    items.push(...stop.items.map((one): Item => ({ ...one, start: start + one.start })));
     pair = drawPair(to);
-    now = roundUp(pause.end, 2 * stepOf(mood, pair.gait).frame);
-    const homeward = roundUp(now + pair.ms + pair.stop.ms, 2 * walk);
-    if (homeward + lasts("walk", pair.to, home) + LAST_REST > CYCLE) break;
-    pause.end = now;
   }
 
-  pause.end = roundUp(pause.end, 2 * walk);
-  if (pause.at === home && pause.kind === "rest") {
-    pause.end = CYCLE;
-  } else {
-    let { end } = pause;
-    if (pause.at !== home) {
-      const start = end;
-      end += lasts("walk", pause.at, home);
-      beats.push({ kind: "walk", start, end, from: pause.at, to: home });
-    }
-    beats.push({ kind: "rest", start: end, end: CYCLE, at: home, spans: [] });
+  let end = roundUp(pause.end, 2 * walk);
+  pause.end = end;
+  if (pause.at !== home) {
+    const start = end;
+    end += moves("walk", pause.at, home);
+    beats.push({ kind: "walk", start, end, from: pause.at, to: home });
   }
-  return { mood, cycle: CYCLE, beats, pats: drawPats(next, beats, habit.pats) };
+  if (pause.at === home && pause.kind === "rest") pause.end = CYCLE;
+  else beats.push({ kind: "rest", start: end, end: CYCLE, at: home, spans: [] });
+  items.push(...fill(end, CYCLE, home <= FAR - 2));
+  return { mood, cycle: CYCLE, beats, ...sorted(items) };
 }

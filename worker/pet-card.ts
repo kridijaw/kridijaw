@@ -1,10 +1,12 @@
 import { THEMES, type Theme } from "../scripts/hero.ts";
-import { CHICK_H, CHICK_W, chick } from "./chick.ts";
+import { chick } from "./chick.ts";
 import { isWalker, sideChick } from "./chick-side.ts";
 import { METERS_W, meters } from "./meters.ts";
+import { actStyle } from "./pet-acts.ts";
 import { roamStyle } from "./pet-roam.ts";
-import { PAT_LEAD, script } from "./pet-script.ts";
+import { PAT_LEAD, type Show, script, stay } from "./pet-script.ts";
 import { type Mood, moodOf, type PetState } from "./pet-state.ts";
+import { CHICK_H, CHICK_W } from "./pixels.ts";
 
 export const PET_WIDTH = 846;
 export const PET_HEIGHT = 168;
@@ -330,9 +332,6 @@ function percent(ms: number, cycle: number): string {
   return `${num((ms / cycle) * 100)}%`;
 }
 
-export type Pats = { cycle: number; starts: number[] };
-const ONE_PAT: Pats = { cycle: 60000, starts: [60000 - PAT_LEAD] };
-
 function idleKeys(idle: Key[], from: number, to: number): Key[] {
   const gap = to - from;
   const slots = Math.round(gap / BLINK_EVERY);
@@ -344,7 +343,7 @@ function idleKeys(idle: Key[], from: number, to: number): Key[] {
 // Holds the first key until the motion starts and the last one to the end of the loop.
 function keyframes(
   { name, ms, delay = 0, keys, idle = [] }: Motion,
-  { cycle, starts }: Pats,
+  { cycle, pats: starts }: Show,
 ): string {
   const timed = [
     ...starts.flatMap((start, i) => [
@@ -363,12 +362,16 @@ function keyframes(
   return `@keyframes ${name}{${frames.join("")}}`;
 }
 
-function pat(pats: Pats): string {
-  return PAT.flatMap((motion) => {
-    const frames = keyframes(motion, pats);
-    if (!frames) return [];
-    return `${motion.selector}{animation:${motion.name} ${pats.cycle}ms ${motion.ease} infinite}\n${frames}`;
-  }).join("\n");
+function pat(mood: Mood, show: Show): string {
+  // The happy eyes are always shut, without frames to blink with.
+  const motions = mood === "happy" ? PAT.filter(({ idle }) => !idle) : PAT;
+  return motions
+    .flatMap((motion) => {
+      const frames = keyframes(motion, show);
+      if (!frames) return [];
+      return `${motion.selector}{animation:${motion.name} ${show.cycle}ms ${motion.ease} infinite}\n${frames}`;
+    })
+    .join("\n");
 }
 
 // Plays a motion once, only under `scope`.
@@ -430,12 +433,15 @@ const BASE = `.hop{transform-origin:92px 134px}
 .blush,.rest,.z,.note,.shadow{transform-box:fill-box;transform-origin:center}
 .drool{transform-box:fill-box;transform-origin:50% 0}
 .rise,.note{opacity:0}
-.shut,.eye .wide,.gape,.chomp,.big{opacity:0}
+.shut,.eye .wide,.gape,.chomp,.big,.alt{opacity:0}
+.cocked{transform-origin:92px 0}
 ${HEARTS.map(({ cy }, i) => `.rise.h${i}{transform-origin:${num(HEARTS_X)}px ${num(cy)}px}`).join("")}`;
 
-export function poseStyle(mood: Mood, pats: Pats = ONE_PAT): string {
+export function poseStyle(mood: Mood, show: Show): string {
   const { still, motion, hearts } = POSES[mood];
-  const moves = hearts ? `${pat(pats)}\n${motion}` : motion;
+  const moves = [hearts ? pat(mood, show) : "", motion, actStyle(mood, show.acts, show.cycle)]
+    .filter(Boolean)
+    .join("\n");
   return `${BASE}\n${still}\n@media (prefers-reduced-motion:no-preference){\n${moves}\n}`;
 }
 
@@ -462,11 +468,11 @@ ${isWalker(mood) ? `<g class="roam">\n${nested}\n</g>` : nested}
 }
 
 function cardStyle(mood: Mood, seed: number): string {
-  if (!isWalker(mood)) return poseStyle(mood);
+  if (!isWalker(mood)) return poseStyle(mood, stay(mood, seed));
   const acts = script(mood, seed);
   const roam = roamStyle(acts);
   return `${roam.still}
-${poseStyle(mood, { cycle: acts.cycle, starts: acts.pats })}
+${poseStyle(mood, acts)}
 @media (prefers-reduced-motion:no-preference){
 ${roam.wide}
 }

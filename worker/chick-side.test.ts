@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { chick } from "./chick.ts";
 import { isWalker, sideChick, VIEWS, WALKERS } from "./chick-side.ts";
 
 const FRONT_CLASSES =
-  "hop breath tilt lean wing strand whip eye open shut wide look blush beak rest gape chomp foot vein small big note drool rise drift".split(
+  "alt leap duck upright cocked hop breath tilt lean wing strand whip eye open shut wide look blush beak rest gape chomp foot vein small big note drool rise drift".split(
     " ",
   );
 
@@ -16,6 +17,11 @@ describe("WALKERS", () => {
 });
 
 describe("VIEWS", () => {
+  it("lets only happy show its back, and every walker waddle", () => {
+    expect(WALKERS.filter((mood) => VIEWS[mood].includes("back"))).toEqual(["happy"]);
+    expect(WALKERS.filter((mood) => VIEWS[mood].includes("waddle"))).toEqual([...WALKERS]);
+  });
+
   it("lets only content and hungry bow", () => {
     expect(WALKERS.filter((mood) => VIEWS[mood].includes("bow"))).toEqual(["content", "hungry"]);
   });
@@ -37,21 +43,32 @@ describe("sideChick", () => {
   it.each(WALKERS)("gives %s one group per view", (mood) => {
     const svg = sideChick(mood);
     const count = (name: string) => svg.split(`<g class="${name}">`).length - 1;
-    for (const view of ["walk", "dash", "skip", "stand", "bow"] as const) {
+    for (const view of ["walk", "dash", "skip", "waddle", "stand", "bow", "back"] as const) {
       expect(count(view)).toBe(VIEWS[mood].includes(view) ? 1 : 0);
     }
     expect(svg.match(/<g class="\w+"><path class="shadow"/g)).toHaveLength(VIEWS[mood].length);
     expect(svg.match(/class="shadow"/g)).toHaveLength(VIEWS[mood].length);
     const gaits = VIEWS[mood].filter((view) => view === "walk" || view === "dash");
-    for (const name of ["stride", "pass", "gait"]) expect(count(name)).toBe(gaits.length);
+    expect(count("gait")).toBe(gaits.length);
+    for (const name of ["stride", "pass"]) expect(count(name)).toBe(gaits.length + 1);
     expect(count("bounce")).toBe(mood === "happy" ? 1 : 0);
   });
 
-  it.each(WALKERS)("draws the profile of %s once for every view but the bow", (mood) => {
-    const svg = sideChick(mood);
-    expect(svg.split(`id="side-${mood}"`)).toHaveLength(2);
-    const upright = VIEWS[mood].filter((view) => view !== "bow");
-    expect(svg.split(`<use href="#side-${mood}"/>`)).toHaveLength(upright.length + 1);
+  it.each(WALKERS)(
+    "draws the profile of %s once for every view from the side but the bow",
+    (mood) => {
+      const svg = sideChick(mood);
+      expect(svg.split(`id="side-${mood}"`)).toHaveLength(2);
+      const upright = VIEWS[mood].filter((view) => !["bow", "waddle", "back"].includes(view));
+      expect(svg.split(`<use href="#side-${mood}"/>`)).toHaveLength(upright.length + 1);
+    },
+  );
+
+  it.each(WALKERS)("borrows only drawings that the front view of %s has", (mood) => {
+    const both = `${chick(mood, "#000")}${sideChick(mood)}`;
+    const ids = [...both.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const [, id] of sideChick(mood).matchAll(/href="#([^"]+)"/g)) expect(ids).toContain(id);
   });
 
   it.each(WALKERS)("keeps the front view's classes off %s", (mood) => {

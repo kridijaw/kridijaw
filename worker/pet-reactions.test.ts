@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MOUTH } from "./chick.ts";
+import { chick, MOUTH } from "./chick.ts";
+import { actStyle } from "./pet-acts.ts";
 import { poseStyle } from "./pet-card.ts";
 import {
   CUT_MS,
@@ -11,6 +12,7 @@ import {
   reactionStyle,
   type Tone,
 } from "./pet-reactions.ts";
+import { stay } from "./pet-script.ts";
 import { ACTIONS, type Mood } from "./pet-state.ts";
 
 const MOODS: Mood[] = ["asleep", "hungry", "tired", "grumpy", "happy", "content"];
@@ -101,6 +103,24 @@ describe("reactionStyle", () => {
     expect(motion).not.toMatch(/\.(lean|breath)\b[^{]*\{animation:/);
   });
 
+  it("puts every part that an act moves back in its place", () => {
+    const motion = reactionStyle();
+    const on = "#pet:is(.react-feed,.react-pat,.react-coffee,.react-sleep)";
+    expect(motion).toContain(`${on} .alt{opacity:0!important}`);
+    const shown = motion.match(/:is\(([^)]+)\)\{opacity:1!important\}/)?.[1] ?? "";
+    const level = motion.match(/:is\(([^)]+)\)\{transform:none!important\}/)?.[1] ?? "";
+    const reset = new Set(`${shown},${level}`.split(",").map((part) => part.slice(1)));
+    for (const mood of MOODS) {
+      const alts = new Set(
+        [...chick(mood, "#000").matchAll(/class="alt (\w+)"/g)].map((match) => match[1]),
+      );
+      const show = stay(mood, 1);
+      // These two sit inside a hidden frame, and the vein keeps the sleep reaction's own fade.
+      for (const name of names(actStyle(mood, show.acts, show.cycle)))
+        if (!["first", "vein"].includes(name)) expect(alts.has(name) || reset.has(name)).toBe(true);
+    }
+  });
+
   it("drops each seed onto the beak 50 ms before its peck", () => {
     for (const [i, peck] of PECKS.entries()) {
       const css = reactionStyle();
@@ -122,7 +142,7 @@ describe("reactionStyle", () => {
   it("shares no keyframe name with the poses", () => {
     const own = names(reactionStyle());
     expect(new Set(own).size).toBe(own.length);
-    const posed = new Set(MOODS.flatMap((mood) => names(poseStyle(mood))));
+    const posed = new Set(MOODS.flatMap((mood) => names(poseStyle(mood, stay(mood, 1)))));
     expect(own.filter((name) => posed.has(name))).toEqual([]);
   });
 });

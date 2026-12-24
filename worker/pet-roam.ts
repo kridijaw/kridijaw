@@ -1,4 +1,5 @@
 import { type SideView, VIEWS } from "./chick-side.ts";
+import { type StepKey, stepFrames } from "./keyframes.ts";
 import { GAITS, isMove, type Script } from "./pet-script.ts";
 
 // One frame of a walk, in the card's units.
@@ -41,6 +42,18 @@ export function stages({ beats }: Script, layout: RoamLayout): Stage[] {
       to: at,
       faces,
     } as const;
+    if (beat.kind === "twirl") {
+      const facing = { ...still, view: "front" } as const;
+      for (const [from, to] of beat.spans) {
+        const quarter = (to - from) / 3;
+        add({ ...facing, end: from });
+        add({ ...still, end: from + quarter });
+        add({ ...still, view: "back", end: from + 2 * quarter });
+        add({ ...still, faces: faces === 1 ? -1 : 1, end: to });
+      }
+      add({ ...facing, end: beat.end });
+      continue;
+    }
     const act =
       beat.kind === "peck"
         ? ({ ...still, view: "bow" } as const)
@@ -54,32 +67,22 @@ export function stages({ beats }: Script, layout: RoamLayout): Stage[] {
   return list;
 }
 
-type Key = [ms: number, style: string];
-
-function keyframes(name: string, cycle: number, keys: Key[]): string {
-  const blocks = keys.map(([ms, style], i) => {
-    const at = `${Math.round((ms / cycle) * 1000000) / 10000}%`;
-    return `${i === keys.length - 1 && ms !== cycle ? `${at},100%` : at}{${style}}`;
-  });
-  return `@keyframes ${name}{${blocks.join("")}}`;
-}
-
 function shift(axis: "X" | "Y", units: number): string {
   return `transform:translate${axis}(${units === 0 ? "0" : `${units}px`})`;
 }
 
-function changes(list: Stage[], style: (stage: Stage) => string): Key[] {
+function changes(list: Stage[], style: (stage: Stage) => string): StepKey[] {
   return list
-    .map((stage): Key => [stage.start, style(stage)])
+    .map((stage): StepKey => [stage.start, style(stage)])
     .filter(([, now], i, keys) => i === 0 || now !== keys[i - 1][1]);
 }
 
-type Track = [name: string, keys: Key[]];
+type Track = [name: string, keys: StepKey[]];
 
 function tracks(list: Stage[]): Track[] {
   const roam = list
     .filter(({ from, to }) => from !== to)
-    .flatMap(({ start, end, from, to }): Key[] => [
+    .flatMap(({ start, end, from, to }): StepKey[] => [
       [
         start,
         `${shift("X", from)};animation-timing-function:steps(${Math.abs(to - from) / STRIDE})`,
@@ -88,7 +91,7 @@ function tracks(list: Stage[]): Track[] {
     ]);
   const views = [...new Set(list.map(({ view }) => view))];
   return [
-    ["roam", roam],
+    ["roam", [[0, shift("X", list[0].from)], ...roam]],
     ["turn", changes(list, ({ faces }) => `transform:scaleX(${faces})`)],
     ...views.map(
       (name): Track => [name, changes(list, ({ view }) => `opacity:${view === name ? 1 : 0}`)],
@@ -106,8 +109,8 @@ function gaitLoops(mood: Script["mood"]): Loop[] {
     const parts: [part: string, styles: Loop["styles"]][] = [
       ["stride", ["opacity:1", "opacity:0"]],
       ["pass", ["opacity:0", "opacity:1"]],
-      ["gait", body],
     ];
+    if (gait !== "waddle") parts.push(["gait", body]);
     return parts.map(([part, styles]) => ({
       selector: `.${gait} .${part}`,
       name: gait === "walk" ? part : `${gait}${part}`,
@@ -131,7 +134,7 @@ export function roamStyle(script: Script): { still: string; wide: string; narrow
     wide: [
       ...wide.map(
         ([name, keys]) =>
-          `.${name}{animation:${name} ${cycle}ms step-end infinite}\n${keyframes(name, cycle, keys)}`,
+          `.${name}{animation:${name} ${cycle}ms step-end infinite}\n${stepFrames(name, cycle, keys)}`,
       ),
       ...loops.map(
         ({ selector, name, ms, styles }) =>
@@ -142,7 +145,7 @@ export function roamStyle(script: Script): { still: string; wide: string; narrow
     narrow: [
       ...narrow.map(([name]) => `.${name}{animation-name:${name}narrow}`),
       ...loops.map(({ selector, name }) => `${selector}{animation-name:${name}narrow}`),
-      ...narrow.map(([name, keys]) => keyframes(`${name}narrow`, cycle, keys)),
+      ...narrow.map(([name, keys]) => stepFrames(`${name}narrow`, cycle, keys)),
       ...loops.map(({ name, styles }) => cycleKeys(`${name}narrow`, styles)),
     ].join("\n"),
   };
