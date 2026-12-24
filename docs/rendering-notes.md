@@ -200,7 +200,11 @@ A tap plays a sound and a reaction of 1.3 to 1.6 s. The pat is the card's own, a
 
 The `.lean` and `.breath` loops pause during a reaction. A stage with the same mood is swapped in silently when the reaction ends. A changed mood arrives behind a squash: 90 ms down on the old look, the swap, 240 ms back up on the new one. A failed POST, or an answer without a stage, ends in the same 240 ms. The meters then step to their new level, one row every 70 ms.
 
-Each cue is a list of tones in `worker/pet-reactions.ts`, synthesized in the page: a triangle, a narrow pulse or band-passed noise, each with its own gain, attack and pitch slide. The tones follow the drawn motion: a crunch per chomp and a gulp for feed, chirps for the pat, a slurp per gulp, a squeak on the jump and a tick per jitter for coffee, and a yawn, three falling notes and a snore per letter for sleep. An asleep chick gets one breath in and out instead. Each tap shifts its cue by up to a semitone either way.
+Each cue in `worker/pet-reactions.ts` is a list of tones, built from the instruments in `worker/pet-voice.ts` and synthesized in the page. A tone is a set of harmonics or band-passed noise with its own envelope, a pitch that runs through several points on a smooth curve, and optionally a flutter in loudness or a vibrato. An instrument layers a few of them: a nibble is a soft pop and two crumbs, a note is a struck bar with an overtone. Everything also passes through a short synthetic room.
+
+The chick's calls are coos below 2 kHz: a scoop up into a note, nearly a pure tone, with a slow vibrato. Chirps at the pitch of a real chick grated when they repeated.
+
+The tones follow the drawn motion: a nibble per chomp, a gulp and two coos for feed, three rising coos over a purr for the pat, a sip per gulp, a coo on the jump and a giggle per jitter for coffee, and a yawn, three falling notes and a snore per letter for sleep. An asleep chick purrs in and whistles out once instead. Each tap shifts its cue by up to a semitone either way.
 
 A changed mood lands with a short motif of its own, except asleep, since the sleep cue already ends in snores. The meters tick once per row of the one that moves most, rising in pitch as it fills and falling as it drains.
 
@@ -208,7 +212,7 @@ A changed mood lands with a short motif of its own, except asleep, since the sle
 
 Under reduced motion the reaction, the squash and the ticking are left out. The cue and the motif stay, the ticks go with the ticking. The mute button keeps its state in `localStorage`.
 
-`npm run shots:pet` opens the page from `wrangler dev` in Chromium and WebKit at 1280 and 390, light and dark, and saves one screenshot at rest and one halfway through the reaction. After each tap it fails unless the POST answered 200, the stage was replaced, the console is free of errors and the page created one sound source per tone of the cue, the motif and the ticks. One more run per engine mutes the page, reloads it and fails unless the button still reads "sound off" and a tap creates no sound source. It keeps the page from reaching the speakers, so it does not show that a cue is audible. A run sends 10 POSTs, so leave a minute between runs.
+`npm run shots:pet` opens the page from `wrangler dev` in Chromium and WebKit at 1280 and 390, light and dark, and saves one screenshot at rest and one halfway through the reaction. After each tap it fails unless the POST answered 200, the stage was replaced, the console is free of errors and the page created the sound sources of the cue, the motif and the ticks: one per tone, plus one each for a flutter and a vibrato. One more run per engine mutes the page, reloads it and fails unless the button still reads "sound off" and a tap creates no sound source. It keeps the page from reaching the speakers, so it does not show that a cue is audible. A run sends 10 POSTs, so leave a minute between runs.
 
 On 2026-12-22, from a local Worker, with the first version of the reactions:
 
@@ -226,5 +230,11 @@ On 2026-12-22, after the motion was rebuilt:
 - `.lean` and `.breath` were paused in every look and reaction, in Chromium and WebKit.
 - `npm run shots:pet` passed again in both engines, from a local Worker.
 - Taps from a local Worker in both engines, read out frame by frame: a changed mood ran the cut, the swap and the landing, an unchanged one was swapped without them, a blocked POST ended in the landing, and the meters moved one row at a time. With reduced motion emulated, a sleep tap swapped the stage at once without cut or landing.
+
+On 2026-12-24, after the sounds were rebuilt from instruments:
+
+- Every cue, motif and the ticks, rendered offline in Chromium and WebKit: the loudest 400 ms lie between -22 and -30 LUFS, the two engines differ by at most 0.5 dB, the highest peak is 0.19 of full scale, and the room has died away 140 ms after the longest cue.
+- `npm run shots:pet` passed in both engines, from a local Worker.
+- Judged by spectrogram and loudness only. Nobody has listened to them yet.
 
 Not checked on the live profile yet.
