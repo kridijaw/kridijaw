@@ -161,12 +161,12 @@ export function raisedMug(mouth: number, grip = mouth): Sprite[] {
   return [at(19, mouth, ...RAISED_MUG), ...facing(12, grip + 3, RAISING), at(27, grip, ...HANDLE)];
 }
 
-const BERRY = ["..####..", ".#uuuu#.", "#udduuu#", "#uduuuu#", "#uuuuuu#", ".#uuuu#.", "..####.."];
-const BITTEN = ["..##....", ".#uu#...", "#udd#...", "#uduu##.", "#uuuuuu#", ".#uuuu#.", "..####.."];
-const LAST_BITE = [".##.....", "#uu##...", "#uuuu##.", ".#uuuu#.", "..####.."];
+export const BERRY = [".##.", "#du#", "#uu#", ".##."];
+const BITTEN = [".#..", "#u#.", "#uu#", ".##."];
+const LAST_BITE = [".##.", "#uu#", ".##."];
 
 function heldBerry(rows: string[]): Sprite[] {
-  return [at(19, 29 - rows.length, ...rows), ...facing(12, 25, HOLDING)];
+  return [at(21, 28 - rows.length, ...rows), ...facing(14, 24, HOLDING)];
 }
 
 // Over the face and the belly.

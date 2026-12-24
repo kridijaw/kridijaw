@@ -1,5 +1,5 @@
 import { MOUTH } from "./chick.ts";
-import { heldMug, paintAll, raisedMug } from "./chick-poses.ts";
+import { BERRY, heldMug, paintAll, raisedMug } from "./chick-poses.ts";
 import {
   DOWN,
   FAINT,
@@ -108,13 +108,11 @@ export const LANDINGS: Record<Mood, Tone[]> = {
 // One step of a meter.
 export const TICK: Tone[] = mallet(0, 1175, 0.32, 70);
 
-const SEED = [".##.", "#du#", "#uu#", ".##."];
-
 export function props(mood: Mood): string {
   const mouth = MOUTH[mood];
   // The asleep look's eyes reach down to the mug.
   const grip = mood === "asleep" ? mouth + 1 : mouth;
-  const seed = paint(at(21, mouth - SEED.length, ...SEED));
+  const seed = paint(at(21, mouth - BERRY.length, ...BERRY));
   return [
     ...PECKS.map((_, i) => `<g class="prop seed${i}">${seed}</g>`),
     `<g class="prop cup">${paintAll(heldMug(mouth))}</g>`,
