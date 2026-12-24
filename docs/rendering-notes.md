@@ -106,6 +106,12 @@ Every script starts with the first act of the mood 400 ms after the image loads.
 | ------------ | ------------ | ------------ | ---------- | ---------- | -------- |
 | 1.2 to 2.8 s | 1.8 to 4.2 s | 1.2 to 2.8 s | 2.5 to 6 s | 2.2 to 5 s | 4 to 9 s |
 
+### Last action
+
+The top line of the card and the page names the last action and its age ("fed 5 minutes ago"). It stays until the next action. A state stored before the action was kept reads "updated" instead.
+
+For an hour (`RECENT_MS`) the chick on the card also shows it with an act from `AFTER` in `worker/pet-acts.ts`: `snack` after a feed, `cuddle` after a pat, `sip` after a coffee. The act goes first in the mood's list, so it is the greeting, and it comes back by weight like the others. Sleep has none, because the asleep look shows it. The card carries the frames of that one act only. The page leaves it out, because the reaction has just played there.
+
 ### Frames and roam
 
 The drawn frames are `open`, `shut` and `wide` for the eyes, `rest`, `gape` and `chomp` for the beak, `small` and `big` for the vein. The happy and asleep looks draw their eyes without frames. The card carries `wide`, `gape` and `chomp` too, but only the page shows them. The rule that hides the wide eyes selects `.eye .wide`, because the card's wide layout is a `.wide` group too.
@@ -145,11 +151,11 @@ The narrow layout swaps every roam loop by `animation-name`, the gaits included.
 
 - `react-<action>-<mood>`: a reaction on one look, a frame every 50 ms, with the idle loops held at 1250 ms.
 - `idle-<mood>`: the first 9.7 s of the page's loops, a frame every 100 ms.
-- `acts-<mood>`: every pose of every act, one row per act.
+- `acts-<mood>`: every pose of every act, one row per act, with the acts after an action last.
 - `loop-pat-<mood>`: the first pat of the page with seed 1, for happy and content.
 - `rest`: all six looks without animation.
 - `side`: the front view of each walker beside its side view on `stride`, on `pass`, mirrored and standing, the two steps of the waddle, then bowed for content and hungry, and in the air of a skip and from behind for happy, in both themes.
-- `roam-<mood>` and `roam-narrow-<mood>`: the card on the wide and the narrow layout, with a seed that shows every act of the mood. The strip has the first eight stages of the script, the first of each move and pause that is still missing, and the first pat. The seeds are picked so that the four moods start at different places and the pat is away from home. The script fails if the chick is off its position, faces the wrong way, shows any view but the right one, or is less than 12 units from the timestamp.
+- `roam-<mood>` and `roam-narrow-<mood>`: the card on the wide and the narrow layout, with a seed that shows every act of the mood. The strip has the first eight stages of the script, the first of each move and pause that is still missing, and the first pat. The seeds are picked so that the four moods start at different places and the pat is away from home. The script fails if the chick is off its position, faces the wrong way, shows any view but the right one, or is less than 12 units from the top line, which reads "had coffee 59 minutes ago", the longest there is.
 - With each roam strip the same checks run over the whole 180 s, without a picture, for the seeds 1 to 5 and the first seed that reaches the mood's farthest slot. They also want the front view 650 ms into every pat. The smallest gap to the timestamp is printed per layout.
 - `roam-webkit-<mood>` and `roam-webkit-narrow-<mood>`: the same from WebKit.
 - `cards-chromium` and `cards-webkit`: the six cards in both themes and a narrow column in dark, loaded through `<img>`, after 1.6 s. The script fails if two shots a second apart are equal.
@@ -185,6 +191,15 @@ On 2026-12-24, with the acts and the waddle:
 - Whole cycles and strips: place, view, facing and the front view in each pat held in Chromium and WebKit, wide and narrow. The smallest gap to a full timestamp is unchanged, 29.2 units on wide and 15.2 on narrow in Chromium, one more each in WebKit.
 - Cards inside `<img>`: all 18 drew and animated in both engines, with the greeting on screen after 1.6 s.
 - The largest happy card over 100 seeds is 58.5 KB without the font, under the 64 KB that `worker/pet-card.test.ts` allows.
+
+Not checked on the live profile yet.
+
+On 2026-12-24, with the last action on the card:
+
+- Whole cycles and strips after a coffee: place, view, facing and the front view in each pat held in Chromium and WebKit, wide and narrow. The smallest gap to the top line is 53.2 units on wide and 60.2 on narrow in Chromium, one more each in WebKit.
+- Cards inside `<img>`, dark at 846 and light at 358: after 1.1 s each of the three acts was on screen in both engines, and a coffee 60 minutes old showed the usual greeting.
+- The largest card over 100 seeds is the happy one after a feed, 62.8 KB without the font.
+- `npm run shots:pet` passed in both engines, from a local Worker.
 
 Not checked on the live profile yet.
 
