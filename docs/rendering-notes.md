@@ -80,10 +80,20 @@ The card wraps the chick in more groups for the roam:
 
 - `.roam`: the chick's place on the card.
 - `.front`: the front view with its hearts and notes, shown during a rest.
-- `.turn`: holds the other views from `worker/chick-side.ts` and mirrors them when the chick faces left.
-- One group per view inside `.turn`, of which at most one shows: `.walk`, `.waddle` and `.stand` for all four moods that roam, `.dash` for happy and hungry, `.skip` and `.back` for happy, `.bow` for content and hungry.
+- `.turn`: holds the views from the side and from behind in `worker/chick-side.ts` and mirrors them when the chick faces left.
+- `.waddle`: beside `.turn`, because it faces the visitor both ways.
+- One group per view inside `.turn`, of which at most one shows: `.walk` and `.stand` for all four moods that roam, `.dash` for happy and hungry, `.skip` and `.back` for happy, `.bow` for content and hungry.
 
-`.walk` and `.dash` alternate the feet between `.stride` and `.pass` and lift the body in `.gait`. `.skip` lifts feet and body together in `.bounce`. `.bow` is a drawn frame of its own. `.waddle` faces the visitor: the tilted chick with one foot up, then its mirror image. `.back` is the front body without a face. The other views share one profile (strand, body and face), drawn once in `<defs>` as `side-<mood>` and shown with `<use>`, which paints in Chromium and WebKit, inline and inside `<img>`.
+`.walk` and `.dash` alternate the feet between `.stride` and `.pass` and lift the body in `.gait`. `.skip` lifts feet and body together in `.bounce`. `.bow` is a drawn frame of its own. `.waddle` faces the visitor and has its own section below. `.back` is the front body without a face. The other views share one profile (strand, body and face), drawn once in `<defs>` as `side-<mood>` and shown with `<use>`, which paints in Chromium and WebKit, inline and inside `<img>`.
+
+### Waddle
+
+`waddle()` in `worker/chick.ts` draws two steps, `.stride` and `.pass`. Each holds a lean over the planted foot with the other one in the air (`.heel`, the first 70 % of the frame) and then the upright chick with both feet down (`.level`). So a waddle starts from the pose of the rest and ends in it.
+
+- Only the ball (body, wings and cups) is mirrored between the two leans. The strand, the sheen and the eyes move with the tilt but keep their side.
+- The lifted foot lands 8 units ahead, which is what the next frame moves the chick, so no planted foot slides. `.land` runs on the keyframes of `.turn` and mirrors that foot about its usual place on the way left.
+- A waddle to the left starts half a loop later, so the leading foot lifts first both ways.
+- Tired keeps the sunk body and the wide stance of its rest. The toes are painted over the leaning body, which would hide them.
 
 ### Acts
 
@@ -128,7 +138,7 @@ The script:
 
 |                                                | happy                            | content                        | hungry                   | tired                  |
 | ---------------------------------------------- | -------------------------------- | ------------------------------ | ------------------------ | ---------------------- |
-| `waddle`: ms per frame, lift, longest in slots | 120, 0, 14                       | 150, 0, 10                     | 125, 0, 12               | 300, 0, 6              |
+| `waddle`: ms per frame, lift, longest in slots | 200, 0, 14                       | 240, 0, 10                     | 200, 0, 12               | 400, 0, 6              |
 | `walk`                                         | 100, 8, 24                       | 150, 4, 16                     | 150, 4, 20               | 300, 4, 6              |
 | `dash`                                         | 50, 4, 10                        |                                | 75, 4, 10                |                        |
 | `skip`                                         | 120, 12, 12                      |                                |                          |                        |
@@ -154,7 +164,7 @@ The narrow layout swaps every roam loop by `animation-name`, the gaits included.
 - `acts-<mood>`: every pose of every act, one row per act, with the acts after an action last.
 - `loop-pat-<mood>`: the first pat of the page with seed 1, for happy and content.
 - `rest`: all six looks without animation.
-- `side`: the front view of each walker beside its side view on `stride`, on `pass`, mirrored and standing, the two steps of the waddle, then bowed for content and hungry, and in the air of a skip and from behind for happy, in both themes.
+- `side`: the front view of each walker beside its side view on `stride`, on `pass`, mirrored and standing, the lean and the upright pose of both steps of the waddle, then bowed for content and hungry, and in the air of a skip and from behind for happy, in both themes.
 - `roam-<mood>` and `roam-narrow-<mood>`: the card on the wide and the narrow layout, with a seed that shows every act of the mood. The strip has the first eight stages of the script, the first of each move and pause that is still missing, and the first pat. The seeds are picked so that the four moods start at different places and the pat is away from home. The script fails if the chick is off its position, faces the wrong way, shows any view but the right one, or is less than 12 units from the top line, which reads "had coffee 59 minutes ago", the longest there is.
 - With each roam strip the same checks run over the whole 180 s, without a picture, for the seeds 1 to 5 and the first seed that reaches the mood's farthest slot. They also want the front view 650 ms into every pat. The smallest gap to the timestamp is printed per layout.
 - `roam-webkit-<mood>` and `roam-webkit-narrow-<mood>`: the same from WebKit.
@@ -200,6 +210,16 @@ On 2026-12-24, with the last action on the card:
 - Cards inside `<img>`, dark at 846 and light at 358: after 1.1 s each of the three acts was on screen in both engines, and a coffee 60 minutes old showed the usual greeting.
 - The largest card over 100 seeds is the happy one after a feed, 62.8 KB without the font.
 - `npm run shots:pet` passed in both engines, from a local Worker.
+
+Not checked on the live profile yet.
+
+On 2026-12-24, with the upright pose in the waddle:
+
+- Feet: in 7200 frame changes of the waddles of all four moods, seeds 1 to 3, no foot on the ground moved, in Chromium and WebKit, wide and narrow.
+- Whole cycles and strips: place, view, facing and the front view in each pat held in both engines, wide and narrow. The smallest gaps to the top line are unchanged.
+- Share of the cycle on wide, over 300 seeds, front view and waddle: happy 73 and 15 %, content 76 and 12 %, hungry 70 and 14 %, tired 83 and 8 %.
+- The acts, idle and rest sheets are the same files as before the change.
+- The largest card over 100 seeds is the happy one, 62.6 KB without the font.
 
 Not checked on the live profile yet.
 
