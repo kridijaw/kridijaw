@@ -10,6 +10,7 @@ import {
   type Gait,
   isMove,
   LAST_REST,
+  leadIn,
   type Move,
   PAT_LEAD,
   type Pause,
@@ -134,7 +135,7 @@ describe.each(WALKERS)("script of %s", (mood) => {
     for (const one of all)
       for (const layout of ["wide", "narrow"] as const) {
         const share = stages(one, layout)
-          .filter(({ view }) => view === "front")
+          .filter(({ view }) => view === "front" || view === "waddle")
           .reduce((sum, { start, end }) => sum + end - start, 0);
         expect(share / CYCLE).toBeGreaterThan(0.6);
       }
@@ -175,6 +176,17 @@ describe.each(WALKERS)("script of %s", (mood) => {
     }
   });
 
+  it("starts a waddle to the left on the other foot", () => {
+    const { frame } = GAITS[mood].waddle ?? { frame: 0 };
+    const starts = (left: boolean) =>
+      all
+        .flatMap(moves)
+        .filter(({ kind, from, to }) => kind === "waddle" && to < from === left)
+        .map(({ start }) => start % (2 * frame));
+    expect(new Set(starts(true))).toEqual(new Set([frame]));
+    expect(new Set(starts(false))).toEqual(new Set([0]));
+  });
+
   it("times every move by its gait", () => {
     for (const { beats } of all) {
       const [first] = beats;
@@ -184,7 +196,7 @@ describe.each(WALKERS)("script of %s", (mood) => {
         const gait = GAITS[mood][beat.kind];
         if (!gait) throw new Error(`${mood} does not ${beat.kind}`);
         const slots = Math.abs(beat.to - beat.from);
-        expect(beat.start % (2 * gait.frame)).toBe(0);
+        expect(beat.start % (2 * gait.frame)).toBe(leadIn(beat, gait.frame));
         expect(beat.end - beat.start).toBe(slots * 2 * gait.frame);
         if (beat.to === home && i === beats.length - 2) continue;
         expect(slots).toBeGreaterThanOrEqual(habit.least);

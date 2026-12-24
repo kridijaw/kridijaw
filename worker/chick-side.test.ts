@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chick } from "./chick.ts";
 import { isWalker, sideChick, VIEWS, WALKERS } from "./chick-side.ts";
+import { STRIDE } from "./pet-roam.ts";
 
 const FRONT_CLASSES =
   "alt leap duck upright cocked hop breath tilt lean wing strand whip eye open shut wide look blush beak rest gape chomp foot vein small big note drool rise drift".split(
@@ -46,6 +47,7 @@ describe("sideChick", () => {
     for (const view of ["walk", "dash", "skip", "waddle", "stand", "bow", "back"] as const) {
       expect(count(view)).toBe(VIEWS[mood].includes(view) ? 1 : 0);
     }
+    expect(count("turn")).toBe(1);
     expect(svg.match(/<g class="\w+"><path class="shadow"/g)).toHaveLength(VIEWS[mood].length);
     expect(svg.match(/class="shadow"/g)).toHaveLength(VIEWS[mood].length);
     const gaits = VIEWS[mood].filter((view) => view === "walk" || view === "dash");
@@ -76,6 +78,34 @@ describe("sideChick", () => {
       match[1].split(/\s+/),
     );
     expect(names.filter((name) => FRONT_CLASSES.includes(name))).toEqual([]);
+  });
+
+  it.each(WALKERS)("waddles %s outside the mirrored group, upright between two leans", (mood) => {
+    const [turned, waddle] = sideChick(mood).split('<g class="waddle">');
+    expect(turned.trimEnd()).toMatch(/<\/g>\n<defs>.*<\/defs>$/);
+    for (const part of ["stride", "pass"]) expect(waddle).toContain(`<g class="${part}">`);
+    for (const part of ["heel", "level", "land"])
+      expect(waddle.split(`<g class="${part}">`)).toHaveLength(3);
+    expect(waddle.match(/matrix\(-1/g)).toHaveLength(1);
+    expect(waddle).toContain(`<use href="#ball-${mood}" transform="matrix(-1 0 0 1 184 0)"/>`);
+  });
+
+  it.each(WALKERS)("lands each foot of %s where it stands in the next step", (mood) => {
+    const waddle = sideChick(mood).split('<g class="waddle">')[1];
+    const planted = [...waddle.matchAll(/<\/g><use href="#toes" x="(\d+)"\/>/g)];
+    const landed = [
+      ...waddle.matchAll(/translate\((\d+) 0\)"><g class="land"><use href="#foot" x="(-?\d+)"/g),
+    ];
+    const [left, right] = planted.map(([, x]) => Number(x));
+    const [ahead, next] = landed.map(([, x, from]) => Number(x) + Number(from));
+    expect([ahead, next]).toEqual([right + STRIDE, left + STRIDE]);
+  });
+
+  it("sinks only tired in the waddle, as at rest", () => {
+    const sunk = WALKERS.filter((mood) =>
+      sideChick(mood).split('<g class="waddle">')[1].includes('<g transform="translate(0 4)">'),
+    );
+    expect(sunk).toEqual(["tired"]);
   });
 
   it("draws every walker differently", () => {

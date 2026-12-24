@@ -31,20 +31,20 @@ export const GAITS: Record<Walker, Partial<Record<Gait, Step>>> = {
     walk: { frame: 100, lift: LIFT.happy, most: 24 },
     skip: { frame: 120, lift: 12, most: 12 },
     dash: { frame: 50, lift: 4, most: 10 },
-    waddle: { frame: 120, lift: 0, most: 14 },
+    waddle: { frame: 200, lift: 0, most: 14 },
   },
   content: {
     walk: { frame: 150, lift: LIFT.content, most: 16 },
-    waddle: { frame: 150, lift: 0, most: 10 },
+    waddle: { frame: 240, lift: 0, most: 10 },
   },
   hungry: {
     walk: { frame: 150, lift: LIFT.hungry, most: 20 },
     dash: { frame: 75, lift: 4, most: 10 },
-    waddle: { frame: 125, lift: 0, most: 12 },
+    waddle: { frame: 200, lift: 0, most: 12 },
   },
   tired: {
     walk: { frame: 300, lift: LIFT.tired, most: 6 },
-    waddle: { frame: 300, lift: 0, most: 6 },
+    waddle: { frame: 400, lift: 0, most: 6 },
   },
 };
 
@@ -169,6 +169,11 @@ function stepOf(mood: Walker, gait: Gait): Step {
 
 function roundUp(ms: number, step: number): number {
   return Math.ceil(ms / step) * step;
+}
+
+// A waddle to the left starts on the other foot, half a loop later.
+export function leadIn({ kind, from, to }: Pick<Move, "kind" | "from" | "to">, frame: number) {
+  return kind === "waddle" && to < from ? frame : 0;
 }
 
 type Item = { act: ActName | "pat"; start: number };
@@ -298,7 +303,9 @@ export function script(mood: Walker, seed: number, after?: Action): Script {
   let pause: Pause = { kind: "rest", start: 0, end: greeted + calm(), at: home, spans: [] };
   const beats: Beat[] = [pause];
   while (true) {
-    const now = roundUp(pause.end, 2 * stepOf(mood, pair.gait).frame);
+    const { frame } = stepOf(mood, pair.gait);
+    const lead = leadIn({ ...pair, kind: pair.gait }, frame);
+    const now = roundUp(pause.end - lead, 2 * frame) + lead;
     const homeward = roundUp(now + pair.ms + pair.stop.ms, 2 * walk);
     if (homeward + moves("walk", pair.to, home) + LAST_REST > CYCLE) break;
     pause.end = now;

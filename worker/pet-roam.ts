@@ -99,18 +99,47 @@ function tracks(list: Stage[]): Track[] {
   ];
 }
 
-type Loop = { selector: string; name: string; ms: number; styles: [level: string, lifted: string] };
+type Loop = {
+  selector: string;
+  name: string;
+  ms: number;
+  styles: [first: string, second: string];
+  // Where the second style starts, in %.
+  at?: number;
+};
+
+const SHOWN = "opacity:1";
+const HIDDEN = "opacity:0";
+// How much of a waddled step the chick spends tilted, in %.
+const HEEL = 70;
+
+function waddleLoops(frame: number): Loop[] {
+  const loop = (part: string, ms: number, styles: Loop["styles"], at?: number): Loop => ({
+    selector: `.waddle .${part}`,
+    name: `waddle${part}`,
+    ms,
+    styles,
+    at,
+  });
+  return [
+    loop("stride", frame * 2, [SHOWN, HIDDEN]),
+    loop("pass", frame * 2, [HIDDEN, SHOWN]),
+    loop("heel", frame, [SHOWN, HIDDEN], HEEL),
+    loop("level", frame, [HIDDEN, SHOWN], HEEL),
+  ];
+}
 
 function gaitLoops(mood: Script["mood"]): Loop[] {
   return Object.entries(GAITS[mood]).flatMap(([gait, { frame, lift }]): Loop[] => {
+    if (gait === "waddle") return waddleLoops(frame);
     const ms = frame * 2;
     const body: Loop["styles"] = [shift("Y", 0), shift("Y", -lift)];
     if (gait === "skip") return [{ selector: ".skip .bounce", name: "bounce", ms, styles: body }];
     const parts: [part: string, styles: Loop["styles"]][] = [
-      ["stride", ["opacity:1", "opacity:0"]],
-      ["pass", ["opacity:0", "opacity:1"]],
+      ["stride", [SHOWN, HIDDEN]],
+      ["pass", [HIDDEN, SHOWN]],
+      ["gait", body],
     ];
-    if (gait !== "waddle") parts.push(["gait", body]);
     return parts.map(([part, styles]) => ({
       selector: `.${gait} .${part}`,
       name: gait === "walk" ? part : `${gait}${part}`,
@@ -120,8 +149,13 @@ function gaitLoops(mood: Script["mood"]): Loop[] {
   });
 }
 
-function cycleKeys(name: string, [level, lifted]: Loop["styles"]): string {
-  return `@keyframes ${name}{0%,100%{${level}}50%{${lifted}}}`;
+function cycleKeys(name: string, { styles: [first, second], at = 50 }: Loop): string {
+  return `@keyframes ${name}{0%,100%{${first}}${at}%{${second}}}`;
+}
+
+// The landing foot of a waddle comes down on the side the chick moves to.
+function selectorOf(track: string): string {
+  return track === "turn" ? ".turn,.land" : `.${track}`;
 }
 
 export function roamStyle(script: Script): { still: string; wide: string; narrow: string } {
@@ -134,19 +168,19 @@ export function roamStyle(script: Script): { still: string; wide: string; narrow
     wide: [
       ...wide.map(
         ([name, keys]) =>
-          `.${name}{animation:${name} ${cycle}ms step-end infinite}\n${stepFrames(name, cycle, keys)}`,
+          `${selectorOf(name)}{animation:${name} ${cycle}ms step-end infinite}\n${stepFrames(name, cycle, keys)}`,
       ),
       ...loops.map(
-        ({ selector, name, ms, styles }) =>
-          `${selector}{animation:${name} ${ms}ms step-end infinite}\n${cycleKeys(name, styles)}`,
+        (loop) =>
+          `${loop.selector}{animation:${loop.name} ${loop.ms}ms step-end infinite}\n${cycleKeys(loop.name, loop)}`,
       ),
     ].join("\n"),
     // An <img> can cross 500px while it loads: only renamed loops restart, so the feet need new names too.
     narrow: [
-      ...narrow.map(([name]) => `.${name}{animation-name:${name}narrow}`),
+      ...narrow.map(([name]) => `${selectorOf(name)}{animation-name:${name}narrow}`),
       ...loops.map(({ selector, name }) => `${selector}{animation-name:${name}narrow}`),
       ...narrow.map(([name, keys]) => stepFrames(`${name}narrow`, cycle, keys)),
-      ...loops.map(({ name, styles }) => cycleKeys(`${name}narrow`, styles)),
+      ...loops.map((loop) => cycleKeys(`${loop.name}narrow`, loop)),
     ].join("\n"),
   };
 }

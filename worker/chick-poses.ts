@@ -256,7 +256,7 @@ export type Cue = {
   feet?: FeetName;
   mark?: MarkName;
   // Tilts the whole chick to its right (1) or its left (-1), which replaces everything but the feet and the mark.
-  cocked?: 1 | -1;
+  cocked?: Tilt;
   // Shows the tilted chick's second face.
   other?: boolean;
   // In pixels: the body over its feet, and the whole chick over its shadow.
@@ -328,8 +328,11 @@ const TIPPED = at(
 const LEAN = 0.14;
 const PIVOT = { x: 19, y: 27 };
 
+export type Tilt = 1 | -1;
+
 // Moves a part along with the tilt. It keeps its shape, since turning it would break its pixels.
-function moved(part: Sprite): Sprite {
+export function tilt(part: Sprite, to: Tilt = 1): Sprite {
+  if (to === -1) return flip(tilt(flip(part)));
   const x = Math.round(part.x + (part.rows[0].length - 1) / 2);
   const y = Math.round(part.y + (part.rows.length - 1) / 2);
   const down = -Math.round((x - PIVOT.x) * LEAN);
@@ -338,12 +341,14 @@ function moved(part: Sprite): Sprite {
 }
 
 export function tip(behind: Sprite[], on: Sprite[]): string {
-  return paintAll([...behind.map(moved), TIPPED, ...on.map(moved)]);
+  return paintAll([...behind.map((part) => tilt(part)), TIPPED, ...on.map((part) => tilt(part))]);
 }
 
-export function tippedFace({ cells, blush: look }: Face): string {
+export function tippedFace({ cells, blush: look }: Face, to: Tilt = 1): string {
   const patch = Array<string>(look.height).fill("x".repeat(look.width));
-  const cheeks = [at(17 - look.width, 21, ...patch), at(29, 21, ...patch)].map(moved);
+  const cheeks = [at(17 - look.width, 21, ...patch), at(29, 21, ...patch)].map((cheek) =>
+    tilt(cheek, to),
+  );
   const d = cheeks.map((cheek) => trace(cheek, "x")).join("");
-  return `<path fill="${look.color ?? BLUSH}" opacity="${look.opacity}" d="${d}"/>${paintAll(cells.map(moved))}`;
+  return `<path fill="${look.color ?? BLUSH}" opacity="${look.opacity}" d="${d}"/>${paintAll(cells.map((cell) => tilt(cell, to)))}`;
 }

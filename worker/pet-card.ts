@@ -455,9 +455,7 @@ function creature(mood: Mood, pose: Pose, theme: Theme, after?: Action): string 
   const y = GROUND - CHICK_H;
   const hearts = pose.hearts ? `\n${HEART_MARKUP}` : "";
   const front = `${chick(mood, theme.muted, actsOf(mood, after))}${hearts}`;
-  const views = isWalker(mood)
-    ? `<g class="front">\n${front}\n</g>\n<g class="turn">${sideChick(mood)}</g>`
-    : front;
+  const views = isWalker(mood) ? `<g class="front">\n${front}\n</g>\n${sideChick(mood)}` : front;
   const nested = `<svg x="${CREATURE_X}" y="${y}" width="${CHICK_W}" height="${CHICK_H}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible">
 ${views}
 </svg>`;

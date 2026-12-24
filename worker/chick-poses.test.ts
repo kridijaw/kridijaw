@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chick } from "./chick.ts";
-import { flip } from "./chick-poses.ts";
+import { flip, tilt } from "./chick-poses.ts";
 import type { Mood } from "./pet-state.ts";
 import { at } from "./pixels.ts";
 
@@ -10,6 +10,14 @@ describe("flip", () => {
   it("mirrors a sprite about the middle of the chick", () => {
     expect(flip(at(4, 7, "#y.", "##."))).toEqual(at(39, 7, ".y#", ".##"));
     expect(flip(flip(at(4, 7, "#y.")))).toEqual(at(4, 7, "#y."));
+  });
+});
+
+describe("tilt", () => {
+  it("moves a part either way without turning it", () => {
+    const strand = at(21, 0, "..###.", ".#hhh#", "#hh##.", "#h#...", "#h#...", "#h#...", "###...");
+    expect(tilt(strand)).toEqual({ ...strand, x: 17, y: -1 });
+    expect(tilt(strand, -1)).toEqual({ ...strand, x: 24, y: 0 });
   });
 });
 

@@ -247,8 +247,9 @@ async function shootSide(browser: Browser): Promise<void> {
         cell("on-pass", side),
         cell("on-pass", `<g transform="matrix(-1 0 0 1 ${CHICK_W} 0)">${side}</g>`),
         cell("on-stand", side),
-        cell("on-stride-waddle", side),
-        cell("on-pass-waddle", side),
+        ...["stride", "pass"].flatMap((step) =>
+          ["heel", "level"].map((pose) => cell(`waddles on-${step}-waddle on-${pose}`, side)),
+        ),
         ...(VIEWS[mood].includes("bow") ? [cell("on-bow", side)] : []),
         ...(VIEWS[mood].includes("skip") ? [cell("on-air", side)] : []),
         ...(VIEWS[mood].includes("back") ? [cell("on-back", side)] : []),
@@ -263,8 +264,8 @@ section{padding:24px}
 .shut,.eye .wide,.gape,.chomp,.big,.rise,.note,.alt{opacity:0}
 .shadow{fill:var(--muted);opacity:.25}
 .walk,.dash,.skip,.waddle,.stand,.bow,.back{opacity:0}
-.on-stride .walk,.on-pass .walk,.on-stand .stand,.on-bow .bow,.on-air .skip,.on-back .back,.on-stride-waddle .waddle,.on-pass-waddle .waddle{opacity:1}
-.on-stride .pass,.on-pass .stride,.on-stride-waddle .pass,.on-pass-waddle .stride{opacity:0}
+.on-stride .walk,.on-pass .walk,.on-stand .stand,.on-bow .bow,.on-air .skip,.on-back .back,.waddles .waddle{opacity:1}
+.on-stride .pass,.on-pass .stride,.on-stride-waddle .pass,.on-pass-waddle .stride,.on-heel .level,.on-level .heel{opacity:0}
 .on-pass .gait{transform:translateY(var(--lift))}
 .on-air .bounce{transform:translateY(-12px)}
 </style>${sheets.join("")}`);

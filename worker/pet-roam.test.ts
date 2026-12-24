@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WALKERS } from "./chick-side.ts";
 import { type RoamLayout, roamStyle, SLOT, stages } from "./pet-roam.ts";
-import { CYCLE, GAITS, type Gait, type Pause, type Script, script } from "./pet-script.ts";
+import { CYCLE, GAITS, type Gait, leadIn, type Pause, type Script, script } from "./pet-script.ts";
 
 const LAYOUTS: RoamLayout[] = ["wide", "narrow"];
 const CASES = WALKERS.flatMap((mood) => LAYOUTS.map((layout) => ({ mood, layout })));
@@ -47,7 +47,8 @@ describe("stages", () => {
         expect(from !== to).toBe(gait !== undefined);
         if (!gait) continue;
         expect(end - start).toBe((Math.abs(to - from) / 8) * gait.frame);
-        expect(start % (gait.frame * 2)).toBe(0);
+        const lead = leadIn({ kind: view as Gait, from, to }, gait.frame);
+        expect(start % (gait.frame * 2)).toBe(lead);
         expect(faces).toBe(Math.sign(to - from));
       }
     }
@@ -108,7 +109,7 @@ describe("roamStyle", () => {
     for (const seed of SEEDS) {
       const { still, wide, narrow } = roamStyle(script(mood, seed));
       expect(still).not.toContain("animation");
-      const loops = [...wide.matchAll(/^(\.[\w .]+)\{animation:(\w+) /gm)];
+      const loops = [...wide.matchAll(/^(\.[\w .,]+)\{animation:(\w+) /gm)];
       expect(loops).toHaveLength(wide.split("{animation:").length - 1);
       for (const [, selector, name] of loops) {
         expect(narrow).toContain(`${selector}{animation-name:${name}narrow}`);
@@ -152,10 +153,17 @@ describe("roamStyle", () => {
     ]);
   });
 
-  it("alternates two drawn steps in a waddle", () => {
+  it("tilts to each side in a waddle and comes upright in every step", () => {
     const { wide } = roamStyle(script("happy", 1));
-    expect(wide).toContain(".waddle .stride{animation:waddlestride 240ms step-end infinite}");
-    expect(wide).toContain(".waddle .pass{animation:waddlepass 240ms step-end infinite}");
+    for (const line of [
+      ".waddle .stride{animation:waddlestride 400ms step-end infinite}",
+      ".waddle .pass{animation:waddlepass 400ms step-end infinite}",
+      ".waddle .heel{animation:waddleheel 200ms step-end infinite}\n@keyframes waddleheel{0%,100%{opacity:1}70%{opacity:0}}",
+      ".waddle .level{animation:waddlelevel 200ms step-end infinite}\n@keyframes waddlelevel{0%,100%{opacity:0}70%{opacity:1}}",
+      ".turn,.land{animation:turn 180000ms step-end infinite}",
+    ]) {
+      expect(wide).toContain(line);
+    }
     expect(wide).not.toContain(".waddle .gait");
   });
 

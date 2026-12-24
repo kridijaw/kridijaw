@@ -6,6 +6,7 @@ import {
   flip,
   SLEEPY,
   type Slot,
+  tilt,
   tip,
   tippedFace,
   type WingName,
@@ -118,10 +119,16 @@ function beak(y: number, ...rows: string[]): string {
 </g>`;
 }
 
+export const TOES = [".#o#.", ".#o#.", "#ooo#", "#####"];
+
+function stance(spread: number): [left: number, right: number] {
+  return [17 - spread, 24 + spread];
+}
+
 function feet(spread: number): string {
-  const rows = [".#o#.", ".#o#.", "#ooo#", "#####"];
-  return `<g class="foot l">${paint(at(17 - spread, 30, ...rows))}</g>
-<g class="foot r">${paint(at(24 + spread, 30, ...rows))}</g>`;
+  const [left, right] = stance(spread);
+  return `<g class="foot l">${paint(at(left, 30, ...TOES))}</g>
+<g class="foot r">${paint(at(right, 30, ...TOES))}</g>`;
 }
 
 export function shadow(from: number, to: number): string {
@@ -138,7 +145,8 @@ type Look = {
   behind?: (muted: string) => string;
   // The left wing, behind the body; the right one mirrors it.
   wing?: Sprite;
-  feet?: string;
+  // How far each foot stands outside its usual place. Null hides both.
+  spread?: number | null;
   // Rows the body sinks, over the feet.
   sink?: number;
   shadow?: string;
@@ -159,7 +167,6 @@ function notes(muted: string): string {
 
 const WING = at(8, 22, ".###.", ".#yy#", "#yyy#", "#yyy#", "#yyy#", ".####");
 const DROOP = at(9, 23, ".##...", "#yyy..", "#yyy..", "#yyy..", "#yyyy.", ".#yyyy", "..####");
-const FEET = feet(0);
 const SHADOW = shadow(14, 31);
 
 const LOOKS: Record<Mood, Look> = {
@@ -200,7 +207,7 @@ const LOOKS: Record<Mood, Look> = {
   },
   tired: {
     wing: DROOP,
-    feet: feet(1),
+    spread: 1,
     sink: 1,
     shadow: shadow(12, 33),
     strand: at(21, 3, "..####.", ".#hhhh#", "#hh##h#", "###.###"),
@@ -212,7 +219,7 @@ const LOOKS: Record<Mood, Look> = {
   },
   grumpy: {
     wing: at(7, 22, "..###..", ".#yyy..", "#yyy...", "#yyyy..", "#yyyy..", ".#yyyy.", "..#####"),
-    feet: feet(2),
+    spread: 2,
     shadow: shadow(12, 33),
     strand: at(21, 0, ".#....", "#h#...", ".#h##.", "##hh#.", "#h##..", ".#h#..", ".###.."),
     face:
@@ -228,7 +235,7 @@ const LOOKS: Record<Mood, Look> = {
   },
   asleep: {
     wing: DROOP,
-    feet: "",
+    spread: null,
     sink: 3,
     shadow: shadow(10, 35),
     strand: at(21, 3, "..###..", ".#hhh#.", "#h###h#", "###.###"),
@@ -274,23 +281,48 @@ export function bodyId(mood: Mood): string {
   return `body-${mood}`;
 }
 
-export function ballId(mood: Mood): string {
-  return `ball-${mood}`;
-}
-
-export function cockedFace(mood: Mood): string {
-  return tippedFace(faceOf(COCKED[mood].faces[0]));
-}
-
 function cocked(mood: Mood): string {
   const { wings, faces } = COCKED[mood];
   const [, other] = faces;
   const side = wings ? wing(wings) : (LOOKS[mood].wing ?? WING);
-  const ball = tip([side, flip(side), LOOKS[mood].strand], [SHEEN, CUP, flip(CUP)]);
-  const face = cockedFace(mood);
+  const ball = `<g id="ball-${mood}">${tip([side, flip(side)], [CUP, flip(CUP)])}</g>`;
+  const face = `<g id="mien-${mood}">${tippedFace(faceOf(faces[0]))}</g>`;
   return `<g class="alt cocked">
-<g id="${ballId(mood)}">${ball}</g>
+<g id="lean-${mood}">${paint(tilt(LOOKS[mood].strand))}${ball}${paint(tilt(SHEEN))}</g>
 ${other ? `<g class="first">${face}</g>\n<g class="alt other">${tippedFace(faceOf(other))}</g>` : face}
+</g>`;
+}
+
+// The pixels a frame of the roam moves the chick, so a landed foot stays put in the next one.
+const REACH = 2;
+
+// The strand, the sheen and the eyes keep their side in both leans, so only the ball is mirrored.
+export function waddle(mood: Mood): string {
+  const { strand: hair, wing: own = WING, spread, shadow: ground = SHADOW } = LOOKS[mood];
+  const face = COCKED[mood].faces[0];
+  const [left, right] = stance(spread ?? 0);
+  const foot = (x: number) => `<use href="#foot" x="${x * PX}"/>`;
+  // Over the body, because a sunk one hides the feet when it tilts.
+  const toes = (planted: number, lifted: number) =>
+    `<use href="#toes" x="${planted * PX}"/><use href="#toes" x="${lifted * PX}" y="${-PX}"/>`;
+  // `.land` mirrors the foot about its usual place, so it comes down ahead on the way left too.
+  const landing = (x: number) => {
+    const half = TOES[0].length / 2;
+    return `<g transform="translate(${(x + half) * PX} 0)"><g class="land">${foot(REACH - half)}</g></g>`;
+  };
+  const body = (content: string) => `<g${sunk(mood)}>${content}</g>`;
+  const upright = `${paint(own)}${paint(flip(own))}${paint(hair)}<use href="#${bodyId(mood)}"/>${draw("face", face)}`;
+  const over = `${paint(tilt(hair, -1))}<use href="#ball-${mood}" transform="matrix(-1 0 0 1 ${CHICK_W} 0)"/>${paint(tilt(SHEEN, -1))}${tippedFace(faceOf(face), -1)}`;
+  return `<defs><g id="foot">${paint(at(0, 30, ...TOES.slice(0, 2)))}<g id="toes">${paint(at(0, 32, ...TOES.slice(2)))}</g></g></defs>
+<g class="waddle">${ground}
+<g class="stride">
+<g class="heel">${body(`<use href="#lean-${mood}"/><use href="#mien-${mood}"/>`)}${toes(left, right + 1)}</g>
+<g class="level">${foot(left)}${landing(right)}<g id="level-${mood}">${body(upright)}</g></g>
+</g>
+<g class="pass">
+<g class="heel">${body(over)}${toes(right, left - 1)}</g>
+<g class="level">${foot(right)}${landing(left)}<use href="#level-${mood}"/></g>
+</g>
 </g>`;
 }
 
@@ -303,10 +335,11 @@ function alt(acts: ActName[], slot: Slot): string {
 export function chick(mood: Mood, muted: string, acts = actsOf(mood)): string {
   const look = LOOKS[mood];
   const own = paint(look.wing ?? WING);
+  const { spread = 0 } = look;
   return `${look.behind ? `${look.behind(muted)}\n` : ""}${look.shadow ?? SHADOW}
 <g class="leap">
 <g class="hop">
-<g class="feet">${look.feet ?? FEET}</g>
+<g class="feet">${spread === null ? "" : feet(spread)}</g>
 <g class="breath">
 <g class="tilt">
 <g class="lean">
