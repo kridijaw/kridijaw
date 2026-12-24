@@ -74,62 +74,88 @@ Each group in `chick()` has one job:
 - `.breath`: idle breathing. The feet sit outside it and stay on the ground.
 - `.tilt`: reactions.
 - `.lean`: the mood's idle gesture (sway, nod, dip). Reactions pause `.lean` and `.breath` and never animate them.
+- `.leap` around `.hop`, and `.duck` inside `.lean`: moved by the acts only, the whole chick and the body over its feet.
 
 The card wraps the chick in more groups for the roam:
 
 - `.roam`: the chick's place on the card.
 - `.front`: the front view with its hearts and notes, shown during a rest.
-- `.turn`: holds the side views from `worker/chick-side.ts` and mirrors them when the chick faces left.
-- One group per side view inside `.turn`, of which at most one shows: `.walk` and `.stand` for all four moods that roam, `.dash` for happy and hungry, `.skip` for happy, `.bow` for content and hungry.
+- `.turn`: holds the other views from `worker/chick-side.ts` and mirrors them when the chick faces left.
+- One group per view inside `.turn`, of which at most one shows: `.walk`, `.waddle` and `.stand` for all four moods that roam, `.dash` for happy and hungry, `.skip` and `.back` for happy, `.bow` for content and hungry.
 
-`.walk` and `.dash` alternate the feet between `.stride` and `.pass` and lift the body in `.gait`. `.skip` lifts feet and body together in `.bounce`. `.bow` is a drawn frame of its own. The other views share one profile (strand, body and face), drawn once in `<defs>` as `side-<mood>` and shown with `<use>`, which paints in Chromium and WebKit, inline and inside `<img>`.
+`.walk` and `.dash` alternate the feet between `.stride` and `.pass` and lift the body in `.gait`. `.skip` lifts feet and body together in `.bounce`. `.bow` is a drawn frame of its own. `.waddle` faces the visitor: the tilted chick with one foot up, then its mirror image. `.back` is the front body without a face. The other views share one profile (strand, body and face), drawn once in `<defs>` as `side-<mood>` and shown with `<use>`, which paints in Chromium and WebKit, inline and inside `<img>`.
+
+### Acts
+
+While the chick faces the visitor it plays acts: short gestures of held poses, listed in `ACTS` in `worker/pet-acts.ts`. `REPERTOIRE` holds the acts of each mood with their weights:
+
+- Happy: wave, beam, cheer, kiss, dance, wink, sit.
+- Content: wave, wink, curious, sit, hum, fluff, peer.
+- Hungry: beg, plead, rumble, daydream, peer.
+- Tired: yawn, doze, rub, nap, sigh.
+- Grumpy: huff, humph, stomp, sulk, melt.
+- Asleep: peek, bubble, munch, slump, paddle.
+
+A pose names a drawn frame per slot (`face`, `left`, `right`, `hands`, `feet`, `mark`), a tilt and a shift in pixels. Whatever it leaves out stays as the mood draws it. The frames are in `worker/chick-poses.ts`. `chick()` adds the ones the mood's acts use, each in an `.alt` group that is hidden at rest. A frame hides the part it stands in for, and `hands` also hides the wings that reach over the body. The tilted chick (`.cocked`) is one drawn frame. Its cups, wings, strand and face are the usual ones, moved along without turning. It replaces everything in `.upright`.
+
+`actStyle()` writes one track per part that moves, on the cycle of the script. The tracks of the acts keep their names on the narrow layout, like the pat loops and for the same reason. On the page a reaction puts every part of an act back in its place with `!important`, which wins over a running animation and leaves its time alone.
+
+Every script starts with the first act of the mood 400 ms after the image loads. After that the acts are drawn by weight, never the same one twice in a row, with calm between them in which the chick only looks at the visitor:
+
+| happy        | content      | hungry       | tired      | grumpy     | asleep   |
+| ------------ | ------------ | ------------ | ---------- | ---------- | -------- |
+| 1.2 to 2.8 s | 1.8 to 4.2 s | 1.2 to 2.8 s | 2.5 to 6 s | 2.2 to 5 s | 4 to 9 s |
+
+### Frames and roam
 
 The drawn frames are `open`, `shut` and `wide` for the eyes, `rest`, `gape` and `chomp` for the beak, `small` and `big` for the vein. The happy and asleep looks draw their eyes without frames. The card carries `wide`, `gape` and `chomp` too, but only the page shows them. The rule that hides the wide eyes selects `.eye .wide`, because the card's wide layout is a `.wide` group too.
 
 The notes leave from the left earcup and the hearts from the right, so they never meet.
 
-On the card the happy, content, hungry and tired looks roam. Grumpy and asleep stay at home, and the page has no roam. The Worker draws a seed per request, `worker/pet-script.ts` turns it into a script of moves and pauses, and `worker/pet-roam.ts` compiles the script into keyframes. So the card of a mood that roams differs on every request and never answers 304.
+On the card the happy, content, hungry and tired looks roam. Grumpy and asleep stay at home, and the page has no roam. The Worker draws a seed per request. `script()` in `worker/pet-script.ts` turns it into moves, pauses and acts, and `worker/pet-roam.ts` compiles the moves and pauses into keyframes. `stay()` draws only acts and pats, for the page and for the two moods that stay at home. So every card and every page differs on every request, and the card never answers 304.
 
 The script:
 
-- It runs for 180 s and repeats. It opens with a move, because the loop restarts on every load, and ends in a rest where it started.
+- It runs for 180 s and repeats. It opens with a rest, because the loop restarts on every load and the first seconds should face the visitor, and ends in a rest at the same place.
 - Places are slots from 0 (home) to 23. A slot is 16 units on the wide layout and 8 on the narrow one, so the far edge is at 368 and 184. Tired stays within slot 12.
 - Moves and pauses alternate. Each mood draws them by weight:
 
-|                                              | happy                  | content                        | hungry                         | tired                  |
-| -------------------------------------------- | ---------------------- | ------------------------------ | ------------------------------ | ---------------------- |
-| `walk`: ms per frame, lift, longest in slots | 100, 8, 24             | 150, 4, 16                     | 150, 4, 20                     | 300, 4, 8              |
-| `dash`                                       | 50, 4, 10              |                                | 75, 4, 10                      |                        |
-| `skip`                                       | 120, 12, 12            |                                |                                |                        |
-| Shortest move in slots                       | 4                      | 3                              | 3                              | 2                      |
-| Weights of the gaits                         | walk 5, skip 3, dash 2 | walk                           | walk 6, dash 4                 | walk                   |
-| Weights of the pauses                        | rest 5, look 2, halt 2 | rest 5, peck 3, look 2, halt 1 | peck 5, rest 3, look 2, halt 1 | rest 8, look 1, halt 1 |
-| Length of a rest                             | 3 to 8 s               | 6 to 14 s                      | 2.5 to 6 s                     | 10 to 20 s             |
+|                                                | happy                            | content                        | hungry                   | tired                  |
+| ---------------------------------------------- | -------------------------------- | ------------------------------ | ------------------------ | ---------------------- |
+| `waddle`: ms per frame, lift, longest in slots | 120, 0, 14                       | 150, 0, 10                     | 125, 0, 12               | 300, 0, 6              |
+| `walk`                                         | 100, 8, 24                       | 150, 4, 16                     | 150, 4, 20               | 300, 4, 6              |
+| `dash`                                         | 50, 4, 10                        |                                | 75, 4, 10                |                        |
+| `skip`                                         | 120, 12, 12                      |                                |                          |                        |
+| Shortest move in slots                         | 4                                | 3                              | 3                        | 2                      |
+| Weights of the gaits                           | waddle 5, skip 3, walk 2, dash 1 | waddle 3, walk 2               | waddle 5, walk 2, dash 2 | waddle 3, walk 2       |
+| Weights of the pauses                          | rest 9, twirl 3, look 1          | rest 9, peck 2, look 1, halt 1 | rest 9, peck 3, look 1   | rest 9, look 1, halt 1 |
+| Acts in a rest                                 | 1 to 2                           | 1 to 3                         | 1 to 2                   | 1 to 3                 |
 
 - A frame of any gait moves the chick 8 units.
-- `rest` shows the front view with the idle motion. `halt` stands in side view. `look` stands, looks back mirrored in place, and turns forward again. `peck` bows two to four times.
+- `rest` shows the front view with the idle motion and its acts. It lasts as long as they and the calm around them take. `halt` stands in side view. `look` stands, looks back mirrored in place, and turns forward again. `peck` bows two to four times. `twirl` turns twice on the spot, 110 ms per quarter.
 - One script serves both layouts, and every beat starts at the same time on both. A narrow move covers half the distance in half the frames, so it ends early and its pause shows from then on.
 
-The script also places the pat: at most three per cycle for happy and two for content, each inside a rest at slot 21 or lower, so the hearts stay clear of the timestamp. The page keeps its one pat at the end of 60 s.
+The pat is drawn like an act: at most two per cycle for happy and content, on the card only in a rest at slot 21 or lower, so the hearts stay clear of the timestamp.
 
 The roam tracks print their percentages with 4 decimals. With 3, a key on a 180 s cycle can be 0.9 ms off, more than the 0.5 ms by which the frames script seeks past a step.
 
-The narrow layout swaps every roam loop by `animation-name`, the gaits included. Crossing 500px restarts the loops whose name changes, and an `<img>` can cross it while it loads. While `stride`, `pass` and `gait` kept their names, the feet ran out of step with the position. The pat loops keep their names: their times are the same on both layouts, and each pat has 500 ms to spare at both ends of its rest. One image URL shown on both sides of 500px on the same page restarts all the time.
+The narrow layout swaps every roam loop by `animation-name`, the gaits included. Crossing 500px restarts the loops whose name changes, and an `<img>` can cross it while it loads. While `stride`, `pass` and `gait` kept their names, the feet ran out of step with the position. The pat loops keep their names: their times are the same on both layouts, and each pat has at least 1.2 s to spare at both ends of its rest. One image URL shown on both sides of 500px on the same page restarts all the time.
 
 `npm run frames:pet` renders the motion without a Worker and writes PNGs to `.shots/frames` (`--out` changes the folder, `--only` takes the start of a name):
 
 - `react-<action>-<mood>`: a reaction on one look, a frame every 50 ms, with the idle loops held at 1250 ms.
-- `idle-<mood>`: the first 9.7 s of the idle loops, a frame every 100 ms.
-- `loop-pat-<mood>`: the pat at the end of the 60 s loop, for happy and content.
+- `idle-<mood>`: the first 9.7 s of the page's loops, a frame every 100 ms.
+- `acts-<mood>`: every pose of every act, one row per act.
+- `loop-pat-<mood>`: the first pat of the page with seed 1, for happy and content.
 - `rest`: all six looks without animation.
-- `side`: the front view of each walker beside its side view on `stride`, on `pass`, mirrored and standing, then bowed for content and hungry and in the air of a skip for happy, in both themes.
+- `side`: the front view of each walker beside its side view on `stride`, on `pass`, mirrored and standing, the two steps of the waddle, then bowed for content and hungry, and in the air of a skip and from behind for happy, in both themes.
 - `roam-<mood>` and `roam-narrow-<mood>`: the card on the wide and the narrow layout, with a seed that shows every act of the mood. The strip has the first eight stages of the script, the first of each move and pause that is still missing, and the first pat. The seeds are picked so that the four moods start at different places and the pat is away from home. The script fails if the chick is off its position, faces the wrong way, shows any view but the right one, or is less than 12 units from the timestamp.
 - With each roam strip the same checks run over the whole 180 s, without a picture, for the seeds 1 to 5 and the first seed that reaches the mood's farthest slot. They also want the front view 650 ms into every pat. The smallest gap to the timestamp is printed per layout.
 - `roam-webkit-<mood>` and `roam-webkit-narrow-<mood>`: the same from WebKit.
 - `cards-chromium` and `cards-webkit`: the six cards in both themes and a narrow column in dark, loaded through `<img>`, after 1.6 s. The script fails if two shots a second apart are equal.
 - `cards-chromium-late` and `cards-webkit-late`: the same cards after 5 s.
 
-The reaction, idle and pat strips, `rest` and `side` come from Chromium only.
+The reaction, idle, act and pat strips, `rest` and `side` come from Chromium only.
 
 On 2026-12-23, with the roam added:
 
@@ -150,6 +176,15 @@ On 2026-12-23, with the seeded script and the new acts:
 - Cards inside `<img>`: all 18 drew and animated in both engines. After 5 s hungry was pecking, and grumpy and asleep stood at home.
 - `card-happy-dark.svg` grew from 51.2 KB to 78.0 KB and `card-hungry-dark.svg` from 45.1 KB to 71.0 KB, both with seed 1.
 - The WebKit feet mismatch of the happy card from the entry above was not measured again.
+
+Not checked on the live profile yet.
+
+On 2026-12-24, with the acts and the waddle:
+
+- Share of the cycle in the front view on wide, over 300 seeds: happy 77 %, content 80 %, hungry 74 %, tired 85 %. The waddle adds 7 to 10 % that also faces the visitor. Before, the front view had 59, 56, 27 and 78 %.
+- Whole cycles and strips: place, view, facing and the front view in each pat held in Chromium and WebKit, wide and narrow. The smallest gap to a full timestamp is unchanged, 29.2 units on wide and 15.2 on narrow in Chromium, one more each in WebKit.
+- Cards inside `<img>`: all 18 drew and animated in both engines, with the greeting on screen after 1.6 s.
+- The largest happy card over 100 seeds is 58.5 KB without the font, under the 64 KB that `worker/pet-card.test.ts` allows.
 
 Not checked on the live profile yet.
 
