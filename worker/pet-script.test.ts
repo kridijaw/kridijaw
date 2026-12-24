@@ -131,6 +131,21 @@ describe.each(WALKERS)("script of %s", (mood) => {
     expect(script(mood, 1, "sleep")).toEqual(script(mood, 1));
   });
 
+  it("greets with two pats after a pat and pats now and then, clear of the timestamp", () => {
+    const patted = Array.from({ length: 200 }, (_, seed) => script(mood, seed, "pat"));
+    for (const one of patted) {
+      expect(one.pats.slice(0, 2)).toEqual([400, 400 + PAT_LEAD]);
+      expect(one.pats.length).toBeLessThanOrEqual(4);
+      for (const pat of one.pats) {
+        const host = pauses(one).find(({ start, end }) => start < pat && pat + PAT_LEAD < end);
+        expect(host?.kind).toBe("rest");
+        expect(host?.at).toBeLessThanOrEqual(FAR - 2);
+      }
+      expectCalm({ ...one, pats: one.pats.slice(1) }, mood);
+    }
+    expect(patted.filter(({ pats }) => pats.length > 2).length).toBeGreaterThan(150);
+  });
+
   it("faces the visitor most of the time, on both layouts", () => {
     for (const one of all)
       for (const layout of ["wide", "narrow"] as const) {
@@ -287,6 +302,11 @@ describe.each(MOODS)("stay of %s", (mood) => {
     expect(new Set(all.flatMap(({ acts }) => acts.map(({ act }) => act)))).toEqual(
       new Set(REPERTOIRE[mood].map(([act]) => act)),
     );
+  });
+
+  it("greets with two pats after a pat", () => {
+    for (let seed = 0; seed < 50; seed++)
+      expect(stay(mood, seed, "pat").pats.slice(0, 2)).toEqual([400, 400 + PAT_LEAD]);
   });
 
   it("repeats a seed and tells two apart", () => {

@@ -1,6 +1,6 @@
 export type StepKey = [ms: number, style: string];
 
-// Held poses on a loop of `cycle` ms. One block per style, since a track repeats a handful of them.
+// Keys on a loop of `cycle` ms. One block per style, since a track repeats a handful of them.
 export function stepFrames(name: string, cycle: number, keys: StepKey[]): string {
   const blocks = new Map<string, string[]>();
   for (const [ms, style] of keys) {

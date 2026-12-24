@@ -7,6 +7,8 @@ export const FAR = 23;
 // The hearts outlast the 900ms pat by 400ms, so a pat takes this long.
 export const PAT_LEAD = 1300;
 export const LAST_REST = 2000;
+// The farthest slot where the hearts of a pat stay clear of the timestamp.
+const PAT_REACH = FAR - 2;
 
 const TWIRL = { lead: 500, quarter: 110, tail: 700 };
 
@@ -131,7 +133,8 @@ export const CALM: Record<Mood, Span> = {
   asleep: [4000, 9000],
 };
 
-const MOST_PATS: Partial<Record<Mood, number>> = { happy: 2, content: 2 };
+// Besides the greeting.
+const MOST_PATS = 2;
 const PAT_WEIGHT = 4;
 const GREETING = 400;
 
@@ -186,9 +189,17 @@ function isTurn(item: Item): item is Turn {
   return !isPat(item);
 }
 
+export function takesPats(mood: Mood, after?: Action): boolean {
+  return mood === "happy" || mood === "content" || after === "pat";
+}
+
+function spent(act: Item["act"]): number {
+  return act === "pat" ? PAT_LEAD : lasts(act);
+}
+
 function draws(mood: Mood, next: Random, after?: Action) {
   const acts = repertoire(mood, after);
-  let pats = MOST_PATS[mood] ?? 0;
+  let pats = takesPats(mood, after) ? MOST_PATS : 0;
   let last: Item["act"] | undefined;
   const calm = () => whole(next, CALM[mood][0] / 100, CALM[mood][1] / 100) * 100;
   const item = (start: number, patted: boolean): Item & { end: number } => {
@@ -197,12 +208,17 @@ function draws(mood: Mood, next: Random, after?: Action) {
     const act = weighted(next, options);
     last = act;
     if (act === "pat") pats--;
-    return { act, start, end: start + (act === "pat" ? PAT_LEAD : lasts(act)) };
+    return { act, start, end: start + spent(act) };
   };
-  const greeting = (): Item & { end: number } => {
-    const [[act]] = acts;
+  // A pat is short, so it greets twice.
+  const greeting = (): { items: Item[]; end: number } => {
+    const act = after === "pat" ? "pat" : acts[0][0];
+    const starts = act === "pat" ? [GREETING, GREETING + PAT_LEAD] : [GREETING];
     last = act;
-    return { act, start: GREETING, end: GREETING + lasts(act) };
+    return {
+      items: starts.map((start) => ({ act, start })),
+      end: starts[starts.length - 1] + spent(act),
+    };
   };
   // Acts from `from` on, as many as leave the chick calm before `to`.
   const fill = (from: number, to: number, patted: boolean): Item[] => {
@@ -231,8 +247,8 @@ export type Show = { cycle: number; acts: Turn[]; pats: number[] };
 // What a chick does that stays where it is.
 export function stay(mood: Mood, seed: number, after?: Action): Show {
   const { greeting, fill } = draws(mood, random(seed), after);
-  const { end, ...first } = greeting();
-  return { cycle: CYCLE, ...sorted([first, ...fill(end, CYCLE, true)]) };
+  const { items, end } = greeting();
+  return { cycle: CYCLE, ...sorted([...items, ...fill(end, CYCLE, true)]) };
 }
 
 // Its spans and items count from the start of the pause.
@@ -253,8 +269,7 @@ export function script(mood: Walker, seed: number, after?: Action): Script {
       case "rest": {
         let ms = calm();
         const items = Array.from({ length: whole(next, ...habit.acts) }, () => {
-          // The hearts of a pat stay clear of the timestamp.
-          const { end, ...drawn } = item(ms, at <= FAR - 2);
+          const { end, ...drawn } = item(ms, at <= PAT_REACH);
           ms = end + calm();
           return drawn;
         });
@@ -284,7 +299,7 @@ export function script(mood: Walker, seed: number, after?: Action): Script {
     }
   }
 
-  const home = whole(next, 0, habit.reach);
+  const home = whole(next, 0, after === "pat" ? Math.min(habit.reach, PAT_REACH) : habit.reach);
 
   function drawPair(from: number) {
     const gait = weighted(next, habit.gaits);
@@ -297,8 +312,7 @@ export function script(mood: Walker, seed: number, after?: Action): Script {
     return { gait, from, to, ms: moves(gait, from, to), stop: drawStop(to) };
   }
 
-  const { end: greeted, ...first } = greeting();
-  const items: Item[] = [first];
+  const { items, end: greeted } = greeting();
   let pair = drawPair(home);
   let pause: Pause = { kind: "rest", start: 0, end: greeted + calm(), at: home, spans: [] };
   const beats: Beat[] = [pause];
@@ -333,6 +347,6 @@ export function script(mood: Walker, seed: number, after?: Action): Script {
   }
   if (pause.at === home && pause.kind === "rest") pause.end = CYCLE;
   else beats.push({ kind: "rest", start: end, end: CYCLE, at: home, spans: [] });
-  items.push(...fill(end, CYCLE, home <= FAR - 2));
+  items.push(...fill(end, CYCLE, home <= PAT_REACH));
   return { mood, cycle: CYCLE, beats, ...sorted(items) };
 }

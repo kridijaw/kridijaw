@@ -54,7 +54,7 @@ describe("repertoire", () => {
       expect(repertoire(mood)).toEqual(REPERTOIRE[mood]);
       expect(repertoire(mood, "sleep")).toEqual(REPERTOIRE[mood]);
       expect(actsOf(mood, "feed")).toEqual(["snack", ...actsOf(mood)]);
-      expect(actsOf(mood, "pat")).toEqual(["cuddle", ...actsOf(mood)]);
+      expect(actsOf(mood, "pat")).toEqual(actsOf(mood));
       expect(actsOf(mood, "coffee")).toEqual(["sip", ...actsOf(mood)]);
     }
   });

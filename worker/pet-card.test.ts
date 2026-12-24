@@ -23,6 +23,12 @@ function pet(overrides: Partial<PetState> = {}, theme = THEMES.dark, seed = 1) {
   return renderPet({ state, theme, font: "Zm9udA==", seed });
 }
 
+// When a loop takes on a style, in % of its cycle.
+function timesOf(css: string, style: string): number[] {
+  const [, times = ""] = css.match(new RegExp(`([\\d.%,]+)\\{${style}\\}`)) ?? [];
+  return times.split(",").map(Number.parseFloat);
+}
+
 describe("stamp", () => {
   const at = (updated: number | null, last?: PetState["last"]) =>
     stamp({ ...initialState(NOW), updated, last });
@@ -69,7 +75,6 @@ describe("renderPet", () => {
     for (const mood of ["happy", "content", "hungry", "tired", "grumpy"] as const)
       for (const [last, frame] of [
         ["feed", "handsBerry"],
-        ["pat", "markHeartFar"],
         ["coffee", "handsMug"],
       ] as const) {
         const fresh = pet({ ...MOODS[mood], updated: NOW - RECENT_MS + 1, last });
@@ -79,6 +84,19 @@ describe("renderPet", () => {
         expect(old).not.toContain("handsBerry");
         expect(old).not.toContain("handsMug");
       }
+  });
+
+  it("pats the chick again until the pat is RECENT_MS old", () => {
+    for (const mood of ["happy", "content", "hungry", "tired", "grumpy"] as const) {
+      const fresh = pet({ ...MOODS[mood], updated: NOW - RECENT_MS + 1, last: "pat" });
+      expect(fresh.match(/class="rise h\d"/g)).toHaveLength(3);
+      expect(fresh).toContain("@keyframes hop{0%,0.2222%,0.9444%");
+    }
+    for (const mood of ["hungry", "tired", "grumpy"] as const) {
+      const old = pet({ ...MOODS[mood], updated: NOW - RECENT_MS, last: "pat" });
+      expect(old).not.toContain('class="rise');
+      expect(old).not.toContain(".hop{animation");
+    }
   });
 
   it("fills an icon per stat from the bottom, a row at a time", () => {
@@ -123,11 +141,10 @@ describe("renderPet", () => {
     const content = poseStyle("content", ONE_PAT);
     const squint = content.match(/@keyframes squint\{.+\}/)?.[0] ?? "";
     const peek = content.match(/@keyframes peek\{.+\}/)?.[0] ?? "";
-    expect(squint).toContain(
-      "{0%{opacity:1}4.833%{opacity:0}5.05%{opacity:1}12.333%{opacity:0}12.55%{opacity:1}12.833%{opacity:0}13.05%{opacity:1}16.306%{opacity:1}",
-    );
-    expect(squint.match(/\{opacity:0\}/g)).toHaveLength(19);
-    expect(peek.match(/\{opacity:1\}/g)).toHaveLength(19);
+    expect(squint).toContain("{0%,5.05%,12.55%,13.05%,21.2167%,28.7167%,29.2167%,");
+    expect(timesOf(squint, "opacity:0").slice(0, 4)).toEqual([4.8333, 12.3333, 12.8333, 21]);
+    expect(timesOf(squint, "opacity:0")).toHaveLength(19);
+    expect(timesOf(peek, "opacity:1")).toEqual(timesOf(squint, "opacity:0"));
     for (const svg of [pet({ hunger: 90 }), pet({ mood: 10 })]) {
       expect(svg).toContain(
         ".open{animation:blink 9700ms step-end infinite}\n@keyframes blink{0%,100%{opacity:1}29.897%{opacity:0}31.237%{opacity:1}",
@@ -388,7 +405,7 @@ describe("renderPet", () => {
     );
     const style = poseStyle("happy", ONE_PAT);
     expect(style).toContain(".shadow{animation:cast 60000ms ease infinite}");
-    expect(style).toContain("@keyframes cast{0%,97.833%{transform:scale(1,1);opacity:0.25;");
+    expect(style).toContain("@keyframes cast{0%,97.8333%{transform:scale(1,1);opacity:0.25;");
     expect(style).toContain("{transform:scale(0.733,0.8);opacity:0.145;");
     expect(pet({ energy: 10 })).toContain("M48 132h88v4h-88z");
     expect(pet({ asleepUntil: NOW + 1 })).toContain("M40 132h104v4h-104z");
@@ -414,7 +431,7 @@ describe("poseStyle", () => {
   it("plays a pat where the show has one", () => {
     const page = poseStyle("happy", ONE_PAT);
     expect(page).toContain(".hop{animation:hop 60000ms ease infinite}");
-    expect(page).toContain("@keyframes hop{0%,97.833%{");
+    expect(page).toContain("@keyframes hop{0%,97.8333%{");
     expect(page).toContain(".wing.l{animation:flapl 60000ms ease-in-out infinite}");
     const content = poseStyle("content", ONE_PAT);
     expect(content).toContain(".open{animation:squint 60000ms step-end infinite}");
@@ -431,15 +448,33 @@ describe("poseStyle", () => {
 
   it("plays the pat at every start", () => {
     expect(style).toContain(".hop{animation:hop 180000ms ease infinite}");
-    expect(style).toContain("@keyframes hop{0%,5.556%{");
+    expect(style).toContain("@keyframes hop{0%,5.5556%,55.5556%{");
     const keys = [...(blocks.get("hop") ?? "").matchAll(/[^{}]+\{/g)].map(([key]) => key);
-    expect(keys).toContain("55.556%{");
-    expect(keys.at(-1)).toBe("56.056%,100%{");
+    expect(keys.at(-1)).toBe("6.0556%,56.0556%,100%{");
   });
 
   it("blinks between the pats", () => {
-    expect(blocks.get("squint")?.match(/\{opacity:0\}/g)).toHaveLength(56);
-    expect(blocks.get("peek")?.match(/\{opacity:1\}/g)).toHaveLength(56);
+    expect(timesOf(blocks.get("squint") ?? "", "opacity:0")).toHaveLength(57);
+    expect(timesOf(blocks.get("peek") ?? "", "opacity:1")).toHaveLength(57);
+  });
+
+  it("keeps the tired blinks in step with the nod around a pat", () => {
+    const tired = poseStyle("tired", { cycle: 180000, acts: [], pats: [10000] });
+    const [squint] = tired.match(/@keyframes squint\{.+\}/) ?? [""];
+    const blinks = timesOf(squint, "opacity:0").map((at) => Math.round((at * 1800) % 6400));
+    // The squint of the pat is the one time off the beat.
+    const off = blinks.filter((ms) => ![2300, 5890, 6190].some((at) => Math.abs(ms - at) <= 1));
+    expect(off).toEqual([(10000 + 108) % 6400]);
+  });
+
+  it("keeps the wings' own drag beside the flaps", () => {
+    for (const mood of ["hungry", "tired", "grumpy"] as const) {
+      const css = poseStyle(mood, { cycle: 180000, acts: [], pats: [10000] });
+      expect(css).toContain(
+        ".wing.l{animation:drag 4300ms step-end infinite,flapl 180000ms ease-in-out infinite}",
+      );
+      expect(css).toMatch(/@keyframes flapl\{0%,[^}]*\{rotate:0deg\}/);
+    }
   });
 
   it("keeps the keys of every loop in order", () => {
@@ -453,12 +488,6 @@ describe("poseStyle", () => {
   it("only blinks without a pat", () => {
     const calm = poseStyle("content", { cycle: 180000, acts: [], pats: [] });
     expect(calm).not.toContain(".hop{animation");
-    expect(calm).toContain(".open{animation:squint 180000ms step-end infinite}");
-  });
-
-  it("leaves a mood without hearts alone", () => {
-    expect(poseStyle("hungry", { cycle: 180000, acts: [], pats: [10000] })).toBe(
-      poseStyle("hungry", { cycle: 180000, acts: [], pats: [] }),
-    );
+    expect(calm).toContain(".open{animation:blink 9700ms step-end infinite}");
   });
 });

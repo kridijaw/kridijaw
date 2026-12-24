@@ -296,18 +296,6 @@ export const ACTS = {
     ),
     [600, { face: "shine", hands: "mug" }],
   ],
-  cuddle: [
-    ...repeat(
-      3,
-      [110, { face: "joy", y: 1 }],
-      [90, { face: "joy", up: 2, mark: "heartFar" }],
-      [130, { face: "joy", up: 3, mark: "heartFar" }],
-      [90, { face: "joy", up: 2, mark: "heartFar" }],
-      [120, { face: "joy", y: 1, mark: "heartGone" }],
-      [260, { face: "joy", mark: "heartGone" }],
-    ),
-    [600, { face: "joy" }],
-  ],
 } satisfies Record<string, Frame[]>;
 export type ActName = keyof typeof ACTS;
 
@@ -361,10 +349,9 @@ export const REPERTOIRE: Record<Mood, [act: ActName, weight: number][]> = {
   ],
 };
 
-// What the chick does for a while after an action. Sleep needs none, the mood shows it.
+// What the chick does for a while after an action. A pat plays again itself, and sleep shows in the mood.
 export const AFTER: Partial<Record<Action, ActName>> = {
   feed: "snack",
-  pat: "cuddle",
   coffee: "sip",
 };
 const AFTER_WEIGHT = 4;

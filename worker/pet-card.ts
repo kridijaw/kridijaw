@@ -2,10 +2,11 @@ import { THEMES, type Theme } from "../scripts/hero.ts";
 import { timeAgo } from "./activity.ts";
 import { chick } from "./chick.ts";
 import { isWalker, sideChick } from "./chick-side.ts";
+import { type StepKey, stepFrames } from "./keyframes.ts";
 import { METERS_W, meters } from "./meters.ts";
 import { actStyle, actsOf } from "./pet-acts.ts";
 import { roamStyle } from "./pet-roam.ts";
-import { PAT_LEAD, type Show, script, stay } from "./pet-script.ts";
+import { PAT_LEAD, type Show, script, stay, takesPats } from "./pet-script.ts";
 import { type Action, type Mood, moodOf, type PetState, recentAction } from "./pet-state.ts";
 import { CHICK_H, CHICK_W } from "./pixels.ts";
 
@@ -37,8 +38,8 @@ export type Motion = {
   ease: string;
   keys: Key[];
   delay?: number;
-  // Keys in ms that repeat about every BLINK_EVERY ms while waiting for the pat.
-  idle?: Key[];
+  // The styles of an open and a blinking eye, for the time between the pats.
+  idle?: [open: string, blinking: string];
 };
 type RiseKey = [at: number, y: number, scale: number, opacity: number, ease?: string];
 type HopKey = [at: number, y: number, sx: number, sy: number, deg: number, ease?: string];
@@ -116,25 +117,28 @@ export const LEVEL = "transform:translateY(0)";
 export const DOWN = "transform:translateY(4px)";
 export const UP = "transform:translateY(-4px)";
 
-const BLINK_EVERY = 9700;
-const BLINKS = [2900, 7400, 7700];
+type Blinks = { every: number; at: number[] };
+const BLINKS: Blinks = { every: 9700, at: [2900, 7400, 7700] };
+const DROWSY_BLINKS: Blinks = { every: 6400, at: [2300, 5890, 6190] };
 const SHUT_MS = 130;
 
 function shut(at: number[]): Span[] {
   return at.map((from): Span => [from, from + SHUT_MS]);
 }
 
-function blink(cycle: number, at: number[]): string {
-  const spans = share(shut(at), cycle);
-  return `${steps(".open", "blink", cycle, held(spans, SHOWN, HIDDEN))}\n${steps(".shut", "wink", cycle, held(spans, HIDDEN, SHOWN))}`;
+function blink({ every, at }: Blinks): string {
+  const spans = share(shut(at), every);
+  return `${steps(".open", "blink", every, held(spans, SHOWN, HIDDEN))}\n${steps(".shut", "wink", every, held(spans, HIDDEN, SHOWN))}`;
 }
 
 // The wings and the strand stay where they were for a moment when the body moves.
-const BREATH = `${steps(".breath", "breath", 4300, [
+const BREATH_MS = 4300;
+const DRAG = `drag ${BREATH_MS}ms step-end infinite`;
+const BREATH = `${steps(".breath", "breath", BREATH_MS, [
   [0, LEVEL],
   [55, DOWN],
 ])}
-${steps(".wing,.strand", "drag", 4300, [
+${steps(".wing,.strand", "drag", BREATH_MS, [
   [0, DOWN],
   [3.5, LEVEL],
   [55, UP],
@@ -246,7 +250,7 @@ const PAT: Motion[] = [
     name: "squint",
     ms: 900,
     ease: "step-end",
-    idle: held(shut(BLINKS), SHOWN, HIDDEN),
+    idle: [SHOWN, HIDDEN],
     keys: [...held(SQUINT, SHOWN, HIDDEN), [100, SHOWN]],
   },
   {
@@ -254,7 +258,7 @@ const PAT: Motion[] = [
     name: "peek",
     ms: 900,
     ease: "step-end",
-    idle: held(shut(BLINKS), HIDDEN, SHOWN),
+    idle: [HIDDEN, SHOWN],
     keys: [...held(SQUINT, HIDDEN, SHOWN), [100, HIDDEN]],
   },
   {
@@ -292,7 +296,8 @@ const PAT: Motion[] = [
       ease: "ease-in-out",
       keys: [0, 18, 40, 62, 82, 100].map((at, i): Key => {
         const deg = [0, -26, 10, -18, 4, 0][i] * turn;
-        return [at, `transform:rotate(${deg}deg)`];
+        // Not a transform, so it adds to the wings' own drag.
+        return [at, `rotate:${deg}deg`];
       }),
     }),
   ),
@@ -329,48 +334,59 @@ const PAT: Motion[] = [
   ]),
 ];
 
-function percent(ms: number, cycle: number): string {
-  return `${num((ms / cycle) * 100)}%`;
-}
-
-function idleKeys(idle: Key[], from: number, to: number): Key[] {
-  const gap = to - from;
-  const slots = Math.round(gap / BLINK_EVERY);
-  return Array.from({ length: slots }, (_, slot) => from + (slot * gap) / slots)
-    .flatMap((start) => idle.map(([at, style, ease]): Key => [start + at, style, ease]))
-    .filter(([at]) => at < to);
+// The blinks from `from` to `to`, in step with the mood's other loops.
+function idleKeys(
+  [open, blinking]: [string, string],
+  { every, at }: Blinks,
+  from: number,
+  to: number,
+): Key[] {
+  const first = Math.floor(from / every);
+  const blinks = Array.from({ length: Math.ceil(to / every) - first }, (_, i) =>
+    shut(at.map((ms) => (first + i) * every + ms)),
+  ).flat();
+  const keys: Key[] = [
+    [from, open],
+    ...blinks.flatMap(([start, end]): Key[] => [
+      [start, blinking],
+      [end, open],
+    ]),
+  ];
+  return keys.filter(([ms]) => ms >= from && ms < to);
 }
 
 // Holds the first key until the motion starts and the last one to the end of the loop.
 function keyframes(
-  { name, ms, delay = 0, keys, idle = [] }: Motion,
+  { name, ms, delay = 0, keys, idle }: Motion,
   { cycle, pats: starts }: Show,
+  blinks?: Blinks,
 ): string {
+  const between = (from: number, to: number) =>
+    idle && blinks ? idleKeys(idle, blinks, from, to) : [];
   const timed = [
     ...starts.flatMap((start, i) => [
-      ...idleKeys(idle, i === 0 ? 0 : starts[i - 1] + PAT_LEAD, start),
+      ...between(i === 0 ? 0 : starts[i - 1] + PAT_LEAD, start),
       ...keys.map(([at, style, ease]): Key => [start + delay + (ms * at) / 100, style, ease]),
     ]),
-    ...idleKeys(idle, starts.length === 0 ? 0 : starts[starts.length - 1] + PAT_LEAD, cycle),
+    ...between(starts[starts.length - 1] + PAT_LEAD, cycle),
   ];
-  if (timed.length === 0) return "";
-  const frames = timed.map(([at, style, ease], i) => {
-    let selector = percent(at, cycle);
-    if (i === 0 && at > 0) selector = `0%,${selector}`;
-    if (i === timed.length - 1 && selector !== "100%") selector = `${selector},100%`;
-    return `${selector}{${style}${ease ? `;animation-timing-function:${ease}` : ""}}`;
-  });
-  return `@keyframes ${name}{${frames.join("")}}`;
+  const frames = timed.map(
+    ([at, style, ease]): StepKey => [
+      at,
+      ease ? `${style};animation-timing-function:${ease}` : style,
+    ],
+  );
+  const [[first, style]] = frames;
+  return stepFrames(name, cycle, first > 0 ? [[0, style], ...frames] : frames);
 }
 
-function pat(mood: Mood, show: Show): string {
-  // The happy eyes are always shut, without frames to blink with.
-  const motions = mood === "happy" ? PAT.filter(({ idle }) => !idle) : PAT;
+function pat({ blinks, wings }: Pose, show: Show): string {
+  // Eyes that never blink are always shut, without frames to squint with.
+  const motions = blinks ? PAT : PAT.filter(({ idle }) => !idle);
   return motions
-    .flatMap((motion) => {
-      const frames = keyframes(motion, show);
-      if (!frames) return [];
-      return `${motion.selector}{animation:${motion.name} ${show.cycle}ms ${motion.ease} infinite}\n${frames}`;
+    .map((motion) => {
+      const own = wings && motion.selector.startsWith(".wing") ? `${wings},` : "";
+      return `${motion.selector}{animation:${own}${motion.name} ${show.cycle}ms ${motion.ease} infinite}\n${keyframes(motion, show, blinks)}`;
     })
     .join("\n");
 }
@@ -400,30 +416,38 @@ function heartsAt(ms: number): string {
   }).join("");
 }
 
-type Pose = { still: string; motion: string; hearts: boolean };
+type Pose = {
+  still: string;
+  motion: string;
+  blinks?: Blinks;
+  // The idle loop of the wings, which a pat would replace.
+  wings?: string;
+};
 
 const POSES: Record<Mood, Pose> = {
-  happy: { still: heartsAt(250), motion: MUSIC, hearts: true },
-  content: { still: NOTE_STILL, motion: MUSIC, hearts: true },
+  happy: { still: heartsAt(250), motion: MUSIC },
+  content: { still: NOTE_STILL, motion: MUSIC, blinks: BLINKS },
   asleep: {
     still: "",
     motion: `${DOZE}\n${ZS}`,
-    hearts: false,
   },
   hungry: {
     still: "",
-    motion: `${blink(BLINK_EVERY, BLINKS)}\n${BREATH}\n${GLANCE}\n${DRIP}`,
-    hearts: false,
+    motion: `${BREATH}\n${GLANCE}\n${DRIP}`,
+    blinks: BLINKS,
+    wings: DRAG,
   },
   tired: {
     still: "",
-    motion: `${blink(6400, [2300, 5890, 6190])}\n${BREATH}\n${NOD}`,
-    hearts: false,
+    motion: `${BREATH}\n${NOD}`,
+    blinks: DROWSY_BLINKS,
+    wings: DRAG,
   },
   grumpy: {
     still: "",
-    motion: `${blink(BLINK_EVERY, BLINKS)}\n${BREATH}\n${THROB}\n${TAP}`,
-    hearts: false,
+    motion: `${BREATH}\n${THROB}\n${TAP}`,
+    blinks: BLINKS,
+    wings: DRAG,
   },
 };
 
@@ -439,8 +463,14 @@ const BASE = `.hop{transform-origin:92px 134px}
 ${HEARTS.map(({ cy }, i) => `.rise.h${i}{transform-origin:${num(HEARTS_X)}px ${num(cy)}px}`).join("")}`;
 
 export function poseStyle(mood: Mood, show: Show): string {
-  const { still, motion, hearts } = POSES[mood];
-  const moves = [hearts ? pat(mood, show) : "", motion, actStyle(mood, show.acts, show.cycle)]
+  const pose = POSES[mood];
+  const { still, motion, blinks } = pose;
+  const idle = blinks ? blink(blinks) : "";
+  const moves = [
+    show.pats.length > 0 ? pat(pose, show) : idle,
+    motion,
+    actStyle(mood, show.acts, show.cycle),
+  ]
     .filter(Boolean)
     .join("\n");
   return `${BASE}\n${still}\n@media (prefers-reduced-motion:no-preference){\n${moves}\n}`;
@@ -451,9 +481,9 @@ export const HEART_MARKUP = HEARTS.map(
     `<g class="drift h${i}"><text class="rise h${i}" x="${HEARTS_X}" y="${HEARTS_BOTTOM}" font-size="${size}" fill="${HEART_INK}" text-anchor="middle">♥</text></g>`,
 ).join("\n");
 
-function creature(mood: Mood, pose: Pose, theme: Theme, after?: Action): string {
+function creature(mood: Mood, theme: Theme, after?: Action): string {
   const y = GROUND - CHICK_H;
-  const hearts = pose.hearts ? `\n${HEART_MARKUP}` : "";
+  const hearts = takesPats(mood, after) ? `\n${HEART_MARKUP}` : "";
   const front = `${chick(mood, theme.muted, actsOf(mood, after))}${hearts}`;
   const views = isWalker(mood) ? `<g class="front">\n${front}\n</g>\n${sideChick(mood)}` : front;
   const nested = `<svg x="${CREATURE_X}" y="${y}" width="${CHICK_W}" height="${CHICK_H}" viewBox="0 0 ${CHICK_W} ${CHICK_H}" overflow="visible">
@@ -546,7 +576,6 @@ export type PetCardOptions = { state: PetState; theme: Theme; font: string; seed
 
 export function renderPet({ state, theme, font, seed }: PetCardOptions): string {
   const mood = moodOf(state, state.at);
-  const pose = POSES[mood];
   const after = recentAction(state);
   const when = stamp(state);
   const title = `The chick is ${mood}. ${when[0].toUpperCase()}${when.slice(1)}.`;
@@ -566,7 +595,7 @@ ${cardStyle(mood, seed, after)}
 ${layer(WIDE, theme, state, mood)}
 ${layer(NARROW, theme, state, mood)}
 ${meters(state, theme === THEMES.light ? "light" : "dark")}
-${creature(mood, pose, theme, after)}
+${creature(mood, theme, after)}
 </svg>
 `;
 }
